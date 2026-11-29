@@ -20,7 +20,7 @@ import { shortDay, shortTime, shortWhen } from "@/credits/format";
 import { visible } from "@/shared/visible";
 import { BackToMore } from "@/shared/More";
 import type { MoreBack } from "@/shared/More";
-import { Eyelet } from "@/shared/Eyelet";
+import { Asking, Eyelet } from "@/shared/Eyelet";
 import { ModeSwitch } from "@/shared/ModeSwitch";
 import { ScreenHeader } from "@/shared/ScreenHeader";
 import { Sheet } from "@/shared/Sheet";
@@ -538,8 +538,7 @@ function UnitTag({
               disabled={verb.held}
               onClick={verb.act}
             >
-              {verb.pressed && <Eyelet state="spin" size={20} />}
-              {verb.words}
+              <Asking asking={verb.pressed}>{verb.words}</Asking>
             </button>
           )}
         </div>
@@ -730,8 +729,7 @@ function UnitSheet({
                 disabled={held}
                 onClick={again}
               >
-                {busy === "take" && <Eyelet state="spin" size={20} />}
-                Взяти на перевірку
+                <Asking asking={busy === "take"}>Взяти на перевірку</Asking>
               </button>
             )}
             {unit.status === "INSPECTING" && (
@@ -788,8 +786,7 @@ function UnitSheet({
                   disabled={held}
                   onClick={again}
                 >
-                  {busy === "take" && <Eyelet state="spin" size={20} />}
-                  Перевірити ще раз
+                  <Asking asking={busy === "take"}>Перевірити ще раз</Asking>
                 </button>
               </>
             )}

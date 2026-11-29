@@ -4,6 +4,7 @@ import {
   expectCaption,
   expectGlyphBeside,
   expectListBlock,
+  heldReread,
   listRow,
   moveSheet,
   openStore,
@@ -1302,6 +1303,31 @@ test("the list's caption stands over its rows' places while they are read and ov
   await expect(page.locator(".cash-fix .orders-empty")).toBeVisible();
   await expect(caption).toHaveCount(0);
   await expect(page.locator(".cash-fix .cash-context")).toHaveCount(0);
+});
+
+test("«Ваші операції» and an operation's card read again as the app comes back and failed: the plate's «Спробувати ще раз», pressed, keeps its look, its ring turning, a second press no second read; answered, the list and the card as read (audit 2026-11-28, orders-cash P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await stub(page, { now: drawer(), method: { ...sale } });
+  await open(page);
+  await cash(page);
+  await page
+    .getByRole("button", { name: "Змінити спосіб оплати", exact: true })
+    .click();
+  const rows = page.getByRole("list", { name: "Ваші операції" });
+  await expect(rows.getByRole("button").first()).toBeVisible();
+  await heldReread(page, "**/api/v1/cash/events?**", page.locator(".cash-fix"));
+  await expect(rows.getByRole("button").first()).toBeVisible();
+  await rows.getByRole("button").first().click();
+  const ways = page.getByRole("group", { name: "Новий спосіб оплати" });
+  await expect(ways).toBeVisible();
+  await heldReread(
+    page,
+    "**/api/v1/cash/*/*/method?**",
+    page.locator(".cash-fix"),
+  );
+  await expect(ways).toBeVisible();
 });
 
 test("an order's sale offers its five ways, a row each; a way changed meanwhile is read again, and the way it now has is no longer to be chosen (cash task list, P1-3; B6.1)", async ({

@@ -1,5 +1,5 @@
 import { expect, test as base } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { icons } from "../src/shared/icons";
 
 /**
@@ -2074,6 +2074,103 @@ export async function expectPressed(
     await tokenColour(button.page(), words),
   );
   await expect(button).toHaveCSS("opacity", "1");
+}
+
+/** What a screen read, read again as the app comes back and failed: its
+ * plate over it, under `where`. Asked again by the plate's «Спробувати ще
+ * раз» while the server is slow, the press keeps its look, its ring
+ * turning, and a second press asks nothing more; answered, the plate goes
+ * (audit 2026-11-28, orders-cash P2-1). `url` is the read's route, the
+ * screen's own stub answering it otherwise. */
+export async function heldReread(
+  page: Page,
+  url: string,
+  where: Locator,
+): Promise<void> {
+  let mode: "fail" | "hold" = "fail";
+  let asked = 0;
+  let answer = (): void => undefined;
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  const reread = async (route: Route): Promise<void> => {
+    if (mode === "fail") {
+      await route.fulfill({
+        status: 500,
+        json: { code: "INTERNAL_ERROR", message: "Internal error" },
+      });
+      return;
+    }
+    asked += 1;
+    await held;
+    await route.fallback();
+  };
+  await page.route(url, reread);
+  const plate = where.locator(".read-failure");
+  const retry = plate.getByRole("button", { name: "Спробувати ще раз" });
+  await expect(async () => {
+    await comeBack(page);
+    await expect(retry).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  mode = "hold";
+  await retry.click();
+  await expectPressed(retry, "--ink");
+  await expect.poll(() => asked).toBe(1);
+  await retry.click({ force: true });
+  answer();
+  await expect(plate).toHaveCount(0);
+  await page.unroute(url, reread);
+  expect(asked).toBe(1);
+}
+
+/** A press asking the server where no line says so beside it (`Asking`):
+ * its own words, «Чекаємо на сервер» unseen; where motion is reduced its
+ * ring stands, dashed, and «Чекаємо на сервер» stands in its words' place —
+ * one line, its height (and `around`'s) kept, a strip its width — its name
+ * still its words (audit 2026-11-28, frame P2-1). Motion is left not
+ * reduced. */
+export async function expectAsking(
+  button: Locator,
+  name: string,
+  { strip = false, around }: { strip?: boolean; around?: Locator } = {},
+): Promise<void> {
+  const page = button.page();
+  const waiting = button.getByText("Чекаємо на сервер", { exact: true });
+  const words = button.locator(".asking-words");
+  type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+  const box = async (of: Locator): Promise<Box> => {
+    const at = await of.boundingBox();
+    if (!at) throw new Error("not laid out");
+    return at;
+  };
+  await expect(button).toHaveAccessibleName(name);
+  await expect(words).toHaveText(name);
+  await expect(waiting).toBeHidden();
+  expect((await box(words)).width).toBeGreaterThan(1);
+  const was = await box(button);
+  const wasAround = around ? await box(around) : null;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    await expect(waiting).toBeVisible();
+    await expect(button).toHaveAccessibleName(name);
+    expect((await box(words)).width).toBeLessThanOrEqual(1);
+    expect(await waiting.evaluate((node) => node.getClientRects().length)).toBe(
+      1,
+    );
+    const now = await box(button);
+    expect(Math.abs(now.height - was.height)).toBeLessThanOrEqual(1);
+    if (strip) expect(Math.abs(now.width - was.width)).toBeLessThanOrEqual(1);
+    if (around && wasAround)
+      expect(
+        Math.abs((await box(around)).height - wasAround.height),
+      ).toBeLessThanOrEqual(1);
+    const ring = button.locator(":scope > .eyelet-spin:first-child");
+    await expect(ring).toHaveCSS("animation-name", "none");
+    await expect(ring).toHaveCSS("border-top-style", "dashed");
+  } finally {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+  await expect(waiting).toBeHidden();
 }
 
 /** A text button with a sign — «←», «+», «×», «ⓘ … ›» — told by its sign,

@@ -4,7 +4,7 @@ import { Eyelet } from "@/shared/Eyelet";
 import { methodLabels } from "@/shared/payment";
 import type { PaymentMethod } from "@/shared/payment";
 import { SendingLine } from "@/shared/Sending";
-import { useAskBeforeClosing } from "@/shared/telegram";
+import { buzz, useAskBeforeClosing } from "@/shared/telegram";
 import { Sheet } from "@/shared/Sheet";
 import { Sum } from "@/shared/Sum";
 import { TermsFields, checkTerms, noTerms } from "@/credits/Terms";
@@ -134,8 +134,12 @@ export function Collect({
       return;
     }
     const terms = checkTerms(credit, total);
-    if (typeof terms === "string") setProblem(terms);
-    else {
+    if (typeof terms === "string") {
+      // Refused at the press for what was typed: an error in the hand
+      // (audit 2026-11-28, frame P2-2).
+      buzz("error");
+      setProblem(terms);
+    } else {
       press(way);
       collect({ payment_method: way, credit: terms });
     }

@@ -7,6 +7,8 @@ import {
   expectOwed,
   expectStub,
   expectSheetCancel,
+  feels,
+  haptics,
   fillLine,
   fromPaper,
   grn,
@@ -72,8 +74,11 @@ function initData(telegramUserId: string = fixture.telegram_user_id): string {
   return fields.toString();
 }
 
-function launch(telegramUserId?: string): string {
-  return `/#${new URLSearchParams({ tgWebAppData: initData(telegramUserId) }).toString()}`;
+function launch(telegramUserId?: string, version?: string): string {
+  return `/#${new URLSearchParams({
+    tgWebAppData: initData(telegramUserId),
+    ...(version ? { tgWebAppVersion: version } : {}),
+  }).toString()}`;
 }
 
 interface Coat {
@@ -197,9 +202,14 @@ function newPhone(): string {
 }
 
 /** Two coats in the till's basket, at 1500 each; typed from paper if said. */
-async function basket(page: Page, coat: Coat, paper = false): Promise<void> {
+async function basket(
+  page: Page,
+  coat: Coat,
+  paper = false,
+  version?: string,
+): Promise<void> {
   await sellsFrom(page, fixture.returns_location_id);
-  await page.goto(launch());
+  await page.goto(launch(undefined, version));
   await openStore(page, "Основний MAIN");
   await toTill(page);
   await page.getByRole("button", { name: "Продаж", exact: true }).click();
@@ -585,6 +595,41 @@ test("the till checks the customer's terms before anything is sent", async ({
   await expect(page.getByText("Оплата частинами")).toHaveCount(0);
   expect(sales.bodies).toHaveLength(1);
   expect(sales.bodies[0]).not.toHaveProperty("credit");
+});
+
+test("inside Telegram, a way pressed while the terms of paying in parts are not met is felt as an error, once a press — nothing sent; met, the sale its success (audit 2026-11-28, frame P2-2)", async ({
+  page,
+}) => {
+  const felt = await haptics(page);
+  const coat = await stocked(page);
+  const sales = posts(page, "/api/v1/sales");
+  await basket(page, coat, false, "8.0");
+  await basketSheet(page);
+  await page.getByLabel("Оплата частинами").check();
+  const sell = page.getByRole("button", { name: "Готівка", exact: true });
+  const said = page.getByRole("dialog", { name: "Кошик" }).getByRole("alert");
+  await basketDone(page);
+  await feels(felt, () => sell.click(), [
+    { type: "notification", notification_type: "error" },
+  ]);
+  await expect(said).toContainText(
+    "Вкажіть ім’я покупця, який платить частинами.",
+  );
+  // Pressed again: felt again.
+  await basketDone(page);
+  await feels(felt, () => sell.click(), [
+    { type: "notification", notification_type: "error" },
+  ]);
+  // Typed, nothing in the hand.
+  await feels(felt, () => page.getByLabel("Ім’я покупця").fill(customer()), []);
+  expect(sales.bodies).toEqual([]);
+  // Unticked: an ordinary sale, its success once recorded.
+  await (await basketSheet(page)).getByLabel("Оплата частинами").uncheck();
+  await basketDone(page);
+  await feels(felt, () => sell.click(), [
+    { type: "notification", notification_type: "success" },
+  ]);
+  expect(sales.bodies).toHaveLength(1);
 });
 
 test("a sale paid in parts whose answer is lost is resent with the same terms", async ({

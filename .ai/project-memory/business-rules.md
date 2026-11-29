@@ -12693,3 +12693,63 @@ as before.
 - The notes' words «Ці рядки вже додано — вдруге їх не додають. …» (7 lines
   at 360) stay as chosen on 2026-11-27; a two-sentence version (4 lines)
   was measured and is offered — not changed until the user chooses.
+
+## Chosen in chat — 2026-11-29 (audit 2026-11-28, batch «Видно, що чекаємо»: a press asking the server says «Чекаємо на сервер» by its still ring; six plates over what was read keep their pressed «Спробувати ще раз»; «Стерти дані покупця» waits where it was pressed; a press refused for what was typed is an error in the hand everywhere; «Внесок»'s refusal over the dock after the debt is read again; the same waybill's other order holds its card's line; frame P2-1, P2-2, orders-cash P2-1, sale P2-1, and two leftovers of «Над доком»)
+
+After #255 the user chose «Start, with leftovers»: the second batch of audit
+2026-11-28 and two leftovers of «Над доком»'s review. Only the phone: no
+right, no journal, no server change, no migration; what is read and sent,
+and when, are as before.
+
+- **Where motion is reduced, a press asking the server says «Чекаємо на
+  сервер» by its ring** (frame P2-1; spec §1.4, the 2026-11-22 rule refined
+  — before, the words stood only in the docs and on a kept operation's
+  check). The ring stands dashed, as before; in its words' place «Чекаємо на
+  сервер», seen, not heard twice — the button's name stays its own words,
+  kept unseen (`.asking-words`); the button as wide and as tall as before,
+  one line. Without reduced motion: the ring and the words as before, no
+  waiting words drawn at all. Everywhere a press reads: a plate's
+  «Спробувати ще раз» (`Unread`), «Показати ще» (`ListMore`), the door's two
+  «Спробувати ще раз», the orders' and «Брак»'s tag verbs, «Брак»'s
+  «Взяти на перевірку» / «Перевірити ще раз», and the cash tag's hint while
+  the drawer is read again. Read live: reduced motion switched on or off
+  while a press waits changes it at once.
+- **Six plates over what was read keep their «Спробувати ще раз» pressed
+  while it is read again** (orders-cash P2-1, as the list of orders and
+  «Закриття» since 2026-11-23): an order's card read again and failed; the
+  drawer and «Операції дня» in «Каса»; «Ваші операції» and an operation's
+  card in «Змінити спосіб оплати»; the warehouses of «Нове замовлення». A
+  second press reads nothing; the read the app asks itself (the phone back)
+  holds the press too.
+- **«Стерти дані покупця» waits where it was pressed** (sale P2-1):
+  - inside Telegram (its own popup asks; (а)): «Дії з боргом» — the eyelet's ring
+    in its icon's place, in ink, never greyed — and on the customer's card
+    the block's ⋯ held; «Ще надсилаємо…» where the answer will stand from
+    3 s, at once where motion is reduced, in the page's flow (no chip);
+    its status stands from the press, empty and taking no room, so its
+    words are heard as they come (review);
+  - outside Telegram (its sheet asks; (б)): «Так, стерти дані покупця»
+    pressed — drawn, never greyed, its ring — «Скасувати» held, «Ще
+    надсилаємо…» from 3 s over the buttons, as «Списати борг» does. What it
+    erases and when are as before.
+  - The wait ends with the answer: a refusal as the debt changed (409) is
+    said at once, and the debt read again after it is the page's, never the
+    press's (review).
+- **A press refused for what was typed is an error in the hand — `error`,
+  once a press — everywhere** (frame P2-2; the 2026-11-17 rule made whole):
+  the till's terms of paying in parts, the shortage sheet's «Продати
+  стільки, скільки є» with a count the shelf cannot hold, «Клієнт забрав»'s
+  terms, «Нова накладна»'s supplier, sum and what was paid at once,
+  «Зарахувати повернення»'s return and sum. Typing never buzzes; a button
+  that waits rather than refuses is never pressed; the server's refusals are
+  as before. «Внесок» on S21: more than is owed darkens the ways as it is
+  typed (spec S21, G9), so no press is refused there and none is felt — the
+  TZ's row for it has no press to reach (the guard in `pay()` stays silent).
+- **«Внесок»'s refusal is brought over the dock once more after the debt is
+  read again** (leftover of «Над доком», money P2-1 (б)'s twin): as an
+  invoice's payment, what is owed read again may take more lines over the
+  words.
+- **The same waybill's other order, opened from its row on a card, holds
+  the card's line with that row's day and number while it is read** (leftover
+  of #255): never «00.00 · № 00000000», which in a narrow face breaks where
+  the real number does not.

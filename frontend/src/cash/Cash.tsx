@@ -6,6 +6,7 @@ import type { MoreBack } from "@/shared/More";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unreachable } from "@/shared/api";
 import { Unread } from "@/shared/Unread";
+import { AskingWords } from "@/shared/Eyelet";
 import type { JournalOutcome } from "@/shared/journal";
 import { Placeholder } from "@/shared/Placeholder";
 import { useAutoCheck } from "@/shared/reach";
@@ -653,8 +654,12 @@ export function Cash({
         ) : drawer.error ? (
           // A warning's plate, as the direction draws a server that does not
           // answer — still said at once (cash task list, P2-3).
+          // Pressed, it keeps its look, its ring turning, while the drawer
+          // is read again — the app's own re-read too (audit 2026-11-28,
+          // orders-cash P2-1).
           <Unread
             error={drawer.error}
+            held={drawer.isFetching}
             retry={() => {
               void drawer.refetch();
             }}
@@ -708,10 +713,16 @@ export function Cash({
                     <span className="cash-card-eyelet" />
                     {opening ? "Перший підрахунок" : "Закрити касу"}
                   </span>
+                  {/* Where motion is reduced its eyelet stands still:
+                      while its read is asked, «Чекаємо на сервер» in its
+                      hint's place; its title, the tag's name, stays (audit
+                      2026-11-28, frame P2-1). */}
                   <span className="cash-card-hint" id={cardHint}>
-                    {opening
-                      ? "Запишемо, скільки в касі зараз"
-                      : "Скільки мало бути — покажемо після підрахунку"}
+                    <AskingWords asking={reading && !working}>
+                      {opening
+                        ? "Запишемо, скільки в касі зараз"
+                        : "Скільки мало бути — покажемо після підрахунку"}
+                    </AskingWords>
                   </span>
                 </span>
               </button>
@@ -1188,6 +1199,7 @@ function CorrectStep({
             ) : events.error ? (
               <Unread
                 error={events.error}
+                held={events.isFetching}
                 retry={() => {
                   void events.refetch();
                 }}

@@ -4,6 +4,7 @@ import {
   expectEmpty,
   expectGlyphBeside,
   expectListBlock,
+  heldReread,
   openStore,
   section,
 } from "./fixtures";
@@ -799,3 +800,15 @@ for (const [name, theme] of [
       fullPage: true,
     });
   });
+
+test("«Операції дня» read again as the app comes back and failed: the plate's «Спробувати ще раз», pressed, keeps its look, its ring turning, a second press no second read; answered, the day as read (audit 2026-11-28, orders-cash P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await stub(page);
+  await open(page);
+  await correct(page);
+  await expect(rows(page).getByRole("button").first()).toBeVisible();
+  await heldReread(page, "**/api/v1/cash/events?**", page.locator("main"));
+  await expect(rows(page).getByRole("button").first()).toBeVisible();
+});

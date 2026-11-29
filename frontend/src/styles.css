@@ -3661,7 +3661,9 @@ section.cash {
 /* Pressed, it reads the drawer again: the tag keeps its look, never the
    fade of «не зараз», and its eyelet is the app's one spinner, the rim in
    `inverse-pencil`, the running part the title's lime, 900 ms a turn (§1,
-   §5; audit 2026-11-25, orders-cash P2-1). Its own rule, not
+   §5; audit 2026-11-25, orders-cash P2-1); where motion is reduced it
+   stands, dashed, and «Чекаємо на сервер» says it in the hint's place
+   (`AskingWords`; audit 2026-11-28, frame P2-1). Its own rule, not
    `button.pressed`, which would lay the tag out in a row. */
 .cash-card.reading:disabled {
   opacity: 1;
@@ -5734,6 +5736,25 @@ span.cash-difference > .difference-sign {
 .sending-words {
   display: inline-block;
 }
+/* In the page's flow where its answer will stand, no dock under it: a line
+   of meta in pencil, nothing round it, its top where the answer's will be —
+   a paragraph's margin, in the page's size (audit 2026-11-28, sale P2-1
+   (а)). */
+.sending-line-inline {
+  position: static;
+  margin: 1rem 0;
+  text-align: start;
+}
+/* Empty until it has words: no room taken, nothing moves (review). */
+.sending-line-inline:empty {
+  margin: 0;
+}
+.sending-line-inline > span {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
 /* A sheet's ways, or its one button, wait as the till's dock does (audit
    after stage 2, orders-cash P0-1): «Ще надсилаємо…» stands over them. */
 .collect-ways,
@@ -5777,6 +5798,20 @@ button.stepped-back:disabled {
   }
   .waiting-words {
     display: inline;
+  }
+  /* A press asking the server, its ring still: «Чекаємо на сервер» in its
+     words' place, which stay its name, unseen (`AskingWords`; audit
+     2026-11-28, frame P2-1). */
+  .asking-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
   .recorded-ring,
   .recorded-tick,
@@ -8479,6 +8514,12 @@ button:disabled:where(
    before them (audit 2026-11-22, frame P2-2). */
 .text-button.pressed:disabled {
   color: var(--link);
+}
+/* «Дії з боргом» pressed — its erasure asked from Telegram's popup — keeps
+   its ink, the eyelet's ring in its icon's place (audit 2026-11-28, sale
+   P2-1 (а)). */
+.debt-more.pressed:disabled {
+  color: var(--ink);
 }
 /* One chosen keeps its fill and its words, so the choice still reads —
    pencil on its fill would not, at 2:1 — its edge dashed (decided here):

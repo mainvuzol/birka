@@ -2,6 +2,7 @@ import {
   test,
   expect,
   comeBack,
+  expectAsking,
   more,
   openStore,
   loseOnce,
@@ -514,6 +515,86 @@ test("«Перевірити ще раз» records at once and the sheet asks wh
   await expect(unit).toHaveClass(/\bring\b/);
   await expect(unit).toContainText(/Оглядає Оля з \d\d:\d\d/);
   expect(steps).toEqual(["take"]);
+});
+
+test("«Взяти на перевірку» and «Перевірити ще раз» held by a slow server: their ring, and where motion is reduced «Чекаємо на сервер» in their words' place, their names kept; answered, as before (audit 2026-11-28, frame P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const { model } = await damaged(page, 1);
+  await open(page);
+  const unit = units(page, model);
+  // Its take answered only when let go.
+  let release = (): void => undefined;
+  let gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/api/v1/damaged-units/*/take", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const take = unit.getByRole("button", { name: "Взяти на перевірку" });
+  await take.click();
+  await expect(take).toHaveClass(/\bpressed\b/);
+  await expectAsking(take, "Взяти на перевірку", { around: unit });
+  release();
+  let sheet = await sheetOf(page, model);
+  await expect(sheet.getByRole("button")).toHaveText([
+    "Повернути в продаж",
+    "Брак підтверджений",
+  ]);
+  await expect(page.locator(".eyelet-spin")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Брак підтверджений" }).click();
+  await yes(sheet, "Так, брак підтверджений");
+  await segment(page, /^Підтверджений/).click();
+  await unit.getByRole("button", { name: "Вирішити" }).click();
+  sheet = await sheetOf(page, model);
+  gate = new Promise<void>((done) => {
+    release = done;
+  });
+  const again = sheet.getByRole("button", { name: "Перевірити ще раз" });
+  await again.click();
+  await expect(again).toHaveClass(/\bpressed\b/);
+  await expectAsking(again, "Перевірити ще раз");
+  release();
+  await expect(sheet.getByRole("button")).toHaveText([
+    "Повернути в продаж",
+    "Брак підтверджений",
+  ]);
+  await expect(page.locator(".eyelet-spin")).toHaveCount(0);
+});
+
+test("a unit's sheet left open while it was sent back to «Чекають» elsewhere: its own «Взяти на перевірку» held by a slow server as the row's — its ring, and where motion is reduced «Чекаємо на сервер» in its words' place, its name kept (audit 2026-11-28, frame P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const looked = aUnit("Повернута", "M", "INSPECTING", 1);
+  let shown: unknown[] = [looked];
+  await bin(page, () => shown);
+  let release = (): void => undefined;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/api/v1/damaged-units/*/take", async (route) => {
+    await gate;
+    await route.fulfill({ json: looked });
+  });
+  await open(page);
+  await units(page, "Повернута")
+    .getByRole("button", { name: "Вирішити" })
+    .click();
+  const sheet = await sheetOf(page, "Повернута");
+  // Sent back meanwhile: read again as the app comes back.
+  shown = [{ ...aUnit("Повернута", "M", "AWAITING", 1), id: looked.id }];
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  const take = sheet.getByRole("button", { name: "Взяти на перевірку" });
+  await take.click();
+  await expect(take).toHaveClass(/\bpressed\b/);
+  await expectAsking(take, "Взяти на перевірку");
+  release();
+  await expect(page.locator(".eyelet-spin")).toHaveCount(0);
 });
 
 test("someone else getting there first is said plainly, and the list is read again", async ({

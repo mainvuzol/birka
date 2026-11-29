@@ -529,12 +529,15 @@ function SetOff({
     // Gone on to the sum: a page still read takes no cursor from it, and a
     // refusal's reading again none either (review).
     setFocusAt(null);
-    // A return cancelled meanwhile is chosen no more.
+    // A return cancelled meanwhile is chosen no more. Refused at the press
+    // for what was typed: felt as an error (audit 2026-11-28, frame P2-2).
     if (!standing.some((item) => item.id === chosen)) {
+      buzz("error");
       setProblem("Оберіть повернення.");
       return;
     }
     if (cents === null || cents <= 0n) {
+      buzz("error");
       setProblem("Вкажіть суму заліку з точністю до копійок.");
       return;
     }

@@ -13,6 +13,8 @@ import {
   section,
   expectOneSticker,
   expectHeldLook,
+  expectAsking,
+  expectPressed,
   expectWarningLine,
   resultJustStood,
   resultTakesPresses,
@@ -585,14 +587,40 @@ for (const [name, theme, scheme] of [
           node.getAnimations().some((run) => run.playState === "running"),
         ),
       ).toBe(true);
-      // Where motion is reduced: still, a dashed ring.
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await expect(eyelet).toHaveCSS("animation-name", "none");
-      await expect(eyelet).toHaveCSS("border-top-style", "dashed");
-      await page.emulateMedia({ reducedMotion: "no-preference" });
+      // Its hint as it was; «Чекаємо на сервер» nowhere.
+      const hint = tag.locator(".cash-card-hint");
+      const words = opening
+        ? "Запишемо, скільки в касі зараз"
+        : "Скільки мало бути — покажемо після підрахунку";
+      const waiting = page.getByText("Чекаємо на сервер", { exact: true });
+      await expect(hint).toHaveText(words);
+      await expect(waiting).toHaveCount(0);
+      const tall = (await tag.boundingBox())?.height ?? 0;
       await page.screenshot({
         path: `test-results/cash-card-reading-${name}-${opening ? "opening" : "close"}.png`,
       });
+      // Where motion is reduced: still, a dashed ring, and «Чекаємо на
+      // сервер» in the hint's place — once on the screen; its title, the
+      // tag's name, kept, the tag as tall (audit 2026-11-28, frame P2-1).
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(eyelet).toHaveCSS("animation-name", "none");
+      await expect(eyelet).toHaveCSS("border-top-style", "dashed");
+      await expect(waiting).toBeVisible();
+      await expect(hint.getByText("Чекаємо на сервер")).toBeVisible();
+      expect(
+        (await hint.locator(".asking-words").boundingBox())?.width ?? 9,
+      ).toBeLessThanOrEqual(1);
+      await expect(tag).toHaveAccessibleName(title);
+      await expect(tag.locator(".cash-card-title")).toHaveText(title);
+      expect(
+        Math.abs(((await tag.boundingBox())?.height ?? 0) - tall),
+      ).toBeLessThanOrEqual(1);
+      await page.screenshot({
+        path: `test-results/cash-card-reading-still-${name}-${opening ? "opening" : "close"}.png`,
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(waiting).toHaveCount(0);
+      await expect(hint).toHaveText(words);
       answer();
       await expect(
         page.getByRole("heading", { name: "Підрахунок каси" }),
@@ -600,6 +628,67 @@ for (const [name, theme, scheme] of [
       expect(server.reads()).toBe(before + 1);
     });
   }
+
+for (const [name, theme] of [
+  ["light", { bg_color: "#ffffff", text_color: "#000000" }],
+  ["dark", { bg_color: "#17212b", text_color: "#f5f5f5" }],
+] as const)
+  test(`in the ${name} theme the drawer read again and failed: the plate's «Спробувати ще раз», pressed, keeps its look, its ring turning, while it is read — a second press no second read; answered, the ink tag as it was (audit 2026-11-28, orders-cash P2-1)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const state: {
+      now: Drawer;
+      answer: Record<string, unknown>;
+      lost?: boolean;
+      hold?: Promise<void>;
+    } = { now: drawer(), answer: closeOf() };
+    const server = await stubDrawer(page, state);
+    await cash(page, olya, { theme });
+    const tag = page.getByRole("button", { name: "Закрити касу", exact: true });
+    await expect(tag).toBeEnabled();
+    // Read again by its tag, and the server out of reach: the plate.
+    state.lost = true;
+    await tag.click();
+    const plate = page.locator(".notice.read-failure");
+    await expect(plate.locator("p").first()).toHaveText(
+      "Сервер не відповідає.",
+    );
+    await expect(tag).toHaveCount(0);
+    // Back, but slow: pressed, the plate keeps it as asked.
+    state.lost = false;
+    let answer = (): void => undefined;
+    state.hold = new Promise<void>((done) => {
+      answer = done;
+    });
+    const before = server.reads();
+    const retry = plate.getByRole("button", { name: "Спробувати ще раз" });
+    await retry.click();
+    await expectPressed(retry, "--ink");
+    expect(
+      await retry
+        .locator(".eyelet-spin")
+        .evaluate((node) =>
+          node.getAnimations().some((run) => run.playState === "running"),
+        ),
+    ).toBe(true);
+    await expect.poll(server.reads).toBe(before + 1);
+    await retry.click({ force: true });
+    await expectAsking(retry, "Спробувати ще раз");
+    await page.screenshot({
+      path: `test-results/cash-plate-reading-${name}.png`,
+    });
+    answer();
+    await expect(plate).toHaveCount(0);
+    await expect(tag).toBeEnabled();
+    await expect(tag).toHaveCSS("opacity", "1");
+    await expect(page.locator(".eyelet-spin")).toHaveCount(0);
+    await expect(tag.locator(".cash-card-eyelet")).toHaveCSS(
+      "animation-name",
+      "none",
+    );
+    expect(server.reads()).toBe(before + 1);
+  });
 
 test("cash taken out is recorded from the count in a sheet over it, the count's sum kept («Усе на бірці» sections task list, P1-1)", async ({
   page,

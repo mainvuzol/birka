@@ -8,6 +8,9 @@ import {
   expectStub,
   expectSheetCancel,
   expectTextLink,
+  feels,
+  haptics,
+  tokenColour,
   openStore,
   toTill,
   listRow,
@@ -1843,15 +1846,379 @@ test("inside a Telegram that has its own popup, «Стерти дані поку
   await act(page, "Стерти дані покупця");
   await expect.poll(popups).toEqual(new Array<unknown>(5).fill(asked));
   await closed("erase");
-  await expect(page.getByRole("status")).toContainText(
-    "Дані покупця стерто із закритих боргів цього магазину: 1.",
-  );
+  // By its words: the paper's banner and the wait's own line are statuses
+  // too (audit 2026-11-28, sale P2-1).
+  await expect(
+    page.getByRole("status").filter({
+      hasText: "Дані покупця стерто із закритих боргів цього магазину: 1.",
+    }),
+  ).toBeVisible();
   expect(sent).toEqual([{}, {}, {}]);
   // Erased: one success, felt once the server has answered.
   await expect.poll(hand).toEqual([
     { type: "notification", notification_type: "error" },
     { type: "notification", notification_type: "success" },
   ]);
+});
+
+test("inside Telegram, «Внесок» on the debt's card with more than is owed: typed, nothing in the hand, and the ways dark, so no press is refused there; nothing sent (audit 2026-11-28, frame P2-2)", async ({
+  page,
+}) => {
+  const felt = await haptics(page);
+  const one = debt();
+  const sent = await serveDebt(page, one);
+  await opened(page, undefined, "8.0");
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({ eventType: "main_button_pressed" }),
+        source: window.parent,
+      }),
+    );
+  });
+  await feels(felt, () => keyIn(page, "2000"), []);
+  await expect(page.getByRole("alert")).toHaveText(
+    "Це більше, ніж винні: залишок боргу 1 234,56 грн.",
+  );
+  for (const way of ["Готівка", "Картка", "Переказ"])
+    await expect(panel(page).getByRole("button", { name: way })).toBeDisabled();
+  expect(sent).toEqual([]);
+});
+
+/** Telegram with its own popup: how many times it was asked, and its
+ * closing as the client says it — by a button's id, or none. */
+async function popupTelegram(page: Page): Promise<{
+  asked: () => Promise<number>;
+  closed: (button?: string) => Promise<void>;
+}> {
+  await page.addInitScript(() => {
+    const host = window as unknown as {
+      TelegramWebviewProxy: {
+        postEvent: (event: string, data?: string) => void;
+      };
+      popups: number;
+    };
+    host.popups = 0;
+    host.TelegramWebviewProxy = {
+      postEvent: (event) => {
+        if (event === "web_app_open_popup") host.popups += 1;
+      },
+    };
+  });
+  return {
+    asked: () =>
+      page.evaluate(() => (window as unknown as { popups: number }).popups),
+    closed: async (button) => {
+      await page.evaluate((id) => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: JSON.stringify({
+              eventType: "popup_closed",
+              eventData: id === undefined ? {} : { button_id: id },
+            }),
+            source: window.parent,
+          }),
+        );
+      }, button);
+    },
+  };
+}
+
+/** A debt closed, its customer still named. */
+function closedDebt(): Debt {
+  return debt({
+    status: "SETTLED",
+    owed: "0.00",
+    paid: "2500.00",
+    closed_at: `${String(thisYear)}-10-14T09:00:00Z`,
+  });
+}
+
+/** Its customer erased once let go: a slow server. */
+async function heldErase(page: Page, one: Debt): Promise<() => void> {
+  let answer = (): void => undefined;
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route(
+    `**/api/v1/credits/${one.id}/erase-customer`,
+    async (route) => {
+      await held;
+      await route.fulfill({
+        json: {
+          erased: 1,
+          still_open: 1,
+          network: false,
+          credit: {
+            ...one,
+            customer_name: null,
+            customer_phone: null,
+            customer_erased_at: `${String(thisYear)}-10-20T09:00:00Z`,
+          },
+        },
+      });
+    },
+  );
+  return answer;
+}
+
+/** «Стерти дані покупця» behind the ⋯, «Так» in Telegram's popup. */
+async function eraseInPopup(
+  page: Page,
+  popup: Awaited<ReturnType<typeof popupTelegram>>,
+  button?: string,
+): Promise<void> {
+  const before = await popup.asked();
+  await act(page, "Стерти дані покупця");
+  await expect.poll(popup.asked).toBe(before + 1);
+  await popup.closed(button);
+}
+
+const erasedHere = "Дані покупця стерто із закритих боргів цього магазину: 1.";
+
+for (const [name, theme] of [
+  ["light", { bg_color: "#ffffff", text_color: "#000000" }],
+  ["dark", { bg_color: "#17212b", text_color: "#f5f5f5" }],
+] as const)
+  test(`in the ${name} theme, inside Telegram, «Стерти дані покупця» on its way: «Дії з боргом» pressed — the eyelet's ring in its icon's place, in ink, never moved — and past 3 s «Ще надсилаємо…» where its answer will stand; not pressed in the popup, nothing turns (audit 2026-11-28, sale P2-1 (а))`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const popup = await popupTelegram(page);
+    const one = closedDebt();
+    await serveDebt(page, one);
+    const answer = await heldErase(page, one);
+    await opened(page, theme, "7.0");
+    const more = page.getByRole("button", { name: "Дії з боргом" });
+    const was = await more.boundingBox();
+    const waiting = page.locator(".eyelet-spin, .sending-line");
+    // «Скасувати» in the popup, or the popup closed: nothing turns.
+    for (const button of ["keep", undefined]) {
+      await eraseInPopup(page, popup, button);
+      await page.waitForTimeout(300);
+      await expect(waiting).toHaveCount(0);
+      await expect(more).toBeEnabled();
+    }
+    await page.clock.install();
+    await eraseInPopup(page, popup, "erase");
+    await expect(more).toHaveClass(/\bpressed\b/);
+    await expect(more).toBeDisabled();
+    await expect(more.locator(".eyelet-spin")).toHaveCount(1);
+    await expect(more.locator(".icon")).toHaveCount(0);
+    await expect(more).toHaveCSS("color", await tokenColour(page, "--ink"));
+    await expect(more).toHaveAccessibleName("Дії з боргом");
+    expect(await more.boundingBox()).toEqual(was);
+    // Its status stands from the press, empty, taking no room: its words
+    // are heard as they come (review).
+    const status = page.locator(".sending-line-inline");
+    await expect(status).toHaveAttribute("role", "status");
+    await expect(status).toHaveText("");
+    expect((await status.boundingBox())?.height).toBe(0);
+    await expect(status).toHaveCSS("margin-top", "0px");
+    await expect(status).toHaveCSS("margin-bottom", "0px");
+    await page.clock.runFor(2_900);
+    await expect(page.getByText("Ще надсилаємо…")).toHaveCount(0);
+    await page.clock.runFor(200);
+    const line = page
+      .getByRole("status")
+      .filter({ hasText: /^Ще надсилаємо…$/ });
+    await expect(line).toBeVisible();
+    // Under the header, in the page: never over its title or history.
+    const [lineAt, header] = await Promise.all([
+      line.boundingBox(),
+      page.locator(".screen-header").boundingBox(),
+    ]);
+    if (!lineAt || !header) throw new Error("not laid out");
+    expect(lineAt.y).toBeGreaterThanOrEqual(header.y + header.height);
+    await expect(line).toHaveCSS("position", "static");
+    await page.screenshot({
+      path: `test-results/debt-erase-waiting-${name}.png`,
+    });
+    answer();
+    const said = page.getByRole("status").filter({ hasText: erasedHere });
+    await expect(said).toBeVisible();
+    expect(
+      Math.abs(((await said.boundingBox())?.y ?? 0) - lineAt.y),
+    ).toBeLessThanOrEqual(1);
+    await expect(waiting).toHaveCount(0);
+  });
+
+test("inside Telegram, motion reduced, «Стерти дані покупця» on its way says «Чекаємо на сервер» where its answer will stand from the start, the ring on «Дії з боргом» still and dashed (audit 2026-11-28, sale P2-1 (а))", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const popup = await popupTelegram(page);
+  const one = closedDebt();
+  await serveDebt(page, one);
+  const answer = await heldErase(page, one);
+  await opened(page, undefined, "7.0");
+  await eraseInPopup(page, popup, "erase");
+  const ring = page
+    .getByRole("button", { name: "Дії з боргом" })
+    .locator(".eyelet-spin");
+  await expect(ring).toHaveCSS("animation-name", "none");
+  await expect(ring).toHaveCSS("border-top-style", "dashed");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Чекаємо на сервер$/ }),
+  ).toBeVisible();
+  answer();
+  await expect(
+    page.getByRole("status").filter({ hasText: erasedHere }),
+  ).toBeVisible();
+  await expect(page.getByText("Чекаємо на сервер")).toHaveCount(0);
+});
+
+test("inside Telegram, on the customer's card with one closed debt of the store, «Стерти дані покупця» on its way: the block's ⋯ pressed, its ring, and past 3 s «Ще надсилаємо…» where its answer will stand (audit 2026-11-28, sale P2-1 (а))", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const popup = await popupTelegram(page);
+  const one = closedDebt();
+  // Its one debt in the store: the ⋯ on the block's head.
+  await serve(page, one, undefined, []);
+  const answer = await heldErase(page, one);
+  await page.goto(launch(undefined, "7.0"));
+  await openStore(page, "Основний MAIN");
+  await toTill(page);
+  await section(page, "Покупці");
+  await page.getByRole("button", { name: /^Оксана/ }).click();
+  const block = page.locator(".customer-block").first();
+  const more = block.getByRole("button", { name: "Дії з боргом" });
+  await expect(more).toBeVisible();
+  const was = await more.boundingBox();
+  await page.clock.install();
+  await eraseInPopup(page, popup, "erase");
+  await expect(more).toHaveClass(/\bpressed\b/);
+  await expect(more.locator(".eyelet-spin")).toHaveCount(1);
+  expect(await more.boundingBox()).toEqual(was);
+  await page.clock.runFor(3_100);
+  const line = page.getByRole("status").filter({ hasText: /^Ще надсилаємо…$/ });
+  await expect(line).toBeVisible();
+  // Over the blocks, where the card says what was done.
+  const [lineAt, blockAt] = await Promise.all([
+    line.boundingBox(),
+    block.boundingBox(),
+  ]);
+  expect(lineAt?.y ?? 0).toBeLessThan(blockAt?.y ?? 0);
+  answer();
+  await expect(
+    page.getByRole("status").filter({ hasText: erasedHere }),
+  ).toBeVisible();
+  await expect(page.locator(".eyelet-spin, .sending-line")).toHaveCount(0);
+});
+
+for (const [name, theme] of [
+  ["light", { bg_color: "#ffffff", text_color: "#000000" }],
+  ["dark", { bg_color: "#17212b", text_color: "#f5f5f5" }],
+] as const)
+  test(`in the ${name} theme, outside Telegram, «Так, стерти дані покупця» on its way waits as «Списати борг» does: pressed, drawn, never greyed, «Скасувати» held, past 3 s «Ще надсилаємо…» over it in the sheet's foot (audit 2026-11-28, sale P2-1 (б))`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const one = closedDebt();
+    await serveDebt(page, one);
+    const answer = await heldErase(page, one);
+    await opened(page, theme);
+    await act(page, "Стерти дані покупця");
+    const sheet = page.getByRole("dialog", { name: "Стерти дані покупця?" });
+    await expect(sheet).toHaveAttribute("data-ready", "");
+    const yes = sheet.getByRole("button", {
+      name: "Так, стерти дані покупця",
+      exact: true,
+    });
+    const ground = await yes.evaluate(
+      (node) => getComputedStyle(node).backgroundColor,
+    );
+    await page.clock.install();
+    await yes.click();
+    await expect(yes).toHaveClass(/\bpressed\b/);
+    await expect(yes).toBeDisabled();
+    await expect(yes).toHaveCSS("background-color", ground);
+    expect(ground).not.toBe(await tokenColour(page, "--hairline"));
+    await expect(yes.locator(".eyelet-spin")).toHaveCount(1);
+    await expect(
+      sheet.getByRole("button", { name: "Скасувати", exact: true }),
+    ).toBeDisabled();
+    await page.clock.runFor(2_900);
+    await expect(page.getByText("Ще надсилаємо…")).toHaveCount(0);
+    await page.clock.runFor(200);
+    await expect(sheet.locator(".sheet-foot > .sending-line")).toHaveText(
+      "Ще надсилаємо…",
+    );
+    await page.screenshot({
+      path: `test-results/debt-erase-sheet-waiting-${name}.png`,
+    });
+    answer();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByRole("status").filter({ hasText: erasedHere }),
+    ).toBeVisible();
+  });
+
+/** The erasure refused as the debt changed meanwhile; the debt read again
+ * after it only when let go. */
+async function conflictedErase(page: Page, one: Debt): Promise<() => void> {
+  await page.route(
+    `**/api/v1/credits/${one.id}/erase-customer`,
+    async (route) => {
+      await route.fulfill({
+        status: 409,
+        json: { code: "CONFLICT", message: "Conflict" },
+      });
+    },
+  );
+  let read = (): void => undefined;
+  const held = new Promise<void>((done) => {
+    read = done;
+  });
+  await page.route(`**/api/v1/credits/${one.id}`, async (route) => {
+    await held;
+    await route.fulfill({ json: one });
+  });
+  return read;
+}
+
+test("inside Telegram, motion reduced, «Стерти дані покупця» refused as the debt changed: the wait ends with the answer — the refusal alone, no «Чекаємо на сервер» by it, «Дії з боргом» its icon again — while the debt is read again (review of audit 2026-11-28, sale P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const popup = await popupTelegram(page);
+  const one = closedDebt();
+  await serveDebt(page, one);
+  await opened(page, undefined, "7.0");
+  const read = await conflictedErase(page, one);
+  await eraseInPopup(page, popup, "erase");
+  await expect(page.getByRole("alert")).toContainText("Дані покупця не стерто");
+  await expect(page.getByText("Чекаємо на сервер")).toHaveCount(0);
+  await expect(page.locator(".sending-line")).toHaveCount(0);
+  const more = page.getByRole("button", { name: "Дії з боргом" });
+  await expect(more.locator(".eyelet-spin")).toHaveCount(0);
+  await expect(more).not.toHaveClass(/\bpressed\b/);
+  read();
+});
+
+test("outside Telegram, «Так, стерти дані покупця» refused as the debt changed: the sheet gone, «Дії з боргом» never turns while the debt is read again — its ring is the popup's alone (review of audit 2026-11-28, sale P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const one = closedDebt();
+  await serveDebt(page, one);
+  await opened(page);
+  const read = await conflictedErase(page, one);
+  await act(page, "Стерти дані покупця");
+  const sheet = page.getByRole("dialog", { name: "Стерти дані покупця?" });
+  await expect(sheet).toHaveAttribute("data-ready", "");
+  await sheet
+    .getByRole("button", { name: "Так, стерти дані покупця", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("Дані покупця не стерто");
+  await expect(sheet).toHaveCount(0);
+  const more = page.getByRole("button", { name: "Дії з боргом" });
+  await expect(more.locator(".eyelet-spin")).toHaveCount(0);
+  await expect(more).not.toHaveClass(/\bpressed\b/);
+  read();
 });
 
 test("written off on her card, «Внесок» waits while the card is read again: nothing is paid on what was owed before (review, 2026-11-01)", async ({
@@ -3117,6 +3484,61 @@ test.describe("«Продаж» › «Внесок»: a payment on a debt from t
     await expect(
       panel(page).getByRole("button", { name: "Картка" }),
     ).toBeEnabled();
+  });
+
+  test("a debt lowered on another phone, read again with more to say over the dock — a return and a write-off: the refusal brought over the dock again, as an invoice's payment does (review of audit 2026-11-28, money P2-1 (б))", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const one = coat();
+    await serve(page, one);
+    const now = {
+      ...one,
+      paid: "1500.00",
+      returned: "700.00",
+      cash_back: "200.00",
+      written_off: "300.00",
+      owed: "500.00",
+      last_payment_at: "2026-10-12T09:00:00Z",
+    };
+    await page.route(`**/api/v1/credits/${one.id}/payments`, async (route) => {
+      await route.fulfill({
+        status: 422,
+        json: {
+          code: "VALIDATION_ERROR",
+          message: "More than owed",
+          details: { reason: "MORE_THAN_OWED", owed: "500.00" },
+        },
+      });
+    });
+    // Read again a moment after the refusal is said: what is owed takes
+    // more lines over it by then.
+    await page.route(`**/api/v1/credits/${one.id}`, async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.fulfill({ json: now });
+    });
+    await atTheTill(page);
+    await page.getByRole("button", { name: /^Відкрити борг: / }).click();
+    await keyIn(page, "1000");
+    const meta = page.locator(".owed-count");
+    const before = (await meta.boundingBox())?.height ?? 0;
+    await panel(page).getByRole("button", { name: "Картка" }).click();
+    const told = page.getByRole("alert");
+    await expect(told).toContainText("Це більше, ніж винні");
+    await expect(page.locator(".owed-sum")).toHaveText("500,00 грн");
+    // More said over it: the words would be pushed under the dock.
+    expect((await meta.boundingBox())?.height ?? 0).toBeGreaterThan(before);
+    const underDock = (): Promise<number> =>
+      told.evaluate((words) => {
+        const dock = document.querySelector(".till-dock");
+        if (!dock) throw new Error("no dock");
+        return (
+          words.getBoundingClientRect().bottom -
+          dock.getBoundingClientRect().top
+        );
+      });
+    await expect.poll(underDock).toBeLessThanOrEqual(0);
+    await expect(told).toBeInViewport({ ratio: 1 });
   });
 
   test("S21 at its full height says «Винні» as a debt's own screen — the glyph and the word in the debt's colour, what is owed in money-xl; written off meanwhile, its «Списано» in `offline`'s grey (audit 2026-11-13, sale P2-4, P2-5; review)", async ({

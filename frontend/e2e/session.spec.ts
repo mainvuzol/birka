@@ -3,6 +3,7 @@ import {
   comeBack,
   test,
   expect,
+  expectAsking,
   expectPressed,
   menu,
   openStore,
@@ -290,6 +291,7 @@ test("a seller at a blocked store reads it again with the token, however the rea
     const again = page.getByRole("button", { name: "Спробувати ще раз" });
     await again.click();
     await expectPressed(again, "--link");
+    await expectAsking(again, "Спробувати ще раз");
     await again.click({ force: true });
     release();
     // No answer: the store's screen stays — nothing is sold here, on paper
@@ -317,6 +319,7 @@ test("a seller at a blocked store reads it again with the token, however the rea
     const plateAgain = plate.getByRole("button", { name: "Спробувати ще раз" });
     await plateAgain.click();
     await expectPressed(plateAgain, "--ink");
+    await expectAsking(plateAgain, "Спробувати ще раз");
     await expect.poll(() => reads).toBe(2);
     await plateAgain.click({ force: true });
     release();

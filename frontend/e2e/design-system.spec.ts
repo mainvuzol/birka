@@ -1691,16 +1691,27 @@ for (const scheme of ["light", "dark"] as const)
       const fill = await button.evaluate(
         (node) => getComputedStyle(node).backgroundColor,
       );
-      // Pressed as the app presses it: the class, the ring before the
-      // words, no tap.
+      // Pressed as the app presses it (`Asking`): the class, the ring
+      // before the words, no tap; «Чекаємо на сервер» after them, as drawn
+      // where motion is reduced.
       await button.evaluate((node) => {
         const ring = document.createElement("span");
         ring.className = "eyelet eyelet-spin eyelet-20";
         ring.setAttribute("aria-hidden", "true");
-        node.prepend(ring);
+        const words = document.createElement("span");
+        words.className = "asking-words";
+        words.textContent = node.textContent;
+        const waiting = document.createElement("span");
+        waiting.className = "waiting-words";
+        waiting.setAttribute("aria-hidden", "true");
+        waiting.textContent = "Чекаємо на сервер";
+        node.replaceChildren(ring, words, waiting);
         node.classList.add("pressed");
         (node as HTMLButtonElement).disabled = true;
       });
+      await expect(
+        button.getByText("Чекаємо на сервер", { exact: true }),
+      ).toBeHidden();
       await expectPressed(button, words);
       await expect(button).toHaveCSS("border-top-style", edge);
       await expect(button).toHaveCSS("background-color", fill);
@@ -1720,17 +1731,55 @@ for (const scheme of ["light", "dark"] as const)
       if (kind === "more")
         expect(Math.abs(now.width - was.width), kind).toBeLessThanOrEqual(1);
     }
-    // Where motion is reduced, the ring stands, dashed in the words' colour.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const kind of ["more", "retry", "text"]) {
-      const ring = probe.locator(`[data-kind="${kind}"] .eyelet-spin`);
-      await expect(ring).toHaveCSS("animation-name", "none");
-      await expect(ring).toHaveCSS("border-top-style", "dashed");
-    }
-    await page.emulateMedia({ reducedMotion: "no-preference" });
     await probe.screenshot({
       path: `test-results/pressed-kinds-${scheme}.png`,
     });
+    // Where motion is reduced, the ring stands, dashed in the words'
+    // colour, and «Чекаємо на сервер» stands in the words' place: one line,
+    // its height, the strip its width, its name still its words (audit
+    // 2026-11-28, frame P2-1).
+    const before = new Map<string, { width: number; height: number }>();
+    for (const kind of ["more", "retry", "text"]) {
+      const at = await probe.locator(`[data-kind="${kind}"]`).boundingBox();
+      if (!at) throw new Error(`${kind} not laid out`);
+      before.set(kind, at);
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [kind, name] of [
+      ["more", "Показати ще"],
+      ["retry", "Спробувати ще раз"],
+      ["text", "Спробувати ще раз"],
+    ] as const) {
+      const button = probe.locator(`[data-kind="${kind}"]`);
+      const ring = button.locator(".eyelet-spin");
+      await expect(ring).toHaveCSS("animation-name", "none");
+      await expect(ring).toHaveCSS("border-top-style", "dashed");
+      const waiting = button.getByText("Чекаємо на сервер", { exact: true });
+      await expect(waiting).toBeVisible();
+      await expect(button).toHaveAccessibleName(name);
+      expect(
+        (await button.locator(".asking-words").boundingBox())?.width ?? 9,
+        kind,
+      ).toBeLessThanOrEqual(1);
+      expect(
+        await waiting.evaluate((node) => node.getClientRects().length),
+        kind,
+      ).toBe(1);
+      expect(
+        ratio(...(await wordsAndGround(button))),
+        `${kind}: «Чекаємо на сервер»`,
+      ).toBeGreaterThanOrEqual(4.5);
+      const now = await button.boundingBox();
+      const was = before.get(kind);
+      if (!now || !was) throw new Error(`${kind} not laid out`);
+      expect(Math.abs(now.height - was.height), kind).toBeLessThanOrEqual(1);
+      if (kind === "more")
+        expect(Math.abs(now.width - was.width), kind).toBeLessThanOrEqual(1);
+    }
+    await probe.screenshot({
+      path: `test-results/pressed-kinds-still-${scheme}.png`,
+    });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
   });
 
 for (const scheme of ["light", "dark"] as const)

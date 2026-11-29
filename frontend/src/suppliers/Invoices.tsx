@@ -806,18 +806,25 @@ function NewInvoice({
   const paidOver = total !== null && paid !== null && paid > total;
   const overLine = useId();
 
+  /** Refused at the press for what was typed: said, and felt as an error,
+   * as «Повернути постачальнику» does (audit 2026-11-28, frame P2-2). */
+  function refuse(text: string): void {
+    buzz("error");
+    setProblem(text);
+  }
+
   function submit(): void {
     setProblem(null);
     if (!supplier) {
-      setProblem("Оберіть постачальника.");
+      refuse("Оберіть постачальника.");
       return;
     }
     if (total === null || total <= 0n) {
-      setProblem("Вкажіть суму за накладною з точністю до копійок.");
+      refuse("Вкажіть суму за накладною з точністю до копійок.");
       return;
     }
     if (paid === null) {
-      setProblem("Вкажіть, скільки сплачено одразу, з точністю до копійок.");
+      refuse("Вкажіть, скільки сплачено одразу, з точністю до копійок.");
       return;
     }
     // Held by the button already; a second check, as the payment's.

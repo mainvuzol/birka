@@ -6,6 +6,7 @@ import {
   expectEmpty,
   expectPlate,
   expectTotal,
+  heldReread,
   menu,
   openStore,
   section,
@@ -1404,3 +1405,20 @@ for (const [name, theme] of [
       expect(await contrast(part)).toBeGreaterThanOrEqual(4.5);
     await page.screenshot({ path: `test-results/order-new-sheet-${name}.png` });
   });
+
+test("the warehouses read again as the app comes back and failed: the plate's «Спробувати ще раз», pressed, keeps its look, its ring turning, a second press no second read; answered, the form as read (audit 2026-11-28, orders-cash P2-1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, server());
+  await expect(page.locator(".store-line .t-meta")).toHaveText(
+    /^Склад: Свій · /,
+  );
+  await heldReread(
+    page,
+    "**/api/v1/stock-locations?**",
+    page.locator(".order-new"),
+  );
+  await expect(page.locator(".order-new").getByRole("combobox")).toHaveCount(0);
+  await expect(page.locator(".order-new .read-failure")).toHaveCount(0);
+});
