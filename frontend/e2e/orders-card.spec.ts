@@ -131,6 +131,14 @@ function order(over: Record<string, unknown> = {}): Stubbed {
   };
 }
 
+/** An order's id whose number — its first eight — is letters narrower than
+ * noughts: in CI's Roboto, Android's face, a place holding «00000000» broke
+ * onto a third line where «ffffffff» did not, and the card came 13 px
+ * higher than its place (CI, 2026-11-26 to 28). */
+function narrowNumber(): string {
+  return `ffffffff${randomUUID().slice(8)}`;
+}
+
 interface Server {
   order: Stubbed;
   sent: { step: string; body: unknown }[];
@@ -3612,7 +3620,7 @@ test("while an order is read, its title, context, string of knots, «У поси
   await page.setViewportSize({ width: 360, height: 640 });
   let release = (): void => undefined;
   const server: Server = {
-    order: order(),
+    order: order({ id: narrowNumber() }),
     sent: [],
     readHeld: new Promise((done) => {
       release = done;
@@ -3625,7 +3633,11 @@ test("while an order is read, its title, context, string of knots, «У поси
   await expect(page.locator(".order-placeholder")).toBeVisible();
   // Its line of context the head's one line: no grey line of its own under
   // it (orders and «Каса» task list after stage 2, P2-1; review).
-  await expect(page.locator(".store-line p:visible")).toBeVisible();
+  const line = page.locator(".store-line p:visible");
+  await expect(line).toBeVisible();
+  // The row's own day and number in it, unseen: it breaks where the card's
+  // will, in any face.
+  const linePlace = await line.textContent();
   await expect(page.locator(".order-placeholder .skeleton-meta")).toHaveCount(
     0,
   );
@@ -3649,6 +3661,7 @@ test("while an order is read, its title, context, string of knots, «У поси
     exact: true,
   });
   await expect(title).toBeVisible();
+  expect(await line.textContent()).toBe(linePlace);
   expect((await back.boundingBox())?.y).toBe(before?.y);
   expect(
     Math.abs(((await title.boundingBox())?.y ?? 0) - (place?.y ?? 0)),
@@ -3698,7 +3711,7 @@ test("opened from its row, a cancelled order read holds its sticker's place unde
   await page.setViewportSize({ width: 360, height: 640 });
   let release = (): void => undefined;
   const server: Server = {
-    order: order({ status: "CANCELLED" }),
+    order: order({ status: "CANCELLED", id: narrowNumber() }),
     sent: [],
     readHeld: new Promise((done) => {
       release = done;
@@ -3728,7 +3741,7 @@ test("opened from its row, a cancelled order read holds its sticker's place unde
 
   // No day kept: none under «До відправлення», no «замовлено» in the line.
   let again = (): void => undefined;
-  server.order = order({ created_at: null });
+  server.order = order({ created_at: null, id: narrowNumber() });
   server.readHeld = new Promise((done) => {
     again = done;
   });
@@ -3741,15 +3754,17 @@ test("opened from its row, a cancelled order read holds its sticker's place unde
   await expect(page.locator(".order-placeholder .skeleton-pill")).toHaveCount(
     0,
   );
-  const [lineAt, stringAt, placeAt] = await Promise.all([
+  const [lineAt, stringAt, placeAt, words] = await Promise.all([
     page.locator(".store-line p:visible").boundingBox(),
     page.locator(".order-placeholder .knots").boundingBox(),
     page.locator(".order-placeholder .order-section").boundingBox(),
+    page.locator(".store-line p:visible").textContent(),
   ]);
   again();
   await expect(
     page.getByRole("heading", { name: "Лоран шоколад · M", exact: true }),
   ).toBeVisible();
+  expect(await page.locator(".store-line p:visible").textContent()).toBe(words);
   await expect(page.locator(".knot-string .knot-date")).toHaveCount(0);
   const [line, string, inParcel] = await Promise.all([
     page.locator(".store-line p:visible").boundingBox(),
