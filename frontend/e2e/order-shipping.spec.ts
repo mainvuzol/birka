@@ -566,7 +566,9 @@ test("one waybill on two orders is saved and named, and orders are found by it",
   await expect(found.first()).toContainText(`Нова пошта · ТТН ${waybill}`);
   // Newest first: the second.
   await found.first().click();
-  await expect(page.locator(".order-number")).toHaveText(
+  // The card's own number: its place while it is read holds the row's,
+  // unseen.
+  await expect(page.locator(".order-number:visible")).toHaveText(
     `№ ${second.slice(0, 8)}`,
   );
   // The other order its row (orders task list, P1-3): its goods, its day

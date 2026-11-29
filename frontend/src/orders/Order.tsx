@@ -204,18 +204,24 @@ export function CardPlaceholder({
 
 /** The card's line after the store and the person while it is read: when
  * it was ordered and its number, grey in their own size — the line wraps as
- * the card's will (orders and «Каса» task list after stage 2, P1-1). */
+ * the card's will (orders and «Каса» task list after stage 2, P1-1). Opened
+ * from its row, the row's own day and number, unseen: in a face whose
+ * letters are narrower than its noughts — Roboto, Android's — «00000000»
+ * broke where «f4378fbd» did not, and the card came 13 px higher. */
 export function CardLinePlace({
   order,
 }: {
   /** The row it was opened from: no day where it has none (review). */
   order?: Order | null | undefined;
 }): JSX.Element {
+  const day = order ? order.created_at && dayOf(order.created_at) : "00.00";
   return (
     <span className="skeleton-line" aria-hidden="true">
       <span>
-        {!order || order.created_at ? "замовлено\u00a000.00 · " : ""}
-        <small className="order-number">№ 00000000</small>
+        {day ? `замовлено\u00a0${day} · ` : ""}
+        <small className="order-number">
+          № {order ? order.id.slice(0, 8) : "00000000"}
+        </small>
       </span>
     </span>
   );
