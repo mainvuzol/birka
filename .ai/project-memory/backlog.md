@@ -42,20 +42,6 @@ page that is never cached (ADR-0010 §4) and the drawer's commit order
 (ADR-0012 §3), with stock of unknown age and screens for conflicts; see
 [ADR-0013](../decisions/ADR-0013-the-server-is-unreachable.md), "Rejected".
 
-## A kept operation learned without its right, as a return is
-
-A phone keeps an operation whose answer it never heard and holds its till
-until it learns the outcome (ADR-0013). Since 2026-10-18 a return is
-answered to whoever recorded it once they may no longer take returns there,
-or their store no longer reaches the warehouse
-([report](credits-redesign-1-report.md)). The owner chose the same for a
-kept sale, debt payment, delivery, stock correction and order's step,
-later — after «Борги»'s list (owner, 2026-10-18). A debt payment and a
-write-off are built (2026-10-21,
-[report](credits-kept-right-report.md)); the sale, delivery, stock
-correction and order's step still hold that phone in that store until the
-right is back (risk register).
-
 ## «Борг із зошита»: debts from before Бірка
 
 Debts written in the notebook before the shop began with Бірка are typed

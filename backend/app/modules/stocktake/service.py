@@ -36,9 +36,11 @@ from app.core import idempotency
 from app.core.correlation import get_correlation_id
 from app.core.errors import (
     DamagedStockClosedError,
+    DomainError,
     IdempotencyConflictError,
     NotFoundError,
     OpeningListPendingError,
+    PermissionDeniedError,
     StockChangedError,
     StocktakeFinishedError,
     ValidationFailedError,
@@ -371,23 +373,32 @@ def _count_view(row: StocktakeCount) -> CountView:
     )
 
 
-async def recorded_count(
-    session: AsyncSession, scope: RequestScope, *, command_id: uuid.UUID, request_fingerprint: str
-) -> CountView | None:
-    """Durable replay: was this count recorded? Under a lock on its
-    `command_id` only, as an adjustment's, before any stock is locked."""
+async def _locked_count(
+    session: AsyncSession, scope: RequestScope, *, command_id: uuid.UUID
+) -> StocktakeCount | None:
+    """The count recorded under this `command_id`, if any, under a lock on
+    it only, as an adjustment's, before any stock is locked: a first sending
+    still running holds it, so what is found is conclusive."""
     lock_key = int.from_bytes(
         hashlib.sha256(scope.organization_id.bytes + command_id.bytes).digest()[:8],
         byteorder="big",
         signed=True,
     )
     await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
-    existing = await session.scalar(
+    found: StocktakeCount | None = await session.scalar(
         select(StocktakeCount).where(
             StocktakeCount.organization_id == scope.organization_id,
             StocktakeCount.command_id == command_id,
         )
     )
+    return found
+
+
+async def recorded_count(
+    session: AsyncSession, scope: RequestScope, *, command_id: uuid.UUID, request_fingerprint: str
+) -> CountView | None:
+    """Durable replay: was this count recorded?"""
+    existing = await _locked_count(session, scope, command_id=command_id)
     if existing is None:
         return None
     if existing.command_fingerprint != request_fingerprint:
@@ -398,13 +409,71 @@ async def recorded_count(
     return _count_view(existing)
 
 
-async def may_count(
+async def count_refusal(
     session: AsyncSession, scope: RequestScope, *, stocktake_id: uuid.UUID, store_id: uuid.UUID
-) -> None:
-    """Whether this person may count this stocktake from this store: asked
-    before a count's key is claimed, as a correction's is."""
+) -> PermissionDeniedError | None:
+    """Why this person may not count this stocktake from this store, when it
+    is their right alone — `inventory:adjust` gone, or a private warehouse's
+    own — else `None`: asked before a count's key is claimed, as a
+    correction's is.
+
+    A count kept by a phone that never heard its answer is then answered to
+    whoever counted it what it recorded (`own_count`; owner decision,
+    2026-10-18, as a return's). Everything else is raised as before: a
+    stocktake unknown, a store not theirs or not trading, a warehouse this
+    store no longer reaches or closed, «Брак» — such a kept count waits
+    (owner decision, 2026-10-08)."""
     stocktake = await _stocktake(session, scope, stocktake_id)
-    await _may_count(session, scope, store_id=store_id, location_id=stocktake.location_id)
+    scope.require_store(store_id)
+    try:
+        # The right first, then the warehouse: only the right's refusals,
+        # never the warehouse's, are this class.
+        await _may_count(session, scope, store_id=store_id, location_id=stocktake.location_id)
+    except PermissionDeniedError as refused:
+        return refused
+    return None
+
+
+async def own_count(
+    session: AsyncSession,
+    scope: RequestScope,
+    *,
+    stocktake_id: uuid.UUID,
+    store_id: uuid.UUID,
+    command_id: uuid.UUID,
+    product_variant_id: uuid.UUID,
+    size_id: uuid.UUID,
+    counted_quantity: int,
+    refusal: DomainError,
+) -> CountView:
+    """What a count resent by whoever counted it recorded, once they may no
+    longer count; never a new one (owner decision, 2026-10-18, as a
+    return's and a stock correction's).
+
+    The one who counted it is answered what it recorded, for the very request
+    that recorded it — the fingerprint names its person — and when nothing
+    was recorded under it, given `refusal` saying so (`details.recorded =
+    false`), so the phone that kept it settles. Anyone else's, or another
+    request under it, is given `refusal` as it came. Under the command's
+    lock, which a first sending still running holds. Writes nothing."""
+    request_fingerprint = fingerprint(
+        scope=scope,
+        store_id=store_id,
+        stocktake_id=stocktake_id,
+        product_variant_id=product_variant_id,
+        size_id=size_id,
+        counted_quantity=counted_quantity,
+    )
+    existing = await _locked_count(session, scope, command_id=command_id)
+    if existing is None:
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if (
+        existing.counted_by_user_id != scope.user_id
+        or existing.command_fingerprint != request_fingerprint
+    ):
+        raise refusal
+    return _count_view(existing)
 
 
 async def count(
@@ -713,10 +782,11 @@ __all__ = [
     "StocktakeView",
     "Sums",
     "count",
+    "count_refusal",
     "fingerprint",
     "finish",
-    "may_count",
     "of_warehouse",
+    "own_count",
     "positions",
     "read",
     "recorded_count",

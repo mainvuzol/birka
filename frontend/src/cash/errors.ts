@@ -227,6 +227,11 @@ function orderReason(error: unknown, live: boolean): string | null {
   return null;
 }
 
+/** An order's steps need the right to sell: said as working with orders. */
+const ORDER_RIGHTS: Record<string, string> = {
+  "sale:create": "працювати із замовленнями",
+};
+
 /**
  * An order command refused, as the orders' journal shows it. `resent` is the
  * label of a saved command resent — by its button or by the phone itself —
@@ -279,6 +284,20 @@ export function orderErrorText(
       error.details.status === "RETURNED")
   )
     return "Замовлення вже скасовано або повернено — «Клієнт забрав» не записано. Якщо товар віддали — внесіть його як продаж з паперу, за цінами замовлення.";
+  // Its person may no longer take the step: said so, never a warehouse's
+  // reason; a collection's goods already handed over are typed from paper
+  // by a manager (owner decision, 2026-10-18, as a return's).
+  const right = lostRightText(error, ORDER_RIGHTS);
+  const name = label ?? resent;
+  if (right !== null && name !== null && (resent !== null || kept)) {
+    if (!recordedNothing(error))
+      return `Операцію «${name}» ще не підтверджено: ${right}`;
+    return `Операцію «${name}» не записано: ${right}${
+      name === statusLabels.COLLECTED
+        ? " Якщо товар уже віддали — передайте папір менеджеру, щоб внести продаж з паперу за цінами замовлення."
+        : ""
+    }`;
+  }
   // A saved command refused on resend: nobody is looking at its form, so it
   // says what was not recorded before why (ADR-0013 §1).
   if (resent !== null && recordedNothing(error)) {
@@ -319,6 +338,54 @@ export function orderErrorText(
  * mark so is an unknown outcome, said as before.
  */
 
+/** What each right lets a person do, as a kept operation refused for it
+ * says it: «у вас більше немає права …». */
+const RIGHTS: Record<string, string> = {
+  "sale:create": "продавати",
+  "sale:credit": "продавати частинами",
+  "inventory:correct_during_sale": "виправляти залишок під час продажу",
+  "inventory:report_missing_during_sale": "позначати нестачу під час продажу",
+  "inventory:receive": "приймати товар",
+  "supplier:debt": "приймати позичене й під реалізацію",
+  "inventory:adjust": "коригувати залишки",
+  "sale:refund": "приймати повернення",
+};
+
+/** A manager's own rights, which only the owner gives back — as the right
+ * to write off a debt says «Зверніться до власника» (2026-10-21). */
+const OWNERS_TO_GIVE = new Set(["inventory:adjust", "supplier:debt"]);
+
+/**
+ * Why a kept operation was refused when its person may no longer make it —
+ * the right taken away, or a private warehouse no longer theirs — as one
+ * clause with what to do: «у вас більше немає права продавати. Зверніться
+ * до менеджера.» Null for any other refusal: a store's or a warehouse's
+ * reason keeps its own words. Its own person's resend is answered what it
+ * recorded, or refused so with `recorded: false` (owner decision,
+ * 2026-10-18; words to be confirmed). `own` names a command's main right in
+ * its own words — an order's step, a stocktake's count.
+ */
+export function lostRightText(
+  error: unknown,
+  own: Record<string, string> = {},
+): string | null {
+  if (
+    !(error instanceof ApiError) ||
+    error.status !== 403 ||
+    error.code !== "PERMISSION_DENIED" ||
+    typeof error.details.store_id !== "string"
+  )
+    return null;
+  if (error.details.reason === "PRIVATE_WAREHOUSE")
+    return "у вас більше немає доступу до цього складу. Зверніться до менеджера.";
+  const permission = String(error.details.permission);
+  const right = own[permission] ?? RIGHTS[permission];
+  const whom = OWNERS_TO_GIVE.has(permission) ? "власника" : "менеджера";
+  return right === undefined
+    ? `у вас більше немає права на цю операцію. Зверніться до ${whom}.`
+    : `у вас більше немає права ${right}. Зверніться до ${whom}.`;
+}
+
 /**
  * Why a kept sale was not recorded, inside «Продаж не записано (…)»: the
  * till's own words, as one clause.
@@ -349,9 +416,15 @@ export function saleErrorText(
   /** The server answered the sale: only its reading failed. */
   recorded = false,
 ): string {
+  // Its person may no longer sell: a manager types it from paper, never
+  // they (owner decision, 2026-10-18, as a return's).
+  const right = lostRightText(error);
   if (recordedNothing(error))
-    return `Продаж не записано (${saleReason(error)}). Якщо товар віддали покупцю — внесіть його з паперу з позначкою «Вношу продаж з паперу». Кошик треба зібрати знову.`;
+    return right !== null
+      ? `Продаж не записано: ${right} Якщо товар уже віддали покупцю — передайте папір менеджеру, щоб внести продаж з паперу.`
+      : `Продаж не записано (${saleReason(error)}). Якщо товар віддали покупцю — внесіть його з паперу з позначкою «Вношу продаж з паперу». Кошик треба зібрати знову.`;
   if (recorded) return errorText(error);
+  if (right !== null) return `Продаж ще не підтверджено: ${right}`;
   return (
     keptUnconfirmed(error, "Продаж", twiceOf("він"), misses) ?? errorText(error)
   );
@@ -362,6 +435,11 @@ export function saleErrorText(
  * own words, never an order's (ADR-0013 §1; owner decision, 2026-10-25).
  */
 export function receiptErrorText(error: unknown, misses = 0): string {
+  const right = lostRightText(error);
+  if (right !== null)
+    return recordedNothing(error)
+      ? `Приймання не записано: ${right}`
+      : `Приймання ще не підтверджено: ${right}`;
   return recordedNothing(error)
     ? `Приймання не записано. ${inOwnWords(
         errorText(error),
@@ -379,6 +457,11 @@ export function receiptErrorText(error: unknown, misses = 0): string {
  * names: the server compares the count with nothing else.
  */
 export function adjustmentErrorText(error: unknown, misses = 0): string {
+  const right = lostRightText(error);
+  if (right !== null)
+    return recordedNothing(error)
+      ? `Коригування не записано: ${right}`
+      : `Коригування ще не підтверджено: ${right}`;
   if (!recordedNothing(error) || !(error instanceof ApiError))
     return (
       keptUnconfirmed(error, "Коригування", twiceOf("воно"), misses) ??

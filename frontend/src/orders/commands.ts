@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   api,
   ApiError,
+  denied,
   recordedNothing,
   refusedOutright,
   unreachable,
@@ -148,18 +149,31 @@ export async function submitPending(
     // phone cannot write down (its memory full) is never sent, and leaves
     // no stub, closing question or resend behind (2026-11-15).
     useCommand.setState({ pending: current });
+    let answered: Order | null = null;
     if (!current.acknowledged) {
-      const response = await api<Order>(current.path, token, current.body);
+      answered = await api<Order>(current.path, token, current.body);
       current = {
         ...current,
-        orderId: response.id,
+        orderId: answered.id,
         acknowledged: true,
         ambiguous: false,
       };
       localStorage.setItem(key, JSON.stringify(current));
       useCommand.setState({ pending: current });
     }
-    const latest = await api<Order>(`/orders/${current.orderId ?? ""}`, token);
+    const asked = current;
+    const latest = await api<Order>(
+      `/orders/${asked.orderId ?? ""}`,
+      token,
+    ).catch(async (error: unknown) => {
+      // Recorded, yet this person may no longer read the order — the right
+      // taken away, or its warehouse no longer theirs: the step's own
+      // answer stands, or is asked for again under its command, which
+      // records nothing twice (owner decision, 2026-10-18). Never held by a
+      // read it can never make.
+      if (!denied(error)) throw error;
+      return answered ?? (await api<Order>(asked.path, token, asked.body));
+    });
     localStorage.removeItem(key);
     sessionStorage.removeItem(key);
     useCommand.setState({ pending: null, misses: 0 });

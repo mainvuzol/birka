@@ -947,11 +947,18 @@ the review of the built change raised.
     `test_sale_refusals_record_nothing.py`) hold a scope built before the
     block, so they prove only a block that lands while the command runs.
 - **A right taken away while a phone keeps an operation that needs it holds
-  that phone in that store, but for a return, a debt payment and a
-  write-off** (owner, 2026-10-18 and 2026-10-21). A kept sale, delivery,
-  stock correction or order's step resent by a person who may no longer do
-  it is refused before its lookup, with no `recorded`, and waits until the
-  right is back, as a blocked store's do. A kept debt payment or write-off
+  that phone in that store, but for a return, a debt payment, a write-off,
+  a sale, a delivery, a stock correction, a stocktake's count and an
+  order's step, a new order its first** (owner, 2026-10-18 and 2026-10-21;
+  the last five built 2026-12-01). Any other kept command resent by a person who may no longer
+  do it is refused before its lookup, with no `recorded`, and waits until
+  the right is back, as a blocked store's do. A kept sale, delivery, stock
+  correction, count or order's step is answered to whoever made it what
+  that very request recorded, or refused as having recorded nothing,
+  looked up under its command's own lock
+  ([report](kept-ops-without-right-report.md)); a warehouse its store no
+  longer reaches, or closed, still holds it, unlike a return's (a reading
+  for the owner). A kept debt payment or write-off
   is answered to whoever made it — their own entry alone, no phone — or
   refused as having recorded nothing, looked up under the debt's lock
   ([report](credits-kept-right-report.md)). A
@@ -959,7 +966,6 @@ the review of the built change raised.
   having recorded nothing, and the phone settles it — the warehouse no
   longer reached or closed alike
   ([report](returns-redesign-7-report.md), [report](credits-redesign-1-report.md)).
-  The owner chose the same for the others, later (backlog).
   - A return's first sending still running when it is resent is waited for:
     the resend claims its key first. One stalled before it even claims the
     key — still reading, for longer than the phone waits for its answer and

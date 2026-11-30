@@ -44,7 +44,7 @@ import { Toast } from "@/shared/Toast";
 import { Unread } from "@/shared/Unread";
 import { useNextPageFailed } from "@/shared/nextPage";
 import { visible } from "@/shared/visible";
-import { keptUnconfirmed, twiceOf } from "@/cash/errors";
+import { keptUnconfirmed, lostRightText, twiceOf } from "@/cash/errors";
 import { shortDay, shortTime } from "@/credits/format";
 import type { Location, Store } from "@/orders/types";
 import { FoundGoods } from "./FoundGoods";
@@ -200,6 +200,14 @@ export function countRefusalText(
 
 /** What App says of a kept count once it is settled as refused. */
 export function countErrorText(error: unknown, misses = 0): string {
+  // Its person may no longer count (owner decision, 2026-10-18).
+  const right = lostRightText(error, {
+    "inventory:adjust": "проводити інвентаризацію",
+  });
+  if (right !== null)
+    return recordedNothing(error)
+      ? `Підрахунок не записано: ${right}`
+      : `Підрахунок ще не підтверджено: ${right}`;
   if (!recordedNothing(error) || !(error instanceof ApiError))
     return (
       keptUnconfirmed(error, "Підрахунок", twiceOf("він"), misses) ??

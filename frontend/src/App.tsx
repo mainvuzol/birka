@@ -1568,6 +1568,10 @@ function Workspace({
     text: string;
     stub: boolean;
   } | null>(null);
+  // A kept step confirmed for whoever may no longer read orders — the right
+  // taken away while the phone kept it: said over the screen they are on,
+  // as a kept sale of whoever may not sell (owner decision, 2026-10-18).
+  const [stepAway, setStepAway] = useState<string | null>(null);
   // The order «Клієнт забрав» was just recorded on: its sale said large
   // (orders task list, P0-3) — kept and confirmed later, said so.
   const [collected, setCollected] = useState<{
@@ -1620,6 +1624,7 @@ function Workspace({
     setOrderResent(resent ? command.label : null);
     setStepAt(null);
     setOrderDone(null);
+    setStepAway(null);
     setCollected(null);
     setNewRefused(null);
     // Its first sending is written down before it goes, yet nothing is
@@ -1729,7 +1734,11 @@ function Workspace({
             ? "warning"
             : "success",
         );
-        if (!stay)
+        // Away from orders: the kept command's own sentence, as any kept
+        // command's over the screen — a reserve's «Зарезервовано…» would
+        // name no order they can open.
+        if (!canSeeOrdersNow.current) setStepAway(once);
+        else if (!stay)
           setOrderDone({
             id: order.id,
             text,
@@ -1753,10 +1762,13 @@ function Workspace({
           /^\d{1,10}\.\d{2}$/.test(terms.paid_now)
             ? terms.paid_now
             : undefined;
+        // Said on the card — but to whoever may no longer read orders, over
+        // the screen they are on, as any step (owner decision, 2026-10-18).
+        if (!canSeeOrdersNow.current) setStepAway(once);
         setCollected({ id: order.id, kept: resent, paidNow });
       }
       cache.setQueryData(["order", store.id, order.id], order);
-      if (!stay) {
+      if (!stay && canSeeOrdersNow.current) {
         setOrderEpoch((epoch) => epoch + 1);
         setSelectedId(order.id);
         setTab("list");
@@ -3730,6 +3742,18 @@ function Workspace({
               status (owner decision, 2026-10-23, В4 (а)). */}
           <p>{keptCashText(keptStep.since)}</p>
         </Kept>
+      )}
+      {stepAway !== null && (
+        <Settled own={false}>
+          <h3>{stepAway}</h3>
+          <button
+            onClick={() => {
+              setStepAway(null);
+            }}
+          >
+            Зрозуміло
+          </button>
+        </Settled>
       )}
       {stepRecorded && (
         <Settled own={stepOwn}>

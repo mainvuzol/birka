@@ -23,8 +23,10 @@ from app.api.deps import ScopeDep, SessionDep, SettingsDep
 from app.core import idempotency
 from app.core.correlation import get_correlation_id
 from app.core.errors import (
+    DomainError,
     IdempotencyConflictError,
     NotFoundError,
+    PermissionDeniedError,
     StockChangedError,
     ValidationFailedError,
     nothing_recorded,
@@ -235,6 +237,111 @@ def _receipt_fingerprint(
     )
 
 
+async def _locked_command[Command: (GoodsReceipt, StockAdjustment)](
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    model: type[Command],
+    command_id: uuid.UUID,
+) -> Command | None:
+    """The row this permanent command made, if any, under the command's own
+    lock: a first sending still running holds it until it commits or rolls
+    back, so what is found is conclusive."""
+    lock_key = int.from_bytes(
+        hashlib.sha256(scope.organization_id.bytes + command_id.bytes).digest()[:8],
+        byteorder="big",
+        signed=True,
+    )
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
+    found: Command | None = await session.scalar(
+        select(model).where(
+            model.organization_id == scope.organization_id,
+            model.command_id == command_id,
+        )
+    )
+    return found
+
+
+async def _right_refused(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    permission: Permission,
+    store_id: uuid.UUID,
+    location_id: uuid.UUID,
+) -> PermissionDeniedError | None:
+    """Why this person may not make this command here, when it is their right
+    alone — the permission gone, or a private warehouse's own — else `None`.
+
+    Such a command, kept by a phone that never heard its answer, is answered
+    to whoever made it what it recorded (`_own_answer`; owner decision,
+    2026-10-18, as a return's). Everything else refuses as before, raised
+    here: a store not theirs or not trading, a warehouse this store no longer
+    reaches, or closed — that phone keeps the command until the store trades
+    or the warehouse reopens (owner decision, 2026-10-08).
+    """
+    scope.require_store(store_id)
+    if not scope.can(permission, store_id):
+        return PermissionDeniedError(
+            f"Missing permission {permission.value}",
+            permission=permission.value,
+            store_id=str(store_id),
+        )
+    try:
+        # Invariant I23: the person may make it — may this store make it
+        # *here*? Checked before the idempotency key is claimed, so a revoked
+        # grant cannot keep replaying a stored success (invariant I13), but
+        # for whoever made it (`_own_answer`).
+        await require_stock_access(
+            session,
+            scope=scope,
+            permission=permission,
+            store_id=store_id,
+            location_ids={location_id},
+            capability=LocationCapability.RECEIVE,
+        )
+    except PermissionDeniedError as refused:
+        return refused
+    return None
+
+
+async def _own_answer[Command: (GoodsReceipt, StockAdjustment)](
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    model: type[Command],
+    command_id: uuid.UUID,
+    request_fingerprint: str,
+    refusal: DomainError,
+) -> dict[str, Any]:
+    """What a delivery or a stock correction resent by whoever made it
+    recorded, once they may no longer make it; never a new one (owner
+    decision, 2026-10-18, as a return's and a debt payment's).
+
+    A phone keeps a command whose answer it never heard, and holds its till
+    until it learns the outcome (ADR-0013). Were the resend refused as a new
+    command is, a person whose right was taken away meanwhile would never
+    learn it, and the phone would stay held. So the one who made it is
+    answered what it recorded, for the very request that recorded it — the
+    fingerprint names its person — and when nothing was recorded under it,
+    given `refusal` saying so (`details.recorded = false`), so the phone
+    settles it. Anyone else's, or another request under it, is given
+    `refusal` as it came. Under the command's lock, which a first sending
+    still running holds: the lookup is conclusive. Nothing is written.
+    """
+    existing = await _locked_command(session, scope=scope, model=model, command_id=command_id)
+    if existing is None:
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if (
+        existing.created_by_user_id != scope.user_id
+        or existing.command_fingerprint != request_fingerprint
+        or existing.response_snapshot is None
+    ):
+        raise refusal
+    return existing.response_snapshot
+
+
 # Constrained to the commands whose permanent identity lives on a row of
 # their own here.
 async def _permanent_answer[Command: (GoodsReceipt, StockAdjustment)](
@@ -256,18 +363,7 @@ async def _permanent_answer[Command: (GoodsReceipt, StockAdjustment)](
 
     Returns the original answer, `None` if the command is new, or refuses.
     """
-    lock_key = int.from_bytes(
-        hashlib.sha256(scope.organization_id.bytes + command_id.bytes).digest()[:8],
-        byteorder="big",
-        signed=True,
-    )
-    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
-    existing = await session.scalar(
-        select(model).where(
-            model.organization_id == scope.organization_id,
-            model.command_id == command_id,
-        )
-    )
+    existing = await _locked_command(session, scope=scope, model=model, command_id=command_id)
     if existing is None:
         return None
     if existing.command_fingerprint != request_fingerprint or existing.response_snapshot is None:
@@ -290,8 +386,9 @@ async def _permanent_answer[Command: (GoodsReceipt, StockAdjustment)](
     # binds the actor and the acting store, so reaching this line means the
     # request matches one this same person made from this same store — and
     # the handler already required the permission there, and access to this
-    # warehouse, before the claim. A recheck would be unreachable: it was
-    # written, mutated, and no test could tell the difference (ADR-0006).
+    # warehouse, before the claim; whoever lost the right is answered by
+    # `_own_answer` instead, never here. A recheck would be unreachable: it
+    # was written, mutated, and no test could tell the difference (ADR-0006).
     return existing.response_snapshot
 
 
@@ -311,17 +408,12 @@ async def receive_goods(
     Owns its transaction: every lot, movement and quantity change commits
     together, or nothing does.
     """
-    scope.require(Permission.INVENTORY_RECEIVE, payload.store_id)
-    # Invariant I23: the person may receive goods — may this store receive
-    # them *here*? Checked before the idempotency key is claimed, so a revoked
-    # grant cannot keep replaying a stored success (invariant I13).
-    await require_stock_access(
+    refusal = await _right_refused(
         session,
         scope=scope,
         permission=Permission.INVENTORY_RECEIVE,
         store_id=payload.store_id,
-        location_ids={payload.location_id},
-        capability=LocationCapability.RECEIVE,
+        location_id=payload.location_id,
     )
     await _refuse_size_not_known(
         session,
@@ -331,7 +423,12 @@ async def receive_goods(
     owed_when_sold = [line for line in payload.lines if line.acquisition_type in PAID_WHEN_SOLD]
     if owed_when_sold:
         # Before the idempotency key is claimed, as the permission above.
-        scope.require(Permission.SUPPLIER_DEBT, payload.store_id)
+        if refusal is None and not scope.can(Permission.SUPPLIER_DEBT, payload.store_id):
+            refusal = PermissionDeniedError(
+                f"Missing permission {Permission.SUPPLIER_DEBT.value}",
+                permission=Permission.SUPPLIER_DEBT.value,
+                store_id=str(payload.store_id),
+            )
         if payload.supplier_id is None:
             raise ValidationFailedError(
                 "Borrowed goods, and goods under consignment, come from a supplier",
@@ -380,6 +477,22 @@ async def receive_goods(
     permanent_fingerprint = _receipt_fingerprint(
         scope=scope, store_id=payload.store_id, payload=payload
     )
+    if refusal is not None:
+        # Whoever may no longer receive goods here learns what their own
+        # delivery recorded, so the phone that kept it is not held for good,
+        # and makes no new one (owner decision, 2026-10-18). The key was
+        # claimed first, so a first sending still running was waited for;
+        # nothing is committed, and the claim rolls back.
+        return ReceiptResponse.model_validate(
+            await _own_answer(
+                session,
+                scope=scope,
+                model=GoodsReceipt,
+                command_id=payload.command_id,
+                request_fingerprint=permanent_fingerprint,
+                refusal=refusal,
+            )
+        )
     original = await _permanent_answer(
         session,
         scope=scope,
@@ -595,14 +708,12 @@ async def adjust_inventory(
     `.ai/workflows/inventory-adjustment.md`: authorized actor, mandatory
     reason, always a StockMovement, always an audit record of before and after.
     """
-    scope.require(Permission.INVENTORY_ADJUST, payload.store_id)
-    await require_stock_access(
+    refusal = await _right_refused(
         session,
         scope=scope,
         permission=Permission.INVENTORY_ADJUST,
         store_id=payload.store_id,
-        location_ids={payload.location_id},
-        capability=LocationCapability.RECEIVE,
+        location_id=payload.location_id,
     )
     if payload.quantity_delta > 0:
         await _refuse_size_not_known(
@@ -626,6 +737,20 @@ async def adjust_inventory(
 
     # The permanent record, which is still there after the cache has gone.
     permanent_fingerprint = _adjustment_fingerprint(scope=scope, payload=payload)
+    if refusal is not None:
+        # Whoever may no longer correct stock here learns what their own
+        # correction recorded, as a delivery's person does (owner decision,
+        # 2026-10-18); nothing is committed.
+        return AdjustmentResponse.model_validate(
+            await _own_answer(
+                session,
+                scope=scope,
+                model=StockAdjustment,
+                command_id=payload.command_id,
+                request_fingerprint=permanent_fingerprint,
+                refusal=refusal,
+            )
+        )
     original = await _permanent_answer(
         session,
         scope=scope,

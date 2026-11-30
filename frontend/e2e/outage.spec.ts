@@ -5408,6 +5408,417 @@ test.describe("10. a kept operation the phone settles says what became of it", (
         await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
       });
 
+  // A delivery, a stock correction, a stocktake's count, a sale, a new
+  // order or an order's step kept while its person lost the right is answered to them
+  // what it recorded, or that nothing was, and the phone settles; a refusal
+  // proving nothing keeps it, said in the right's words, never «Немає
+  // доступу» (owner decision, 2026-10-18; words to be confirmed).
+  const order = "2c4e6a80-1b3d-4f5a-8c7e-9d0f1a2b3c17";
+  const sold = JSON.parse(keptSale("CASH")) as { body: SaleBody };
+  // Sent, as the server answers it.
+  const sent = {
+    id: order,
+    store_id: ids.store,
+    status: "DISPATCHED",
+    sale_id: null,
+    currency_code: "UAH",
+    total: "1500.00",
+    created_at: "2026-10-20T10:00:00Z",
+    items: [
+      {
+        id: randomUUID(),
+        product_variant_id: ids.variant,
+        size_id: ids.size,
+        source_location_id: ids.shared,
+        quantity: 1,
+        unit_price: "1500.00",
+        discount_amount: "0.00",
+        display_name: "Лоран шоколад",
+        size_label: "M",
+      },
+    ],
+    destination: "UKRAINE",
+    carrier: "NOVA_POSHTA",
+    waybill: null,
+    abroad_note: null,
+    payment_method: null,
+    shipping_history: [],
+    same_waybill: [],
+  };
+  for (const kept of [
+    {
+      name: "delivery",
+      key: `birka:receipt-pending:${ids.organization}:${ids.user}:${ids.store}`,
+      path: "/inventory/receipts",
+      stored: JSON.stringify({
+        key: randomUUID(),
+        ambiguous: true,
+        body: {
+          store_id: ids.store,
+          command_id: randomUUID(),
+          location_id: ids.shared,
+          notes: null,
+          lines: [
+            {
+              product_variant_id: ids.variant,
+              size_id: ids.size,
+              quantity: 1,
+              acquisition_type: "PURCHASE",
+              unit_cost: "1000.00",
+            },
+          ],
+        },
+      }),
+      permission: "inventory:receive",
+      status: 201,
+      answer: { id: randomUUID() } as object,
+      what: "Приймання",
+      right: "приймати товар",
+      paper: "",
+    },
+    {
+      name: "stock correction",
+      key: adjustmentKey,
+      path: "/inventory/adjustments",
+      stored: keptAdjustment({
+        quantity_delta: -2,
+        reason_code: "LOST",
+        expected_quantity: null,
+      }),
+      permission: "inventory:adjust",
+      status: 201,
+      answer: { quantity_before: 3, quantity_after: 1 },
+      what: "Коригування",
+      right: "коригувати залишки",
+      // A manager's own right: only the owner gives it back.
+      whom: "власника",
+      paper: "",
+    },
+    {
+      name: "stocktake's count",
+      key: `birka:stocktake-count-pending:${ids.organization}:${ids.user}:${ids.store}`,
+      path: `/stocktakes/${stocktake}/counts`,
+      stored: JSON.stringify({
+        key: randomUUID(),
+        ambiguous: true,
+        body: {
+          store_id: ids.store,
+          command_id: randomUUID(),
+          stocktake_id: stocktake,
+          product_variant_id: ids.variant,
+          size_id: ids.size,
+          counted_quantity: 3,
+          expected_quantity: 5,
+        },
+      }),
+      permission: "inventory:adjust",
+      status: 201,
+      answer: { quantity_before: 5, counted_quantity: 3, quantity_delta: -2 },
+      what: "Підрахунок",
+      right: "проводити інвентаризацію",
+      whom: "власника",
+      paper: "",
+    },
+    {
+      name: "sale",
+      key: saleKey,
+      path: "/sales",
+      stored: JSON.stringify(sold),
+      permission: "sale:create",
+      status: 201,
+      answer: receiptOf(sold.body),
+      what: "Продаж",
+      right: "продавати",
+      paper:
+        " Якщо товар уже віддали покупцю — передайте папір менеджеру, щоб внести продаж з паперу.",
+    },
+    {
+      name: "new order",
+      key: orderKey,
+      path: "/orders",
+      stored: JSON.stringify({
+        path: "/orders",
+        body: {
+          store_id: ids.store,
+          command_id: randomUUID(),
+          lines: [
+            {
+              product_variant_id: ids.variant,
+              size_id: ids.size,
+              source_location_id: ids.shared,
+              quantity: 1,
+              unit_price: "1500.00",
+              discount_amount: "0.00",
+            },
+          ],
+          destination: "UKRAINE",
+          carrier: "NOVA_POSHTA",
+        },
+        label: "Резервування замовлення",
+        ambiguous: true,
+      }),
+      permission: "sale:create",
+      status: 201,
+      answer: { ...sent, status: "READY_TO_DISPATCH" },
+      what: "Операцію «Резервування замовлення»",
+      right: "працювати із замовленнями",
+      paper: "",
+    },
+    {
+      name: "order's step",
+      key: orderKey,
+      path: `/orders/${order}/dispatch`,
+      stored: JSON.stringify({
+        path: `/orders/${order}/dispatch`,
+        body: { command_id: randomUUID() },
+        label: "Відправлено",
+        orderId: order,
+        ambiguous: true,
+      }),
+      permission: "sale:create",
+      status: 200,
+      answer: sent,
+      what: "Операцію «Відправлено»",
+      right: "працювати із замовленнями",
+      paper: "",
+    },
+  ])
+    for (const answer of ["recorded", "nothing", "unproven"] as const)
+      test(`a kept ${kept.name} whose person lost the right, answered ${answer}, says so in the right's words, never «Немає доступу» (owner decision, 2026-10-18)`, async ({
+        page,
+      }) => {
+        await seed(page, { [kept.key]: kept.stored });
+        const server = await serve(page);
+        // This person no longer holds the right here.
+        await on(page, "/me", async (route) => {
+          await route.fulfill({
+            json: {
+              ...me,
+              stores: me.stores.map((store) => ({
+                ...store,
+                permissions: store.permissions.filter(
+                  (permission) => permission !== kept.permission,
+                ),
+              })),
+            },
+          });
+        });
+        let asked = 0;
+        const reply = async (route: Route): Promise<void> => {
+          asked += 1;
+          if (answer === "recorded") {
+            // Its own, replayed.
+            await route.fulfill({ status: kept.status, json: kept.answer });
+            return;
+          }
+          // Refused for the right: proven to have recorded nothing, or —
+          // someone else's command, another request under it — saying
+          // nothing.
+          await route.fulfill({
+            status: 403,
+            json: {
+              code: "PERMISSION_DENIED",
+              message: "Permission denied",
+              details: {
+                permission: kept.permission,
+                store_id: ids.store,
+                ...(answer === "nothing" ? { recorded: false } : {}),
+              },
+            },
+          });
+        };
+        if (kept.name === "sale") server.sale = reply;
+        else await on(page, kept.path, reply);
+        // Recorded, the order no longer this person's to read: the step's
+        // own answer stands, never a read it can never make.
+        let read = 0;
+        await on(page, `/orders/${order}`, async (route) => {
+          read += 1;
+          await route.fulfill({
+            status: 403,
+            json: {
+              code: "PERMISSION_DENIED",
+              message: "Permission denied",
+              details: { permission: "sale:view", store_id: ids.store },
+            },
+          });
+        });
+        await page.goto(launch());
+        await openStore(page, /Подільський/);
+        await expect.poll(() => asked).toBeGreaterThan(0);
+        const stored = () =>
+          page.evaluate((key) => localStorage.getItem(key), kept.key);
+        if (answer === "recorded") {
+          // Over the screen they are on: an order's too, which this person
+          // may no longer read.
+          await expect(
+            page.getByRole("heading", {
+              name: `${kept.what} записано один раз`,
+            }),
+          ).toBeVisible();
+          await expect.poll(stored).toBeNull();
+          if (kept.name === "order's step" || kept.name === "new order")
+            expect(read).toBe(1);
+        } else if (answer === "nothing") {
+          await expect(
+            page.getByRole("alert").filter({ hasText: kept.what }),
+          ).toHaveText(
+            `${kept.what} не записано: у вас більше немає права ${kept.right}. Зверніться до ${kept.whom ?? "менеджера"}.${kept.paper}`,
+          );
+          await expect.poll(stored).toBeNull();
+        } else {
+          await expect(
+            page.getByText(
+              `${kept.what} ще не підтверджено: у вас більше немає права ${kept.right}. Зверніться до ${kept.whom ?? "менеджера"}.`,
+              { exact: true },
+            ),
+          ).toBeVisible();
+          expect(await stored()).not.toBeNull();
+        }
+        await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
+      });
+
+  test("a kept «Клієнт забрав» of whoever lost the right, proven unrecorded, hands the paper to a manager at the order's prices (owner decision, 2026-10-18)", async ({
+    page,
+  }) => {
+    await seed(page, {
+      [orderKey]: JSON.stringify({
+        path: `/orders/${order}/collect`,
+        body: { command_id: randomUUID(), payment_method: "CASH" },
+        label: "Клієнт забрав",
+        orderId: order,
+        ambiguous: true,
+      }),
+    });
+    await serve(page);
+    await on(page, `/orders/${order}/collect`, async (route) => {
+      await route.fulfill({
+        status: 403,
+        json: {
+          code: "PERMISSION_DENIED",
+          message: "Permission denied",
+          details: {
+            permission: "sale:create",
+            store_id: ids.store,
+            recorded: false,
+          },
+        },
+      });
+    });
+    await page.goto(launch());
+    await openStore(page, /Подільський/);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Клієнт забрав" }),
+    ).toHaveText(
+      "Операцію «Клієнт забрав» не записано: у вас більше немає права працювати із замовленнями. Зверніться до менеджера. Якщо товар уже віддали — передайте папір менеджеру, щоб внести продаж з паперу за цінами замовлення.",
+    );
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key), orderKey))
+      .toBeNull();
+  });
+
+  test("a kept «Клієнт забрав» answered as recorded to whoever may no longer read orders says so over the screen they are on, never on a card they cannot open (owner decision, 2026-10-18; review)", async ({
+    page,
+  }) => {
+    await seed(page, {
+      [orderKey]: JSON.stringify({
+        path: `/orders/${order}/collect`,
+        body: { command_id: randomUUID(), payment_method: "CASH" },
+        label: "Клієнт забрав",
+        orderId: order,
+        ambiguous: true,
+      }),
+    });
+    await serve(page);
+    // Neither selling nor reading sales here any more: no «Замовлення».
+    await on(page, "/me", async (route) => {
+      await route.fulfill({
+        json: {
+          ...me,
+          stores: me.stores.map((store) => ({
+            ...store,
+            permissions: store.permissions.filter(
+              (permission) =>
+                permission !== "sale:create" && permission !== "sale:view",
+            ),
+          })),
+        },
+      });
+    });
+    let asked = 0;
+    await on(page, `/orders/${order}/collect`, async (route) => {
+      asked += 1;
+      await route.fulfill({
+        json: {
+          ...sent,
+          status: "COLLECTED",
+          sale_id: randomUUID(),
+          payment_method: "CASH",
+        },
+      });
+    });
+    await on(page, `/orders/${order}`, async (route) => {
+      await route.fulfill({
+        status: 403,
+        json: {
+          code: "PERMISSION_DENIED",
+          message: "Permission denied",
+          details: { permission: "sale:view", store_id: ids.store },
+        },
+      });
+    });
+    await page.goto(launch());
+    await openStore(page, /Подільський/);
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await expect(
+      page.getByRole("heading", {
+        name: "Операцію «Клієнт забрав» записано один раз",
+      }),
+    ).toBeVisible();
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key), orderKey))
+      .toBeNull();
+    await page.getByRole("button", { name: "Зрозуміло" }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Операцію «Клієнт забрав» записано один раз",
+      }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
+  });
+
+  test("a kept sale refused at a private warehouse no longer theirs, proven unrecorded, names the warehouse, never the right to sell (owner decision, 2026-10-18)", async ({
+    page,
+  }) => {
+    await seed(page, { [saleKey]: keptSale("CASH") });
+    const server = await serve(page);
+    server.sale = async (route) => {
+      await route.fulfill({
+        status: 403,
+        json: {
+          code: "PERMISSION_DENIED",
+          message: "Private stock location requires a direct permission",
+          details: {
+            permission: "sale:create",
+            store_id: ids.store,
+            reason: "PRIVATE_WAREHOUSE",
+            recorded: false,
+          },
+        },
+      });
+    };
+    await page.goto(launch());
+    await openStore(page, /Подільський/);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Продаж не записано" }),
+    ).toHaveText(
+      "Продаж не записано: у вас більше немає доступу до цього складу. Зверніться до менеджера. Якщо товар уже віддали покупцю — передайте папір менеджеру, щоб внести продаж з паперу.",
+    );
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key), saleKey))
+      .toBeNull();
+  });
+
   test("a kept payment answered three times in a row that the server did not take the request asks for a manager (owner decision, 2026-10-21)", async ({
     page,
   }) => {

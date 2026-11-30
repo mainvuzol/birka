@@ -25,14 +25,15 @@ import httpx
 import pytest
 from alembic.script import ScriptDirectory
 from scripts import backup_watch
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
 
 from app.core.config import Settings
 from app.core.idempotency import IdempotencyRecord
-from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, RoleCode
+from app.modules.authz.models import Membership, Role
+from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, Permission, RoleCode
 from app.modules.catalog.models import Size
 from app.modules.inventory.models import MovementReason, StockAdjustment, StockMovement
 from app.modules.stocktake import service as stocktake_service
@@ -421,6 +422,71 @@ async def test_a_count_is_recorded_once_however_late_it_is_resent(maker):
 
     other = dict(body, counted_quantity=2)
     refused(await count(maker, net, stocktake, other), 409, "IDEMPOTENCY_CONFLICT")
+
+
+async def a_seller_now(maker, net: Network, user_id: uuid.UUID) -> None:
+    """The owner gives this person a seller's role: no more stock corrections."""
+    async with maker.begin() as session:
+        seller = await session.scalar(
+            select(Role.id).where(
+                Role.organization_id == net.shops.organization_id,
+                Role.code == RoleCode.SELLER.value,
+            )
+        )
+        await session.execute(
+            update(Membership).where(Membership.user_id == user_id).values(role_id=seller)
+        )
+
+
+async def test_a_count_resent_by_whoever_lost_the_right_is_answered_what_it_recorded(maker):
+    """Whoever counted, the right to correct stock taken away meanwhile: the
+    phone that kept the count learns what it recorded, from the cache and
+    past it; one never recorded is said so, so the phone settles it.
+    Another request under its command, and anyone else, is refused as
+    before. Nothing is counted again, and no key claimed (owner decision,
+    2026-10-18, as a return's)."""
+    net = await network(maker)
+    coat = await stocked(maker, net, net.shops.shared_warehouse, qty=3)
+    stocktake = await started(maker, net)
+    path = f"/api/v1/stocktakes/{stocktake}/counts"
+    body = a_count(*coat, 1, 3, net=net)
+    same_key, late_key, never_key = key(), key(), key()
+    async with as_(maker, net, net.manager) as client:
+        first = await client.post(path, json=body, headers=same_key)
+    assert first.status_code == 201, first.text
+
+    await a_seller_now(maker, net, net.manager)
+    async with as_(maker, net, net.manager) as client:
+        cached = await client.post(path, json=body, headers=same_key)
+        async with maker() as session:
+            await session.execute(delete(IdempotencyRecord))
+            await session.commit()
+        durable = await client.post(path, json=body, headers=late_key)
+        never = await client.post(path, json=a_count(*coat, 2, 1, net=net), headers=never_key)
+        changed = await client.post(path, json=dict(body, counted_quantity=2), headers=key())
+    async with as_(maker, net, net.seller) as client:
+        theirs = await client.post(path, json=body, headers=key())
+
+    for answer in (cached, durable):
+        assert (answer.status_code, answer.json()) == (201, first.json()), answer.text
+    details = refused(never, 403, "PERMISSION_DENIED")["details"]
+    assert details["recorded"] is False
+    assert details["permission"] == Permission.INVENTORY_ADJUST.value
+    for answer in (changed, theirs):
+        assert "recorded" not in refused(answer, 403, "PERMISSION_DENIED")["details"]
+    assert await balance(maker, net, *coat) == 1
+    assert await count_rows(maker, stocktake) == 1
+    async with maker() as session:
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(IdempotencyRecord)
+            .where(
+                IdempotencyRecord.key.in_(
+                    [late_key["Idempotency-Key"], never_key["Idempotency-Key"]]
+                )
+            )
+        )
+    assert kept == 0
 
 
 # --- who --------------------------------------------------------------------------------

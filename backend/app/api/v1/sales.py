@@ -52,10 +52,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import ScopeDep, SessionDep, SettingsDep
 from app.core import idempotency
 from app.core.correlation import get_correlation_id
-from app.core.errors import NotFoundError, ValidationFailedError
+from app.core.errors import NotFoundError, PermissionDeniedError, ValidationFailedError
 from app.core.text import CleanText
 from app.modules.authz.locations import require_stock_access
 from app.modules.authz.permissions import Permission
+from app.modules.authz.scope import RequestScope
 from app.modules.cash.current import sale_methods
 from app.modules.cash.sold_today import sold_today
 from app.modules.catalog.read import size_labels
@@ -79,6 +80,7 @@ from app.modules.sales.service import (
     SizeClarified,
     correction_ids,
     create_sale,
+    own_sale,
     reclassification_ids,
     shortage_ids,
     units_of,
@@ -458,6 +460,86 @@ def _to_response(
     )
 
 
+def _lines(payload: SaleRequest) -> list[SaleLineInput]:
+    return [
+        SaleLineInput(
+            product_variant_id=line.product_variant_id,
+            size_id=line.size_id,
+            source_location_id=line.source_location_id,
+            quantity=line.quantity,
+            unit_price=line.unit_price,
+            discount_amount=line.discount_amount,
+        )
+        for line in payload.lines
+    ]
+
+
+async def _right_to_sell_refused(
+    session: AsyncSession, scope: RequestScope, payload: SaleRequest, *, credit: bool
+) -> PermissionDeniedError | None:
+    """Why this person may not make this sale here, when it is their right
+    alone — to sell, to correct or report the shelf as they sell, to sell in
+    parts, or a private warehouse's own — else `None`.
+
+    Such a sale, kept by a till that never heard its answer, is answered to
+    whoever sold it what it recorded (`own_sale`; owner decision, 2026-10-18,
+    as a return's). Everything else refuses as before, raised here: a store
+    not theirs or not trading, a warehouse this store no longer reaches, or
+    closed — that till keeps the sale until the store trades or the
+    warehouse reopens (owner decision, 2026-10-08).
+    """
+    store_id = payload.store_id
+    scope.require_store(store_id)
+    needed = [Permission.SALE_CREATE]
+    if payload.found_in_store or payload.size_clarified:
+        needed.append(Permission.INVENTORY_CORRECT_DURING_SALE)
+    if payload.missing_in_store:
+        needed.append(Permission.INVENTORY_REPORT_MISSING_DURING_SALE)
+    if credit:
+        needed.append(Permission.SALE_CREDIT)
+    for permission in needed:
+        if not scope.can(permission, store_id):
+            return PermissionDeniedError(
+                f"Missing permission {permission.value}",
+                permission=permission.value,
+                store_id=str(store_id),
+            )
+    try:
+        # Invariant I23, and it belongs here rather than only in the service:
+        # the service runs *after* the replay branch below, so a store whose
+        # warehouse access was revoked would keep being handed its cached
+        # success.
+        await require_stock_access(
+            session,
+            scope=scope,
+            permission=Permission.SALE_CREATE,
+            store_id=store_id,
+            location_ids={line.source_location_id for line in payload.lines},
+            capability=LocationCapability.SELL,
+        )
+        for reports, permission in (
+            (payload.found_in_store, Permission.INVENTORY_CORRECT_DURING_SALE),
+            (payload.missing_in_store, Permission.INVENTORY_REPORT_MISSING_DURING_SALE),
+            (payload.size_clarified, Permission.INVENTORY_CORRECT_DURING_SALE),
+        ):
+            if reports:
+                await require_stock_access(
+                    session,
+                    scope=scope,
+                    store_id=store_id,
+                    permission=permission,
+                    location_ids={
+                        payload.lines[report.line_index].source_location_id
+                        for report in reports
+                        if 0 <= report.line_index < len(payload.lines)
+                    },
+                    capability=LocationCapability.SELL,
+                )
+    except PermissionDeniedError as refused:
+        return refused
+    return None
+
+
 @router.post("/sales", response_model=SaleResponse, status_code=status.HTTP_201_CREATED)
 async def create(
     payload: SaleRequest,
@@ -469,12 +551,11 @@ async def create(
         CleanText, Header(alias="Idempotency-Key", min_length=8, max_length=200)
     ],
 ) -> SaleResponse:
-    # Revoked store access/correction capability must apply to cached receipts too.
-    scope.require(Permission.SALE_CREATE, payload.store_id)
-    if payload.found_in_store or payload.size_clarified:
-        scope.require(Permission.INVENTORY_CORRECT_DURING_SALE, payload.store_id)
-    if payload.missing_in_store:
-        scope.require(Permission.INVENTORY_REPORT_MISSING_DURING_SALE, payload.store_id)
+    # Revoked store access/correction capability must apply to cached receipts
+    # too — but for whoever sold it (`own_sale`).
+    refusal = await _right_to_sell_refused(
+        session, scope, payload, credit=payload.credit is not None
+    )
     credit = (
         credit_service.terms(
             customer_name=payload.credit.customer_name,
@@ -484,37 +565,6 @@ async def create(
         if payload.credit is not None
         else None
     )
-    if credit is not None:
-        scope.require(Permission.SALE_CREDIT, payload.store_id)
-    # Invariant I23, and it belongs here rather than only in the service: the
-    # service runs *after* the replay branch below, so a store whose warehouse
-    # access was revoked would keep being handed its cached success.
-    await require_stock_access(
-        session,
-        scope=scope,
-        permission=Permission.SALE_CREATE,
-        store_id=payload.store_id,
-        location_ids={line.source_location_id for line in payload.lines},
-        capability=LocationCapability.SELL,
-    )
-    for reports, permission in (
-        (payload.found_in_store, Permission.INVENTORY_CORRECT_DURING_SALE),
-        (payload.missing_in_store, Permission.INVENTORY_REPORT_MISSING_DURING_SALE),
-        (payload.size_clarified, Permission.INVENTORY_CORRECT_DURING_SALE),
-    ):
-        if reports:
-            await require_stock_access(
-                session,
-                scope=scope,
-                store_id=payload.store_id,
-                permission=permission,
-                location_ids={
-                    payload.lines[report.line_index].source_location_id
-                    for report in reports
-                    if 0 <= report.line_index < len(payload.lines)
-                },
-                capability=LocationCapability.SELL,
-            )
     outcome = await idempotency.claim(
         session,
         organization_id=scope.organization_id,
@@ -527,9 +577,43 @@ async def create(
         ),
     )
     if isinstance(outcome, idempotency.Replay):
-        scope.require(Permission.SALE_VIEW, payload.store_id)
+        if refusal is None:
+            scope.require(Permission.SALE_VIEW, payload.store_id)
+        # Else its own answer, to whoever sold it: the key's print names them.
         response.status_code = outcome.http_status
         return SaleResponse.model_validate(outcome.response)
+    if refusal is not None:
+        # Whoever may no longer sell here learns what their own sale recorded,
+        # so the till that kept it is not held for good, and makes no new one
+        # (owner decision, 2026-10-18). The key was claimed first, so a first
+        # sending still running was waited for; nothing is committed, and the
+        # claim rolls back.
+        return SaleResponse.model_validate(
+            await own_sale(
+                session,
+                scope=scope,
+                store_id=payload.store_id,
+                command_id=payload.command_id,
+                lines=_lines(payload),
+                currency_code=settings.default_currency_code,
+                found_in_store=[
+                    FoundInStore(line_index=found.line_index, quantity=found.quantity)
+                    for found in payload.found_in_store
+                ],
+                missing_in_store=[
+                    MissingInStore(line_index=missing.line_index, quantity=missing.quantity)
+                    for missing in payload.missing_in_store
+                ],
+                size_clarified=[
+                    SizeClarified(line_index=clarified.line_index, quantity=clarified.quantity)
+                    for clarified in payload.size_clarified
+                ],
+                credit_terms=credit_service.fingerprint_of(credit) if credit is not None else None,
+                payment_method=method_of(payload.payment_method),
+                outage=payload.mark(),
+                refusal=refusal,
+            )
+        )
 
     result = await create_sale(
         session,
@@ -537,17 +621,7 @@ async def create(
         store_id=payload.store_id,
         command_id=payload.command_id,
         currency_code=settings.default_currency_code,
-        lines=[
-            SaleLineInput(
-                product_variant_id=line.product_variant_id,
-                size_id=line.size_id,
-                source_location_id=line.source_location_id,
-                quantity=line.quantity,
-                unit_price=line.unit_price,
-                discount_amount=line.discount_amount,
-            )
-            for line in payload.lines
-        ],
+        lines=_lines(payload),
         found_in_store=[
             FoundInStore(line_index=found.line_index, quantity=found.quantity)
             for found in payload.found_in_store

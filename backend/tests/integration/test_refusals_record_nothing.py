@@ -726,19 +726,35 @@ async def test_a_delivery_refused_before_its_lookup_claims_nothing(maker):
     unreached = await receive(
         maker, shops, delivery(shops, variant, size, location=shops.child_warehouse)
     )
-    unpermitted = await receive(
-        maker,
-        shops,
-        delivery(shops, variant, size),
-        permissions=SELLER - {Permission.INVENTORY_RECEIVE},
-    )
     other = await receive(
         maker, shops, command | {"lines": [command["lines"][0] | {"quantity": 2}]}
     )
 
     never_claimed(unreached, 403, "LOCATION_ACCESS_DENIED")
-    never_claimed(unpermitted, 403, "PERMISSION_DENIED")
     never_claimed(other, 409, "IDEMPOTENCY_CONFLICT")
+
+
+async def test_a_delivery_of_whoever_may_no_longer_receive_is_looked_up(maker):
+    """The right to receive gone, a delivery is looked up for whoever sent
+    it, under its lock: one never recorded is said so, each time, so the
+    phone that kept it settles (owner decision, 2026-10-18)."""
+    shops = await make_two_shops(maker)
+    variant, size = await coat(maker, shops, 0)
+    body = delivery(shops, variant, size)
+    same_key = key()
+
+    await refused_twice(
+        lambda: receive(
+            maker,
+            shops,
+            body,
+            permissions=SELLER - {Permission.INVENTORY_RECEIVE},
+            key_=same_key,
+        ),
+        403,
+        "PERMISSION_DENIED",
+        permission=Permission.INVENTORY_RECEIVE.value,
+    )
 
 
 async def test_a_stock_correction_below_what_is_there(maker):

@@ -249,7 +249,9 @@ async def count(
         CleanText, Header(alias="Idempotency-Key", min_length=8, max_length=200)
     ],
 ) -> CountResponse:
-    await stocktakes.may_count(session, scope, stocktake_id=stocktake_id, store_id=payload.store_id)
+    refusal = await stocktakes.count_refusal(
+        session, scope, stocktake_id=stocktake_id, store_id=payload.store_id
+    )
     outcome = await idempotency.claim(
         session,
         organization_id=scope.organization_id,
@@ -264,6 +266,24 @@ async def count(
     if isinstance(outcome, idempotency.Replay):
         response.status_code = outcome.http_status
         return CountResponse.model_validate(outcome.response)
+    if refusal is not None:
+        # Whoever may no longer count here learns what their own count
+        # recorded, so the phone that kept it is not held for good (owner
+        # decision, 2026-10-18). The key was claimed first, so a first
+        # sending still running was waited for; nothing is committed.
+        return _count(
+            await stocktakes.own_count(
+                session,
+                scope,
+                stocktake_id=stocktake_id,
+                store_id=payload.store_id,
+                command_id=payload.command_id,
+                product_variant_id=payload.product_variant_id,
+                size_id=payload.size_id,
+                counted_quantity=payload.counted_quantity,
+                refusal=refusal,
+            )
+        )
     view, _ = await stocktakes.count(
         session,
         scope,

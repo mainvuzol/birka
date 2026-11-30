@@ -907,11 +907,22 @@ async def test_a_collected_order_may_be_paid_in_parts(maker):
     assert (await collect(maker, shops, order, terms(), command)).json() == body
     conflict = await collect(maker, shops, order, terms("1500.00"), command)
     assert conflict.status_code == 409, conflict.text
-    # Nor is a revoked grant handed the cached answer.
+    # Whoever collected it, the right to sell in parts gone meanwhile, is
+    # answered what it recorded, and nothing more (owner decision,
+    # 2026-10-18); anyone else is refused (`test_customer_orders.py`).
     revoked = await collect(
         maker, shops, order, terms(), command, permissions=SELLER - {Permission.SALE_CREDIT}
     )
-    assert revoked.status_code == 403, revoked.text
+    assert revoked.status_code == 200, revoked.text
+    assert revoked.json() == body | {"same_waybill": []}
+    # A collection in parts never taken, by whoever lost that right, is
+    # refused saying nothing was recorded — not judged against the order.
+    fresh = await collect(
+        maker, shops, order, terms(), permissions=SELLER - {Permission.SALE_CREDIT}
+    )
+    assert fresh.status_code == 403, fresh.text
+    assert fresh.json()["details"]["recorded"] is False, fresh.text
+    assert fresh.json()["details"]["permission"] == Permission.SALE_CREDIT.value
 
     # A debt like any other: owed to the order's store, paid there, read back
     # on the order, and lowered first by a return of the sale.

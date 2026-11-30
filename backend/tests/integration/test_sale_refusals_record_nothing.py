@@ -28,14 +28,16 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
 
+from app.core.idempotency import IdempotencyRecord
 from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, Permission, RoleCode
 from app.modules.catalog.models import Size
 from app.modules.inventory.models import MovementReason, MovementType
@@ -53,6 +55,7 @@ from tests.integration.test_shared_warehouse import (
     api,
     key,
     make_two_shops,
+    quantity_at,
     sale_body,
     stock_a_coat,
 )
@@ -444,6 +447,145 @@ async def test_a_basket_with_nothing_on_the_shelf_is_refused_before_the_lookup(m
 
     assert (refused.status_code, refused.json()["details"]["reason"]) == (422, "NOTHING_TO_SELL")
     assert "recorded" not in refused.json()["details"]
+
+
+# --- whoever lost the right ------------------------------------------------------
+#
+# A till keeps a sale whose answer it never heard, and is held until it learns
+# the outcome (ADR-0013). Its person's right taken away meanwhile, the resend
+# is answered to them what it recorded, never a new sale (owner decision,
+# 2026-10-18, as a return's and a debt payment's).
+
+IN_PARTS = {
+    "credit": {
+        "customer_name": "Ірина Коваль",
+        "customer_phone": "+380671234567",
+        "paid_now": "500.00",
+    }
+}
+
+
+async def on_hand(maker, shops: TwoShops, coat: tuple[str, str]) -> int:
+    async with maker() as session:
+        return await quantity_at(session, shops.shared_warehouse, *coat)
+
+
+async def keys_kept(maker, *headers: dict[str, str]) -> int:
+    async with maker() as session:
+        found = await session.scalar(
+            select(func.count())
+            .select_from(IdempotencyRecord)
+            .where(IdempotencyRecord.key.in_([h["Idempotency-Key"] for h in headers]))
+        )
+    return found or 0
+
+
+@pytest.mark.parametrize(
+    ("lost", "extra"),
+    [(Permission.SALE_CREATE, {}), (Permission.SALE_CREDIT, IN_PARTS)],
+    ids=["to-sell", "to-sell-in-parts"],
+)
+async def test_a_sale_resent_by_whoever_lost_the_right_is_answered_what_it_recorded(
+    maker, lost, extra
+):
+    """From the week's cache, and past it from the sale — read or not: the
+    right to read sales gone too, it is still their own receipt. Nothing is
+    sold again, no debt opened twice, and the answer claims no key."""
+    shops = await make_two_shops(maker)
+    coat = await coats(maker, shops, qty=2)
+    body = selling(shops, coat, 1, **extra)
+    headers = key()
+    async with api(maker, shops.scope(shops.primary_store)) as client:
+        sold = await client.post(SALES, json=body, headers=headers)
+    assert sold.status_code == 201, sold.text
+
+    late = key()
+    gone = SELLER - {lost, Permission.SALE_VIEW}
+    async with api(maker, shops.scope(shops.primary_store, gone)) as client:
+        cached = await client.post(SALES, json=body, headers=headers)
+        durable = await client.post(SALES, json=body, headers=late)
+
+    for answer in (cached, durable):
+        assert answer.status_code == 201, answer.text
+        assert answer.json() == sold.json()
+    assert await on_hand(maker, shops, coat) == 1
+    assert await keys_kept(maker, late) == 0
+
+
+async def test_a_sale_never_recorded_is_said_so_to_whoever_lost_the_right(maker):
+    """The till kept a sale that never reached the server: told nothing was
+    recorded, each time, so it settles; the coat is still there."""
+    shops = await make_two_shops(maker)
+    coat = await coats(maker, shops, qty=1)
+    gone = SELLER - {Permission.SALE_CREATE}
+    async with api(maker, shops.scope(shops.primary_store, gone)) as client:
+        answers = await twice(client, selling(shops, coat, 1))
+
+    details = nothing_recorded(answers, 403, "PERMISSION_DENIED")
+    assert details["permission"] == Permission.SALE_CREATE.value
+    assert details["store_id"] == str(shops.primary_store)
+    assert await on_hand(maker, shops, coat) == 1
+
+
+async def test_a_sale_is_answered_to_none_but_whoever_sold_it(maker):
+    """Someone else who may not sell is neither handed the sale nor told
+    whether anything was recorded; its key, theirs, is another request: a
+    conflict, as to anyone. Another basket under the same command, from the
+    one who sold it, is refused as it came too."""
+    shops = await make_two_shops(maker)
+    coat = await coats(maker, shops, qty=3)
+    body = selling(shops, coat, 1)
+    headers = key()
+    async with api(maker, shops.scope(shops.primary_store)) as client:
+        sold = await client.post(SALES, json=body, headers=headers)
+    assert sold.status_code == 201, sold.text
+
+    gone = SELLER - {Permission.SALE_CREATE}
+    someone = replace(shops.scope(shops.primary_store, gone), user_id=uuid.uuid4())
+    async with api(maker, someone) as client:
+        cached = await client.post(SALES, json=body, headers=headers)
+        durable = await client.post(SALES, json=body, headers=key())
+    async with api(maker, shops.scope(shops.primary_store, gone)) as client:
+        other = await client.post(
+            SALES, json=body | {"lines": [body["lines"][0] | {"quantity": 2}]}, headers=key()
+        )
+
+    assert (cached.status_code, cached.json()["code"]) == (409, "IDEMPOTENCY_CONFLICT")
+    for answer in (durable, other):
+        assert (answer.status_code, answer.json()["code"]) == (403, "PERMISSION_DENIED")
+        assert "recorded" not in answer.json()["details"], answer.text
+    assert await on_hand(maker, shops, coat) == 2
+
+
+async def test_a_basket_answered_with_an_empty_shelf_is_never_said_unrecorded(maker):
+    """Its command recorded an empty shelf, not a sale. Resent as a sale by
+    whoever lost the right to sell, it is refused as it came: something was
+    recorded under it, so never «nothing was»."""
+    shops = await make_two_shops(maker)
+    coat = await coats(maker, shops, qty=1)
+    body = selling(shops, coat, 1)
+    shelf = {
+        "store_id": body["store_id"],
+        "command_id": body["command_id"],
+        "lines": [
+            {
+                "source_location_id": line["source_location_id"],
+                "product_variant_id": line["product_variant_id"],
+                "size_id": line["size_id"],
+                "quantity": line["quantity"],
+            }
+            for line in body["lines"]
+        ],
+    }
+    async with api(maker, shops.scope(shops.primary_store, MANAGER)) as client:
+        reported = await client.post("/api/v1/shelf-shortages", json=shelf)
+    assert reported.status_code == 201, reported.text
+
+    gone = SELLER - {Permission.SALE_CREATE}
+    async with api(maker, shops.scope(shops.primary_store, gone)) as client:
+        again = await client.post(SALES, json=body, headers=key())
+    assert (again.status_code, again.json()["code"]) == (403, "PERMISSION_DENIED")
+    assert "recorded" not in again.json()["details"]
 
 
 # --- replays still win ---------------------------------------------------------

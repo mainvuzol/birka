@@ -253,9 +253,14 @@ async def test_org_owner_cannot_promote_direct_child_view_to_write(world, operat
         assert result.status_code == 403, result.text
 
 
-async def test_cached_receipt_refused_after_direct_membership_revocation(world):
+async def test_cached_receipt_answered_after_direct_membership_revocation(world):
+    """The private warehouse no longer theirs: whoever received the
+    delivery there learns what it recorded, cached or durable, and nothing
+    more (owner decision, 2026-10-18); a new one is refused, said never
+    recorded."""
     w = world
     headers = {"Idempotency-Key": str(uuid.uuid4())}
+    body = receipt_payload(w)
     async with w["maker"].begin() as session:
         owner_role = await session.scalar(
             select(Role.id).where(Role.organization_id == w["org"], Role.code == "OWNER")
@@ -269,9 +274,7 @@ async def test_cached_receipt_refused_after_direct_membership_revocation(world):
             )
         )
     async with client_for(w["maker"], w["users"]["child"]) as client:
-        before = await client.post(
-            "/api/v1/inventory/receipts", headers=headers, json=receipt_payload(w)
-        )
+        before = await client.post("/api/v1/inventory/receipts", headers=headers, json=body)
         assert before.status_code == 201
         async with w["maker"].begin() as session:
             await session.execute(
@@ -282,10 +285,24 @@ async def test_cached_receipt_refused_after_direct_membership_revocation(world):
                 )
                 .values(is_active=False)
             )
-        retry = await client.post(
-            "/api/v1/inventory/receipts", headers=headers, json=receipt_payload(w)
+        retry = await client.post("/api/v1/inventory/receipts", headers=headers, json=body)
+        late = await client.post(
+            "/api/v1/inventory/receipts",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+            json=body,
         )
-        assert retry.status_code == 403, retry.text
+        new = await client.post(
+            "/api/v1/inventory/receipts",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+            json=receipt_payload(w),
+        )
+    for answer in (retry, late):
+        assert answer.status_code == 201, answer.text
+        assert answer.json() == before.json()
+    assert new.status_code == 403, new.text
+    assert new.json()["code"] == "PERMISSION_DENIED"
+    assert new.json()["details"]["recorded"] is False
+    assert new.json()["details"]["reason"] == "PRIVATE_WAREHOUSE"
 
 
 async def test_private_manager_fk_cannot_cross_tenant(world):
@@ -307,9 +324,7 @@ async def test_private_manager_fk_cannot_cross_tenant(world):
 
 
 @pytest.mark.parametrize("operation", ["sale", "transfer", "refund"])
-async def test_a_replay_needs_direct_private_rights_but_a_return_answers_its_recorder(
-    world, operation
-):
+async def test_a_replay_needs_direct_private_rights_but_its_recorder_is_answered(world, operation):
     w = world
     async with w["maker"].begin() as session:
         owner_role = await session.scalar(
@@ -384,15 +399,15 @@ async def test_a_replay_needs_direct_private_rights_but_a_return_answers_its_rec
             )
         for replay_headers in (headers, {"Idempotency-Key": str(uuid.uuid4())}):
             replay = await client.post(path, headers=replay_headers, json=payload)
-            if operation == "refund":
-                # A return is answered to whoever recorded it, which moves no
-                # goods, so the phone that kept it is not held for good
-                # (owner decision, 2026-10-18); a new one is refused.
+            if operation in {"refund", "sale"}:
+                # A return or a sale is answered to whoever recorded it, which
+                # moves no goods, so the phone that kept it is not held for
+                # good (owner decision, 2026-10-18); a new one is refused.
                 assert replay.status_code == 201, replay.text
                 assert replay.json() == original.json()
             else:
                 assert replay.status_code == 403, replay.text
-        if operation == "refund":
+        if operation in {"refund", "sale"}:
             fresh = await client.post(
                 path,
                 headers={"Idempotency-Key": str(uuid.uuid4())},
@@ -400,6 +415,8 @@ async def test_a_replay_needs_direct_private_rights_but_a_return_answers_its_rec
             )
             assert fresh.status_code == 403, fresh.text
             assert fresh.json()["details"]["recorded"] is False
+            # The warehouse is named: no longer theirs, the right itself kept.
+            assert fresh.json()["details"]["reason"] == "PRIVATE_WAREHOUSE"
 
 
 @pytest.mark.parametrize(

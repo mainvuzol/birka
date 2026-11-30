@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import uuid
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -14,13 +15,20 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core.errors import (
     IdempotencyConflictError,
     LocationAccessDeniedError,
+    PermissionDeniedError,
     ValidationFailedError,
 )
 from app.modules.authz.permissions import Permission
 from app.modules.catalog.models import CanonicalConcept
 from app.modules.inventory.models import Inventory, MovementType, StockMovement
-from app.modules.orders.models import Carrier, CustomerOrder
-from app.modules.orders.service import OrderLineInput, create_order, read_order, transition_order
+from app.modules.orders.models import Carrier, CustomerOrder, Destination
+from app.modules.orders.service import (
+    OrderLineInput,
+    change_shipping,
+    create_order,
+    read_order,
+    transition_order,
+)
 from app.modules.sales.models import Sale, SaleItem
 from app.modules.sales.payment import PaymentMethod
 from app.modules.tenancy.models import StoreLocationAccess
@@ -187,6 +195,259 @@ async def test_access_revocation_blocks_replay_and_reads(maker):
     async with maker() as session:
         with pytest.raises(LocationAccessDeniedError):
             await read_order(session, scope=shop.scope(), order_id=order)
+
+
+# --- whoever lost the right -----------------------------------------------------
+#
+# A phone keeps a step whose answer it never heard, and is held until it learns
+# the outcome (ADR-0013). Its person's right taken away meanwhile, the resend is
+# answered to them what it recorded, never a new step (owner decision,
+# 2026-10-18, as a return's and a debt payment's).
+
+# Everything but the right to sell and to take goods back.
+CANNOT = frozenset(Permission) - {Permission.SALE_CREATE, Permission.SALE_REFUND}
+
+
+async def act_as(maker, scope, order, action, *, command_id, reason=None):
+    async with maker() as session:
+        body = await transition_order(
+            session,
+            scope=scope,
+            order_id=order,
+            command_id=command_id,
+            action=action,
+            reason=reason,
+        )
+        await session.commit()
+        return body
+
+
+async def status_of(maker, shop, order) -> str:
+    async with maker() as session:
+        body = await read_order(session, scope=shop.scope(), order_id=order)
+    return str(body["status"])
+
+
+async def test_a_step_resent_by_whoever_lost_the_right_is_answered_what_it_recorded(maker):
+    """Sent, and taken back: each answered as it was recorded, but for the
+    store's other orders under its waybill, not theirs to be told of now.
+    Nothing moves again."""
+    shop, order = await setup(maker)
+    sent, back = uuid.uuid4(), uuid.uuid4()
+    reason = "Товар фізично повернувся"
+    dispatched = await act(maker, shop, order, "dispatch", command_id=sent)
+    returned = await act(maker, shop, order, "return", command_id=back, reason=reason)
+
+    again = await act_as(maker, shop.scope(CANNOT), order, "dispatch", command_id=sent)
+    back_again = await act_as(
+        maker, shop.scope(CANNOT), order, "return", command_id=back, reason=reason
+    )
+
+    assert again == dispatched | {"same_waybill": []}
+    assert back_again == returned | {"same_waybill": []}
+    assert await stock_and_sales(maker, shop) == (5, 0, 0)
+    assert await status_of(maker, shop, order) == "RETURNED"
+
+
+async def test_a_step_never_taken_is_said_so_to_whoever_lost_the_right(maker):
+    """The phone kept a step that never reached the server: told nothing was
+    recorded, so it settles; the order stays where it was."""
+    shop, order = await setup(maker)
+    with pytest.raises(PermissionDeniedError) as refused:
+        await act_as(maker, shop.scope(CANNOT), order, "dispatch", command_id=uuid.uuid4())
+
+    assert refused.value.details["recorded"] is False
+    assert refused.value.details["permission"] == Permission.SALE_CREATE.value
+    assert await status_of(maker, shop, order) == "READY_TO_DISPATCH"
+
+
+async def test_a_step_is_answered_to_none_but_whoever_took_it(maker):
+    """Someone else who may not take it, or another step under its command,
+    is refused as it came: never handed the step, nor told whether anything
+    was recorded."""
+    shop, order = await setup(maker)
+    sent = uuid.uuid4()
+    await act(maker, shop, order, "dispatch", command_id=sent)
+    someone = replace(shop.scope(CANNOT), user_id=uuid.uuid4())
+    for scope, action in ((someone, "dispatch"), (shop.scope(CANNOT), "arrive")):
+        with pytest.raises(PermissionDeniedError) as refused:
+            await act_as(maker, scope, order, action, command_id=sent)
+        assert "recorded" not in refused.value.details, action
+    assert await status_of(maker, shop, order) == "DISPATCHED"
+
+
+async def test_a_new_order_resent_by_whoever_lost_the_right_is_answered_what_it_reserved(maker):
+    """Its first step, as any: whoever made it is answered the order it
+    reserved, nothing reserved again; one never made is said so; anyone
+    else, or other lines under its command, is refused as it came."""
+    shop, _ = await setup(maker)
+    command = uuid.uuid4()
+
+    async def reserve(scope, command_id, quantity=1):
+        async with maker() as session:
+            body = await create_order(
+                session,
+                scope=scope,
+                store_id=shop.store_id,
+                command_id=command_id,
+                carrier=Carrier.NOVA_POSHTA,
+                lines=[
+                    OrderLineInput(
+                        shop.variant_id, shop.size_id, shop.location_id, quantity, Decimal("300")
+                    )
+                ],
+            )
+            await session.commit()
+            return body
+
+    async def reserved() -> int:
+        async with maker() as session:
+            return int(
+                await session.scalar(
+                    select(func.coalesce(func.sum(Inventory.reserved_quantity), 0)).where(
+                        Inventory.location_id == shop.location_id
+                    )
+                )
+                or 0
+            )
+
+    made = await reserve(shop.scope(), command)
+    before = await reserved()
+    assert await reserve(shop.scope(CANNOT), command) == made | {"same_waybill": []}
+    assert await reserved() == before
+    with pytest.raises(PermissionDeniedError) as refused:
+        await reserve(shop.scope(CANNOT), uuid.uuid4())
+    assert refused.value.details["recorded"] is False
+    someone = replace(shop.scope(CANNOT), user_id=uuid.uuid4())
+    for scope, quantity in ((someone, 1), (shop.scope(CANNOT), 2)):
+        with pytest.raises(PermissionDeniedError) as refused:
+            await reserve(scope, command, quantity)
+        assert "recorded" not in refused.value.details, quantity
+    assert await reserved() == before
+
+
+async def test_a_step_resent_without_the_right_waits_for_its_first_sending(maker):
+    """Whoever lost the right while the first sending still runs is given
+    its answer once it lands — never told that nothing was recorded while it
+    may still record (as a return's, review 2026-10-18). An order's command
+    has no key of its own: its command's lock is the only guard."""
+    shop, order = await setup(maker)
+    command = uuid.uuid4()
+    async with maker() as holder:
+        await holder.scalar(
+            select(CustomerOrder).where(CustomerOrder.id == order).with_for_update()
+        )
+        holder_pid = await holder.scalar(text("SELECT pg_backend_pid()"))
+
+        async def waiting(count: int) -> None:
+            async with maker() as observer:
+                for _ in range(1000):
+                    blocked = await observer.scalar(
+                        text(
+                            "WITH RECURSIVE waiters(pid) AS (SELECT CAST(:pid AS integer) "
+                            "UNION SELECT l.pid FROM pg_locks l JOIN waiters w "
+                            "ON w.pid = ANY(pg_blocking_pids(l.pid)) WHERE NOT l.granted) "
+                            "SELECT count(*) - 1 FROM waiters"
+                        ),
+                        {"pid": holder_pid},
+                    )
+                    await observer.rollback()
+                    if blocked >= count:
+                        return
+                    await asyncio.sleep(0.01)
+            pytest.fail(f"{count} sendings never waited")
+
+        first = asyncio.create_task(act(maker, shop, order, "dispatch", command_id=command))
+        second = None
+        try:
+            await waiting(1)
+            second = asyncio.create_task(
+                act_as(maker, shop.scope(CANNOT), order, "dispatch", command_id=command)
+            )
+            await waiting(2)
+            assert not second.done()
+        finally:
+            await holder.commit()
+        sent = await asyncio.wait_for(first, timeout=15)
+        assert second is not None
+        resent = await asyncio.wait_for(second, timeout=15)
+    assert resent == sent | {"same_waybill": []}
+    assert await status_of(maker, shop, order) == "DISPATCHED"
+
+
+async def test_a_step_answered_to_whoever_lost_the_right_names_no_other_order(maker):
+    """The store's other orders under its waybill are not theirs to be told of
+    now: the answer leaves them out, its own order as it was recorded."""
+    shop, first = await setup(maker)
+    async with maker() as session:
+        body = await create_order(
+            session,
+            scope=shop.scope(),
+            store_id=shop.store_id,
+            command_id=uuid.uuid4(),
+            carrier=Carrier.NOVA_POSHTA,
+            lines=[
+                OrderLineInput(
+                    shop.variant_id,
+                    shop.size_id,
+                    shop.location_id,
+                    1,
+                    Decimal("300.00"),
+                    Decimal("0.00"),
+                )
+            ],
+        )
+        await session.commit()
+    second = uuid.UUID(body["id"])
+
+    async def dispatch(scope, order, command_id):
+        async with maker() as session:
+            answer = await transition_order(
+                session,
+                scope=scope,
+                order_id=order,
+                command_id=command_id,
+                action="dispatch",
+                waybill="20450012345678",
+            )
+            await session.commit()
+            return answer
+
+    command = uuid.uuid4()
+    await dispatch(shop.scope(frozenset(Permission)), first, uuid.uuid4())
+    sent = await dispatch(shop.scope(frozenset(Permission)), second, command)
+    assert [other["id"] for other in sent["same_waybill"]] == [str(first)]
+
+    again = await dispatch(shop.scope(CANNOT), second, command)
+    assert again == sent | {"same_waybill": []}
+
+
+async def test_where_an_order_goes_resent_by_whoever_lost_the_right(maker):
+    """The same for where it goes, corrected: answered what it recorded, or
+    told nothing was."""
+    shop, order = await setup(maker)
+    command = uuid.uuid4()
+
+    async def ship(scope, command_id, carrier=Carrier.UKRPOSHTA):
+        async with maker() as session:
+            body = await change_shipping(
+                session,
+                scope=scope,
+                order_id=order,
+                command_id=command_id,
+                destination=Destination.UKRAINE,
+                carrier=carrier,
+                waybill=None,
+                abroad_note=None,
+            )
+            await session.commit()
+            return body
+
+    shipped = await ship(shop.scope(frozenset(Permission)), command)
+    assert await ship(shop.scope(CANNOT), command) == shipped | {"same_waybill": []}
+    with pytest.raises(PermissionDeniedError) as refused:
+        await ship(shop.scope(CANNOT), uuid.uuid4(), Carrier.MEEST)
+    assert refused.value.details["recorded"] is False
 
 
 @pytest.mark.parametrize("competing_actions", [("collect", "collect"), ("dispatch", "cancel")])
