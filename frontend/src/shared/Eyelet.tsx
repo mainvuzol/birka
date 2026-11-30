@@ -1,4 +1,5 @@
-import type { JSX } from "react";
+import { useSyncExternalStore } from "react";
+import type { JSX, ReactNode } from "react";
 
 /**
  * The tag's eyelet (spec §1.4, §6.0; «Усе на бірці» task list, P0-2): what
@@ -6,7 +7,8 @@ import type { JSX } from "react";
  * server recorded it once; dashed — kept on the phone, its answer lost; a
  * knot — nothing is left to check; a ring turning — the server is being
  * asked, the app's only spinner. Where motion is reduced the ring stands
- * still, dashed, and `Waiting` beside it says so in words.
+ * still, dashed, and words say so: `Waiting` beside it, or a press's own
+ * in place of its words (`Asking`).
  */
 export type EyeletState = "filled" | "dashed" | "knot" | "spin";
 
@@ -38,6 +40,76 @@ export function Eyelet({
  */
 export function Waiting(): JSX.Element {
   return <span className="waiting-words">Чекаємо на сервер</span>;
+}
+
+const STILL = "(prefers-reduced-motion: reduce)";
+
+function hearStill(changed: () => void): () => void {
+  const query = window.matchMedia(STILL);
+  query.addEventListener("change", changed);
+  return () => {
+    query.removeEventListener("change", changed);
+  };
+}
+
+function isStill(): boolean {
+  return window.matchMedia(STILL).matches;
+}
+
+/** Whether motion is reduced, as the styles' own query says it. */
+export function useStill(): boolean {
+  return useSyncExternalStore(hearStill, isStill);
+}
+
+/**
+ * A press's words while it asks the server. Where motion is reduced,
+ * «Чекаємо на сервер» stands in their place — the ring that does not turn
+ * never left to look like «kept on the phone» (spec §5.8; audit 2026-11-28,
+ * frame P2-1) — and the words stay its name, unseen; in one line, the
+ * press's height. Otherwise its words, as they were, and nothing more on
+ * the page.
+ */
+export function AskingWords({
+  asking,
+  children,
+}: {
+  asking: boolean;
+  children: ReactNode;
+}): JSX.Element {
+  const still = useStill();
+  if (!asking) return <>{children}</>;
+  return (
+    <>
+      <span className="asking-words">{children}</span>
+      {still && (
+        <span className="waiting-words" aria-hidden="true">
+          Чекаємо на сервер
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * A press that waits for the server where no line says so beside it — a
+ * plate's «Спробувати ще раз», «Показати ще», a tag's verb: the ring
+ * turning before its words, which `AskingWords` trades for «Чекаємо на
+ * сервер» where motion is reduced. A press with `SendingLine` over it, or
+ * the kept command's check, says it there: never twice on a screen.
+ */
+export function Asking({
+  asking,
+  children,
+}: {
+  asking: boolean;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <>
+      {asking && <Eyelet state="spin" size={20} />}
+      <AskingWords asking={asking}>{children}</AskingWords>
+    </>
+  );
 }
 
 /**

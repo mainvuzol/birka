@@ -294,7 +294,10 @@ function pressBack(): void {
  * A buzz in the hand (redesign P1-1; spec §4.4; «Усе на бірці» task list,
  * P1-2): `success` once the server records a sale, a payment, a step;
  * `error` once it refuses, or for a wrong entry refused at the press (a size
- * the basket holds, a file too large) — with no answer, and for the phone's
+ * the basket holds, a file too large, a sale's or a payment's terms, a
+ * count the shelf cannot hold, a supplier not chosen — everywhere, once a
+ * press; audit
+ * 2026-11-28, frame P2-2) — never as it is typed; with no answer, and for the phone's
  * own failure (an attempt it could not write down, never sent), nothing
  * (`buzzRefusal`); `warning` for an operation kept on the phone and
  * a drawer's difference; `selection` for a choice — a segment, a store, a

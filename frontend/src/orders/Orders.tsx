@@ -10,7 +10,7 @@ import { api } from "@/shared/api";
 import { visible } from "@/shared/visible";
 import { useSettled } from "@/sales/StockSearch";
 import { Back } from "@/shared/Back";
-import { Eyelet } from "@/shared/Eyelet";
+import { Asking, Eyelet } from "@/shared/Eyelet";
 import { Icon } from "@/shared/Icon";
 import { CARRIED_TAP } from "@/shared/panel";
 import { Placeholder } from "@/shared/Placeholder";
@@ -209,8 +209,7 @@ function OrderTag({
               disabled={verb.held || verb.pressed}
               onClick={verb.act}
             >
-              {verb.pressed && <Eyelet state="spin" size={20} />}
-              {verb.words}
+              <Asking asking={verb.pressed}>{verb.words}</Asking>
             </button>
           )}
         </div>

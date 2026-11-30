@@ -9,8 +9,11 @@ import {
   expectGlyphBeside,
   expectLinkChevron,
   expectOwed,
+  expectPressed,
   expectStub,
   expectTotal,
+  feels,
+  haptics,
   openStore,
   ownStub,
   section,
@@ -2445,6 +2448,34 @@ test("outside Telegram a toast stands 16 over the card's dock where the dock sta
   expect(Math.round(high.menu - high.toast.bottom)).toBe(16);
 });
 
+test("inside Telegram «Клієнт забрав» in parts with no name: a way pressed is an error in the hand, once a press, with the words over the ways; typed, nothing; nothing sent (audit 2026-11-28, frame P2-2)", async ({
+  page,
+}) => {
+  const felt = await haptics(page);
+  const server: Server = {
+    order: order({ status: "ARRIVED", total: "3000.00" }),
+    sent: [],
+  };
+  await open(page, server, undefined, "8.0");
+  const taking = await ways(page);
+  await taking.getByLabel("Оплата частинами").check();
+  await feels(
+    felt,
+    () => taking.getByLabel("Сплачує зараз, грн").fill("1000"),
+    [],
+  );
+  const cash = taking
+    .getByRole("group", { name: "Зараз, у магазині" })
+    .getByRole("button", { name: "Готівка", exact: true });
+  const error = { type: "notification", notification_type: "error" };
+  await feels(felt, () => cash.click(), [error]);
+  await expect(taking.getByRole("alert")).toHaveText(
+    "Вкажіть ім’я покупця, який платить частинами.",
+  );
+  await feels(felt, () => cash.click(), [error]);
+  expect(server.sent).toEqual([]);
+});
+
 test("inside Telegram «Клієнт забрав» in parts asks before Бірка closes once what is paid now is typed, as «Внесок» with the same terms: a name and a phone alone ask nothing; «Оплата частинами» off, the sheet closed or the order collected, no longer (audit 2026-11-22, orders-cash P2-1)", async ({
   page,
 }) => {
@@ -2794,12 +2825,10 @@ async function plateUnder(page: Page, title: Locator): Promise<void> {
   await expect(page.getByRole("heading").first()).toHaveText(
     (await title.textContent()) ?? "",
   );
-  const [heading, line, box] = await Promise.all(
-    [title, title.locator("xpath=ancestor::header[1]"), plate].map(
-      async (each) =>
-        each.evaluate(
-          (node) => node.getBoundingClientRect().toJSON() as DOMRect,
-        ),
+  // One evaluate, one frame: three would let the screen scroll between them.
+  const [heading, line, box] = await title.evaluate((node) =>
+    [node, node.closest("header"), document.querySelector(".read-failure")].map(
+      (each) => each?.getBoundingClientRect().toJSON() as DOMRect | undefined,
     ),
   );
   if (!heading || !line || !box) throw new Error("not laid out");
@@ -2841,6 +2870,30 @@ for (const scheme of ["light", "dark"] as const)
     await page.screenshot({
       path: `test-results/order-card-unread-${scheme}.png`,
     });
+    // Pressed while the server is slow: its look kept, its ring turning, a
+    // second press no second read; answered, the card as read (audit
+    // 2026-11-28, orders-cash P2-1).
+    let answer = (): void => undefined;
+    server.readHeld = new Promise<void>((done) => {
+      answer = done;
+    });
+    const before = server.reads ?? 0;
+    await again.click();
+    await expectPressed(again, "--ink");
+    await expect.poll(() => server.reads).toBe(before + 1);
+    await again.click({ force: true });
+    answer();
+    await expect(page.locator(".read-failure")).toHaveCount(0);
+    await expect(card).toBeVisible();
+    expect(server.reads).toBe(before + 1);
+    // Lost again, the phone back once more.
+    server.loseRead = true;
+    await expect(async () => {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("visibilitychange"));
+      });
+      await expect(again).toBeVisible({ timeout: 1_000 });
+    }).toPass();
     // «Товар повернувся на склад» over the card: the plate under its title,
     // the card's hidden with it.
     await page
@@ -2856,8 +2909,14 @@ for (const scheme of ["light", "dark"] as const)
     await page.screenshot({
       path: `test-results/order-returned-unread-${scheme}.png`,
     });
-    // Read again: the plate gone, what was typed kept.
+    // Read again, slowly: pressed under its title as on the card; answered,
+    // the plate gone, what was typed kept.
+    server.readHeld = new Promise<void>((done) => {
+      answer = done;
+    });
     await again.click();
+    await expectPressed(again, "--ink");
+    answer();
     await expect(page.locator(".read-failure")).toHaveCount(0);
     await expect(page.getByLabel("Причина повернення")).toHaveValue(
       "Не підійшов розмір",
@@ -3703,6 +3762,54 @@ test("while an order is read, its title, context, string of knots, «У поси
     return { plate: getComputedStyle(node).backgroundColor, notice };
   });
   expect(colours.plate).toBe(colours.notice);
+});
+
+test("the same waybill's other order, opened from its row on a card, holds the card's line with that row's own day and number while it is read — never «00.00 · № 00000000» — and the card's line comes in its words (review of #255)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const made = ago(3);
+  const other = order({ id: narrowNumber(), created_at: made });
+  const server: Server = {
+    order: order({
+      status: "DISPATCHED",
+      waybill: "20451234",
+      same_waybill: [
+        {
+          id: other.id,
+          status: "READY_TO_DISPATCH",
+          created_at: made,
+          display_name: "Лоран шоколад",
+          size_label: "M",
+          quantity: 1,
+          lines: 1,
+        },
+      ],
+    }),
+    sent: [],
+    others: { [other.id]: other },
+  };
+  await open(page, server);
+  await expect(page.locator(".order-number")).toHaveText(
+    `№ ${server.order.id.slice(0, 8)}`,
+  );
+  let release = (): void => undefined;
+  server.readHeld = new Promise((done) => {
+    release = done;
+  });
+  await page
+    .getByRole("list", { name: "Замовлення з цією ТТН" })
+    .getByRole("button")
+    .click();
+  await expect(page.locator(".order-placeholder")).toBeVisible();
+  const line = page.locator(".store-line p:visible");
+  const place = await line.textContent();
+  expect(place).toContain("№ ffffffff");
+  expect(place).toContain("замовлено");
+  expect(place).not.toContain("00000000");
+  release();
+  await expect(page.locator(".order-number")).toHaveText("№ ffffffff");
+  expect(await line.textContent()).toBe(place);
 });
 
 test("opened from its row, a cancelled order read holds its sticker's place under the string, and one with no day no day's place: the sticker and «У посилці» stand where their places stood (orders and «Каса» task list after stage 2, P1-1; review)", async ({

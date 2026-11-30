@@ -465,7 +465,9 @@ export function Debt({
       setCommandId(crypto.randomUUID());
       tell(pressRefusalText(outcome.error, "payment", body.payment_method));
       // Refused because the debt moved on — another payment, a return: show
-      // it as it is now.
+      // it as it is now, and the refusal brought over the dock again, as an
+      // invoice's payment does: what is owed may take another line (review
+      // of audit 2026-11-28, money P2-1 (б)).
       try {
         changed(
           await api<Credit>(
@@ -473,6 +475,7 @@ export function Debt({
             token,
           ),
         );
+        setTold((n) => n + 1);
       } catch {
         // What was shown stays; the refusal says what to do.
       }
@@ -489,7 +492,9 @@ export function Debt({
     }
     if (cents > owed) {
       // The same words as the server's refusal: a sum typed from paper may
-      // have been taken already (owner decision, 2026-10-07).
+      // have been taken already (owner decision, 2026-10-07). Never pressed:
+      // S21 is the till's, whose ways are dark over the debt (`over`), so
+      // nothing is felt here (audit 2026-11-28, frame P2-2).
       tell(moreThanOwed(credit.owed, way));
       return;
     }
@@ -885,6 +890,10 @@ export function Debt({
           // Another store's debt: paid where it was sold (spec S20).
           <p className="hint">Внесок приймає «{visible(takenAt)}»</p>
         )}
+        {/* An erasure from Telegram's popup on its way: past 3 s «Ще
+            надсилаємо…» where its answer will stand (audit 2026-11-28, sale
+            P2-1 (а)); its sheet's own line outside Telegram. */}
+        <SendingLine busy={erasing && popupHere()} inline />
         {done && (
           <p role="status" ref={result}>
             {done}
@@ -1098,6 +1107,11 @@ export function DebtActions({
             "Дані покупця не стерто: борг щойно змінився — перегляньте його.",
           ),
       );
+      // The wait ends with the answer: the debt read again after it is the
+      // page's own, never the press's — no «Ще надсилаємо…» by the refusal,
+      // no ring on the ⋯ the sheet asked from (review).
+      setErasing(false);
+      holding(false);
       // Changed in a way it does not name: the debt shown as it is now.
       if (isConflict(error)) await readAgain();
     } finally {
@@ -1110,9 +1124,12 @@ export function DebtActions({
   } з цим телефоном. Суми лишаються. Скасувати це не можна.`;
   return (
     <>
+      {/* Its erasure asked from Telegram's popup, no sheet of its own: it
+          is the press, drawn so — the eyelet's ring in its icon's place, in
+          ink (spec §6.5; audit 2026-11-28, sale P2-1 (а)). */}
       <button
         type="button"
-        className="debt-more"
+        className={erasing && view === null ? "debt-more pressed" : "debt-more"}
         ref={opener}
         aria-label="Дії з боргом"
         aria-haspopup="dialog"
@@ -1121,7 +1138,11 @@ export function DebtActions({
           setView("menu");
         }}
       >
-        <Icon name="tab-more" />
+        {erasing && view === null ? (
+          <Eyelet state="spin" size={20} />
+        ) : (
+          <Icon name="tab-more" />
+        )}
       </button>
       {view === "menu" && (
         <Sheet title={goodsOf(credit)} close={close} fallback={opener}>
@@ -1225,28 +1246,34 @@ export function DebtActions({
           title="Стерти дані покупця?"
           close={close}
           fallback={opener}
+          // Pressed, it waits as «Списати борг» does: drawn, never greyed,
+          // «Ще надсилаємо…» over it past 3 s (audit 2026-11-28, sale P2-1
+          // (б)).
           foot={
-            <div className="actions confirm-foot">
-              <button
-                type="button"
-                className="primary"
-                disabled={working || erasing}
-                onClick={() => {
-                  void sendErase();
-                }}
-              >
-                {erasing && <Eyelet state="spin" size={20} />}
-                Так, стерти дані покупця
-              </button>
-              <button
-                type="button"
-                className="sheet-cancel"
-                disabled={erasing}
-                onClick={close}
-              >
-                Скасувати
-              </button>
-            </div>
+            <>
+              <SendingLine busy={erasing} />
+              <div className="actions confirm-foot">
+                <button
+                  type="button"
+                  className={erasing ? "primary pressed" : "primary"}
+                  disabled={working || erasing}
+                  onClick={() => {
+                    void sendErase();
+                  }}
+                >
+                  {erasing && <Eyelet state="spin" size={20} />}
+                  Так, стерти дані покупця
+                </button>
+                <button
+                  type="button"
+                  className="sheet-cancel"
+                  disabled={erasing}
+                  onClick={close}
+                >
+                  Скасувати
+                </button>
+              </div>
+            </>
           }
         >
           <p>{eraseWords}</p>

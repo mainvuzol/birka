@@ -688,6 +688,9 @@ export function Sale({
     const terms =
       credit.inParts && !emptyShelf ? checkTerms(credit, sold) : null;
     if (typeof terms === "string") {
+      // Refused at the press for what was typed: felt as an error (audit
+      // 2026-11-28, frame P2-2).
+      buzz("error");
       setValidation(terms);
       setBasketOpen(true);
       return;
@@ -1506,6 +1509,7 @@ export function Sale({
                                 count < 1 ||
                                 count >= shortfall.requested
                               ) {
+                                buzz("error");
                                 setValidation(
                                   `Вкажіть від 1 до ${String(shortfall.requested - 1)} шт. Якщо немає жодної — натисніть «На полиці немає жодної».`,
                                 );

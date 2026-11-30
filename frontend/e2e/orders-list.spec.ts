@@ -1,5 +1,6 @@
 import {
   expectListMore,
+  expectAsking,
   expectPressed,
   test,
   expect,
@@ -929,6 +930,11 @@ test("«Прибув на пошту» on its way: the ring on the pressed verb 
   await expect(verbs.first()).toHaveClass(/\bpressed\b/);
   await expect(verbs.first().locator(".eyelet-spin")).toHaveCount(1);
   await expect(verbs.first()).toHaveAccessibleName("Прибув на пошту");
+  // Where motion is reduced, «Чекаємо на сервер» in its words' place, its
+  // tag as tall (audit 2026-11-28, frame P2-1).
+  await expectAsking(verbs.first(), "Прибув на пошту", {
+    around: verbs.first().locator("xpath=ancestor::article[1]"),
+  });
   expect(
     await verbs.first().evaluate((node) => getComputedStyle(node).color),
   ).toBe(color);
@@ -1400,6 +1406,7 @@ test("more than a hundred open: «Показати ще» reads the rest, a row 
   const showMore = page.getByRole("button", { name: "Показати ще" });
   await showMore.click();
   await expectPressed(showMore, "--ink");
+  await expectAsking(showMore, "Показати ще", { strip: true });
   const pageAsked = (): number =>
     orders.asked.filter((asked) => asked === "open||100").length;
   await expect.poll(pageAsked).toBe(1);
@@ -1738,6 +1745,7 @@ test("a next page that could not be read is one plate where «Показати �
   const retry = plate.getByRole("button", { name: "Спробувати ще раз" });
   await retry.click();
   await expectPressed(retry, "--ink");
+  await expectAsking(retry, "Спробувати ще раз");
   release();
   delete orders.openHeld;
   await expect(ready).toHaveCount(105);

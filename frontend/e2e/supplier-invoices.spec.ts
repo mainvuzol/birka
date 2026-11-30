@@ -1503,7 +1503,7 @@ test("read slowly, «Зарахувати повернення» holds three ret
   ).toBeLessThanOrEqual(1);
 });
 
-test("«Зарахувати повернення»: a sum typed, Telegram asks before Бірка closes, as «Оплатити» and «Видати з каси» do; the sum cleared or the sheet closed, it no longer asks (audit 2026-11-22, orders-cash P2-1's sweep, forwarded); the return chosen felt as a choice, tapped again as nothing (audit 2026-11-25, the sale pass's note)", async ({
+test("«Зарахувати повернення»: a sum typed, Telegram asks before Бірка closes, as «Оплатити» and «Видати з каси» do; the sum cleared or the sheet closed, it no longer asks (audit 2026-11-22, orders-cash P2-1's sweep, forwarded); the return chosen felt as a choice, tapped again as nothing (audit 2026-11-25, the sale pass's note); «Зарахувати» with no sum an error in the hand, once a press (audit 2026-11-28, frame P2-2)", async ({
   page,
 }) => {
   // Inside Telegram 7.0, what it is told recorded.
@@ -1568,6 +1568,15 @@ test("«Зарахувати повернення»: a sum typed, Telegram asks 
   await feels(hand, () => return_.click(), []);
   // A return chosen, no sum yet: nothing to lose, nothing asked.
   expect(await closing()).not.toEqual({ need_confirmation: true });
+  // «Зарахувати» with no sum: refused at the press, an error in the hand,
+  // once a press (audit 2026-11-28, frame P2-2).
+  const error = { type: "notification", notification_type: "error" };
+  const count = setOff.getByRole("button", { name: "Зарахувати", exact: true });
+  await feels(hand, () => count.click(), [error]);
+  await expect(setOff.getByRole("alert")).toHaveText(
+    "Вкажіть суму заліку з точністю до копійок.",
+  );
+  await feels(hand, () => count.click(), [error]);
   const field = setOff.getByLabel("Скільки зарахував постачальник, грн");
   await field.fill("1200");
   await expect.poll(closing).toEqual({ need_confirmation: true });
@@ -2466,6 +2475,54 @@ test("inside Telegram a payment kept on the phone asks before Бірка closes 
     result(page).getByRole("heading", { name: "Накладну записано" }),
   ).toBeVisible();
   await expect.poll(closing).toEqual({ need_confirmation: false });
+});
+
+test("inside Telegram «Нова накладна» refused at «Записати накладну» for what was typed — no supplier, no sum, what was paid at once unread — is an error in the hand, once a press, as «Повернути постачальнику»; typed, nothing; nothing sent (audit 2026-11-28, frame P2-2)", async ({
+  page,
+}) => {
+  const supplier = `Рука ${randomUUID().slice(0, 6)}`;
+  await aSupplier(page, supplier);
+  const recorded = posts(page, /\/supplier-invoices$/);
+  const hand = () => told(page, "web_app_trigger_haptic_feedback");
+  const error = { type: "notification", notification_type: "error" };
+  await invoicesAt(page, hanna, { telegram: true });
+  await page
+    .getByRole("button", { name: "Записати накладну", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Нова накладна", level: 1 }),
+  ).toBeVisible();
+  const record = page
+    .locator(".order-dock")
+    .getByRole("button", { name: "Записати накладну", exact: true });
+  const said = page.getByRole("alert");
+  await feels(hand, () => record.click(), [error]);
+  await expect(said).toHaveText("Оберіть постачальника.");
+  await feels(hand, () => record.click(), [error]);
+  await page
+    .getByRole("button", { name: "Постачальник Оберіть", exact: true })
+    .click();
+  const suppliers = await sheet(page, "Постачальник");
+  await suppliers
+    .getByRole("searchbox", { name: "Пошук постачальника" })
+    .fill(supplier);
+  await suppliers
+    .locator(".supplier-row")
+    .filter({ has: page.getByText(supplier, { exact: true }) })
+    .click();
+  await feels(hand, () => record.click(), [error]);
+  await expect(said).toHaveText(
+    "Вкажіть суму за накладною з точністю до копійок.",
+  );
+  await feels(hand, async () => {
+    await page.getByLabel("Сума за накладною, грн").fill("400");
+    await page.getByLabel("Сплачено одразу, грн").fill("1,234");
+  }, []);
+  await feels(hand, () => record.click(), [error]);
+  await expect(said).toHaveText(
+    "Вкажіть, скільки сплачено одразу, з точністю до копійок.",
+  );
+  expect(recorded.bodies).toEqual([]);
 });
 
 test("a payment kept on the phone is checked from another screen, and the till is free once it is confirmed", async ({

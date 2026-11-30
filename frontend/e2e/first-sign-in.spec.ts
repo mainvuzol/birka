@@ -1,4 +1,4 @@
-import { test, expect, expectPressed } from "./fixtures";
+import { test, expect, expectAsking, expectPressed } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 /**
@@ -243,6 +243,7 @@ test("someone not yet added sees their Telegram ID large on a blank tag, said no
   // Pressed, it keeps its look while the server is asked, the ring turning
   // before its words, and asks once (audit 2026-11-22, frame P2-2).
   await expectPressed(again, "--link");
+  await expectAsking(again, "Спробувати ще раз");
   await expect.poll(() => asked).toBe(1);
   await again.click({ force: true });
   release();

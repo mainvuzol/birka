@@ -8,7 +8,7 @@ import { money } from "@/orders/types";
 import type { Store } from "@/orders/types";
 import { number } from "@/openings/types";
 import { usePanelRoom } from "@/shared/panel";
-import { buzz, useMainButton } from "@/shared/telegram";
+import { buzz, popupHere, useMainButton } from "@/shared/telegram";
 import { Sum } from "@/shared/Sum";
 import { Back } from "@/shared/Back";
 import { BackToMore } from "@/shared/More";
@@ -18,6 +18,7 @@ import { Sheet } from "@/shared/Sheet";
 import { Toast } from "@/shared/Toast";
 import { ScreenHeader } from "@/shared/ScreenHeader";
 import { Unread } from "@/shared/Unread";
+import { SendingLine } from "@/shared/Sending";
 import { Sticker } from "@/shared/Sticker";
 import { useCreditCommand } from "./commands";
 import { Paid } from "./Paid";
@@ -348,6 +349,10 @@ export function Customer({
             )}
           </span>
         </div>
+        {/* An erasure from Telegram's popup on its way: past 3 s «Ще
+            надсилаємо…» where its answer will stand (audit 2026-11-28, sale
+            P2-1 (а)). */}
+        <SendingLine busy={erasing && popupHere()} inline />
         {said && <p role="status">{said}</p>}
         {problem && <p role="alert">{problem}</p>}
         {elsewhere ? (

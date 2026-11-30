@@ -162,6 +162,7 @@ export function FixStep({
             // A read, never a command: no «Не записано» (review, 2026-10-22).
             <Unread
               error={method.error}
+              held={method.isFetching}
               retry={() => {
                 void method.refetch();
               }}
@@ -239,6 +240,7 @@ export function FixStep({
         ) : mine.error ? (
           <Unread
             error={mine.error}
+            held={mine.isFetching}
             retry={() => {
               void mine.refetch();
             }}

@@ -28,6 +28,7 @@ import {
   expectOwed,
   expectHeldLook,
   tokenColour,
+  expectAsking,
   expectPressed,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
@@ -825,6 +826,7 @@ test.describe("1. the seller is told to sell on paper", () => {
     const before = asked;
     await again.click();
     await expectPressed(again, "--link");
+    await expectAsking(again, "Спробувати ще раз");
     await expect.poll(() => asked).toBe(before + 1);
     await again.click({ force: true });
     await said();

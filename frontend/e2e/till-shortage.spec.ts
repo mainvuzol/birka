@@ -5,6 +5,8 @@ import {
   openStore,
   toTill,
   sellsFrom,
+  feels,
+  haptics,
   shortage,
   paperSheet,
 } from "./fixtures";
@@ -38,7 +40,7 @@ const fixture = JSON.parse(
 
 const till = fixture.till_location_id;
 
-function launch(): string {
+function launch(version?: string): string {
   const fields = new URLSearchParams({
     auth_date: String(Math.floor(Date.now() / 1000)),
     user: `{"id":${fixture.telegram_user_id},"first_name":"Оля"}`,
@@ -51,7 +53,10 @@ function launch(): string {
     .update("123456:TEST-TOKEN-not-a-real-secret")
     .digest();
   fields.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
-  return `/#${new URLSearchParams({ tgWebAppData: fields.toString() }).toString()}`;
+  return `/#${new URLSearchParams({
+    tgWebAppData: fields.toString(),
+    ...(version ? { tgWebAppVersion: version } : {}),
+  }).toString()}`;
 }
 
 /** M, two free, at 1 850,00 грн — and `more` models after it. */
@@ -154,9 +159,9 @@ async function stubSale(
   return sent;
 }
 
-async function onTheTill(page: Page): Promise<void> {
+async function onTheTill(page: Page, version?: string): Promise<void> {
   await sellsFrom(page, till);
-  await page.goto(launch());
+  await page.goto(launch(version));
   await openStore(page, "Основний MAIN");
   await toTill(page);
   await expect(page.getByRole("heading", { name: "Продаж" })).toBeVisible();
@@ -338,6 +343,33 @@ test("a count the shelf cannot hold is said in the sheet, by its field — never
   await expect(
     page.getByRole("searchbox", { name: "Знайти модель" }),
   ).toBeFocused();
+});
+
+test("inside Telegram, «Продати стільки, скільки є» with a count the shelf cannot hold is felt as an error, once a press; typed, nothing (audit 2026-11-28, frame P2-2)", async ({
+  page,
+}) => {
+  const felt = await haptics(page);
+  await goods(page);
+  const sent = await stubSale(page, { requested: 3, available: 2 });
+  await onTheTill(page, "8.0");
+  await coats(page, 3);
+  await pay(page, "Готівка").click();
+  const sheet = await shortage(page);
+  const field = sheet.getByLabel("На місці фактично є, шт.");
+  await feels(felt, () => field.fill("0"), []);
+  const sell = sheet.getByRole("button", {
+    name: "Продати стільки, скільки є · Готівка",
+  });
+  await feels(felt, () => sell.click(), [
+    { type: "notification", notification_type: "error" },
+  ]);
+  await expect(sheet.getByRole("alert")).toHaveText(
+    "Вкажіть від 1 до 2 шт. Якщо немає жодної — натисніть «На полиці немає жодної».",
+  );
+  await feels(felt, () => sell.click(), [
+    { type: "notification", notification_type: "error" },
+  ]);
+  expect(sent).toHaveLength(1);
 });
 
 test("an answer that leaves less to sell than is paid now opens the basket's sheet for the terms; closed, the shelf's question is back. The sums said are of what is sold — the tray's «Разом» and «Зараз · винен», the sheet's «Лишиться винен» — and the terms' words the till's refusal's (audit 2026-11-22, sale P2-1)", async ({

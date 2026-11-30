@@ -143,8 +143,9 @@ interface CardProps {
   fixHeld?: boolean;
   /** «Повернення» on its sale, for whoever takes returns. */
   returnSale?: (() => void) | undefined;
-  /** Another order with the same waybill, opened from its row. */
-  openOther: (id: string) => void;
+  /** Another order with the same waybill, opened from its row: the row
+   * itself, whose day and number hold the card's line while it is read. */
+  openOther: (other: SameWaybill) => void;
   /** «Відправити», «Клієнт забрав» or «Доставка»: its sheet over the card;
    * «Доставка» to write the waybill, the cursor in it. */
   openSheet: (kind: "send" | "collect" | "shipping", writing?: boolean) => void;
@@ -207,12 +208,14 @@ export function CardPlaceholder({
  * the card's will (orders and «Каса» task list after stage 2, P1-1). Opened
  * from its row, the row's own day and number, unseen: in a face whose
  * letters are narrower than its noughts — Roboto, Android's — «00000000»
- * broke where «f4378fbd» did not, and the card came 13 px higher. */
+ * broke where «f4378fbd» did not, and the card came 13 px higher. The same
+ * waybill's other order, opened from its row on a card, holds its line
+ * with that row's too. */
 export function CardLinePlace({
   order,
 }: {
   /** The row it was opened from: no day where it has none (review). */
-  order?: Order | null | undefined;
+  order?: Pick<Order | SameWaybill, "id" | "created_at"> | null | undefined;
 }): JSX.Element {
   const day = order ? order.created_at && dayOf(order.created_at) : "00.00";
   return (
@@ -660,7 +663,7 @@ function Card({
                     type="button"
                     className="sale-row order-row"
                     onClick={() => {
-                      openOther(other.id);
+                      openOther(other);
                     }}
                   >
                     <span className="sale-main">

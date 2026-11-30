@@ -407,6 +407,7 @@ export function NewOrder({
           ) : locations.error ? (
             <Unread
               error={locations.error}
+              held={locations.isFetching}
               retry={() => {
                 void locations.refetch();
               }}

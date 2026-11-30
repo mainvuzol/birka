@@ -30,7 +30,7 @@ import { Opening } from "@/shared/Placeholder";
 import { Icon } from "@/shared/Icon";
 import { Toast } from "@/shared/Toast";
 import { Banner } from "@/shared/Banner";
-import { Eyelet } from "@/shared/Eyelet";
+import { Asking } from "@/shared/Eyelet";
 import {
   CheckLine,
   Kept,
@@ -77,7 +77,14 @@ import {
   nextRefusal,
   stateText,
 } from "@/orders/types";
-import type { Me, Store, Order, StepAt, StepRefusal } from "@/orders/types";
+import type {
+  Me,
+  Store,
+  Order,
+  SameWaybill,
+  StepAt,
+  StepRefusal,
+} from "@/orders/types";
 import { Stock } from "@/inventory/Stock";
 import { Model } from "@/inventory/Model";
 import type { Opened } from "@/inventory/Model";
@@ -463,8 +470,7 @@ function NoAccess({
             });
           }}
         >
-          {asking && <Eyelet state="spin" size={20} />}
-          Спробувати ще раз
+          <Asking asking={asking}>Спробувати ще раз</Asking>
         </button>
       </BlankTag>
       {/* Present from the start, so a reader hears it filled (review,
@@ -546,8 +552,7 @@ export function App(): JSX.Element {
       disabled={rereading}
       onClick={readAgain}
     >
-      {rereading && <Eyelet state="spin" size={20} />}
-      Спробувати ще раз
+      <Asking asking={rereading}>Спробувати ще раз</Asking>
     </button>
   );
   // «Спробувати ще раз» on «Доступу ще немає» in flight: the screen stays
@@ -1086,6 +1091,9 @@ function Workspace({
     writing?: boolean;
   } | null>(null);
   const [opening, setOpening] = useState<Order | null>(null);
+  // The same waybill's other order, opened from its row on a card: its day
+  // and number hold the card's line while it is read (review of #255).
+  const [openedOther, setOpenedOther] = useState<SameWaybill | null>(null);
   // The sheet's step refused: why, in the sheet, over what was typed.
   const [sheetRefused, setSheetRefused] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -4490,7 +4498,13 @@ function Workspace({
               after={
                 detail.isPending || cardWaits ? (
                   <CardLinePlace
-                    order={opening?.id === selectedId ? opening : null}
+                    order={
+                      opening?.id === selectedId
+                        ? opening
+                        : openedOther?.id === selectedId
+                          ? openedOther
+                          : null
+                    }
                   />
                 ) : undefined
               }
@@ -4533,8 +4547,12 @@ function Workspace({
             <OrderDetail
               unread={
                 detail.error ? (
+                  // Pressed, it keeps its look, its ring turning, while the
+                  // card is read again — the app's own re-read too (audit
+                  // 2026-11-28, orders-cash P2-1).
                   <Unread
                     error={detail.error}
+                    held={detail.isFetching}
                     retry={() => {
                       void detail.refetch();
                     }}
@@ -4619,8 +4637,9 @@ function Workspace({
               }}
               // The same waybill's other order, opened at its top — its
               // header's (audit after stage 2, frame P1-3).
-              openOther={(id) => {
-                setSelectedId(id);
+              openOther={(other) => {
+                setSelectedId(other.id);
+                setOpenedOther(other);
                 setOrderSheet(null);
                 setOrderDone(null);
                 setCollected(null);
