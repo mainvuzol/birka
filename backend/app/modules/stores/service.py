@@ -24,7 +24,7 @@ What a blocked or archived store may not do is refused at the person's scope
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -32,7 +32,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
-from app.core.errors import IdempotencyConflictError, NotFoundError, ValidationFailedError
+from app.core.errors import (
+    IdempotencyConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationFailedError,
+)
 from app.core.logging import get_logger
 from app.core.text import is_storable
 from app.modules.audit import service as audit
@@ -117,6 +122,29 @@ async def _view(session: AsyncSession, store: Store) -> StoreView:
     )
 
 
+async def _own_view(session: AsyncSession, store: Store, change: StoreStateChange) -> StoreView:
+    """The store as whoever changed its state may still see it, once they may
+    no longer manage the network's stores: its state now, and their own
+    change alone — never the reasons the owner gave for the others, which
+    are the owner's only."""
+    whole = await _view(session, store)
+    name = await session.scalar(
+        select(AppUser.display_name).where(AppUser.id == change.actor_user_id)
+    )
+    return replace(
+        whole,
+        changes=[
+            Change(
+                from_state=StoreState(change.from_state),
+                to_state=StoreState(change.to_state),
+                reason=change.reason,
+                by=name or "",
+                at=change.created_at,
+            )
+        ],
+    )
+
+
 async def list_stores(session: AsyncSession, *, scope: RequestScope) -> list[StoreView]:
     """Every store of the network, with its state and why it changed: for the
     owner of the network only."""
@@ -189,19 +217,33 @@ async def change_state(
     Named by the client's permanent `command_id`: the same command is
     answered with what it did, however late it is retried, and never blocks a
     store again after it was unblocked in between.
+
+    Resent by whoever made it once they may no longer manage the network's
+    stores, it is answered with their own change alone (`_own_view`), or
+    refused saying nothing was recorded (`details.recorded = false`); anyone
+    else's, or another request under it, refused as it came (decided
+    2026-12-01, as the owner's rule of 2026-10-18 for a kept delivery).
+    Looked up under the store's row lock, shared, which a first sending still
+    running holds; nothing is written.
     """
     # The network's owner only: a role in one store never changes its state.
-    scope.require(Permission.STORE_MANAGE)
+    refusal: PermissionDeniedError | None = None
+    try:
+        scope.require(Permission.STORE_MANAGE)
+    except PermissionDeniedError as refused:
+        refusal = refused
     why = reason.strip()
     if not why or len(why) > MAX_REASON or not is_storable(why):
         raise ValidationFailedError(f"Say why, in 1 to {MAX_REASON} characters", reason="NO_REASON")
     # Every command of this store that got here first finishes before this
     # reads anything; every one after waits and then reads the new state
-    # (`tenancy.service.hold_stores`).
+    # (`tenancy.service.hold_stores`). Whoever may not change it only waits
+    # for a change still running, sharing the lock: never holding the
+    # store's commands from it (review, 2026-12-01).
     store = await session.scalar(
         select(Store)
         .where(Store.id == store_id, Store.organization_id == scope.organization_id)
-        .with_for_update()
+        .with_for_update(read=refusal is not None)
     )
     if store is None:
         raise NotFoundError("Unknown store", store_id=str(store_id))
@@ -216,6 +258,17 @@ async def change_state(
             StoreStateChange.command_id == command_id,
         )
     )
+    if refusal is not None:
+        if done is None:
+            refusal.details.setdefault("recorded", False)
+            raise refusal
+        if (
+            done.actor_user_id != scope.user_id
+            or done.command_fingerprint != fingerprint
+            or done.store_id != store.id
+        ):
+            raise refusal
+        return await _own_view(session, store, done)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             raise IdempotencyConflictError(

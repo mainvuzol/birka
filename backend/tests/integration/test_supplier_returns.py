@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import select, text
@@ -91,8 +92,13 @@ def document(
     }
 
 
-async def send(maker, shops: TwoShops, payload: dict, permissions=MANAGER):
-    async with api(maker, shops.scope(shops.primary_store, permissions)) as client:
+async def send(
+    maker, shops: TwoShops, payload: dict, permissions=MANAGER, *, user_id: uuid.UUID | None = None
+):
+    scope = shops.scope(shops.primary_store, permissions)
+    if user_id is not None:
+        scope = replace(scope, user_id=user_id)
+    async with api(maker, scope) as client:
         return await client.post("/api/v1/supplier-returns", json=payload)
 
 
@@ -190,11 +196,15 @@ async def test_goods_go_back_from_a_warehouse_and_come_back_when_cancelled(maker
 
     # The same command is answered with what it did; another body is refused.
     assert (await send(maker, shops, payload)).json() == body
-    # And never to someone who may not return goods: refused before any
-    # answer is replayed.
-    replayed = await send(maker, shops, payload, permissions=SELLER)
+    # Whoever made it, once they may no longer return goods, is answered it
+    # too, as it was recorded (decided 2026-12-01, as a kept delivery is);
+    # anyone else who may not is refused, told nothing of it.
+    own = await send(maker, shops, payload, permissions=SELLER)
+    assert (own.status_code, own.json()) == (201, body)
+    replayed = await send(maker, shops, payload, permissions=SELLER, user_id=uuid.uuid4())
     assert replayed.status_code == 403, replayed.text
     assert replayed.json()["code"] == "PERMISSION_DENIED"
+    assert "recorded" not in replayed.json()["details"]
     changed = await send(
         maker, shops, document(shops, supplier_id, (variant, size, 1), command_id=command)
     )

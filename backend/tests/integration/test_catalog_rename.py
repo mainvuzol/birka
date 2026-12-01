@@ -26,6 +26,7 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -1068,10 +1069,14 @@ async def test_a_seller_does_not_rename_and_a_manager_of_the_store_does(maker):
     ]
 
 
-async def test_a_revoked_grant_is_not_handed_the_stored_rename(maker):
+async def test_a_revoked_grant_is_handed_its_own_rename_alone(maker):
     """`RequestScope.require` is checked "before a stored response is
     replayed, so that a revoked grant cannot keep returning a success it was
-    once entitled to" (I12/I13), as every other command endpoint does."""
+    once entitled to" (I12/I13) — but for whoever made that very rename, who
+    learns what it recorded, so the phone that kept it settles (decided
+    2026-12-01, as the owner's rule of 2026-10-18 for a kept delivery).
+    Anyone else is refused, told nothing; a rename never made is refused
+    saying so."""
     shops = await make_two_shops(maker)
     found = await model(maker, shops, concept="Лоран", color="шоколад")
     body = rename_body(shops, concept="Лоран", variant={"color": "чорний"})
@@ -1081,16 +1086,35 @@ async def test_a_revoked_grant_is_not_handed_the_stored_rename(maker):
     )
     assert first.status_code == 200, first.text
 
-    # The same person, a seller now, sends the same request under the same key.
-    revoked = await rename(
+    # The same person, a seller now, sends the same request under the same
+    # key, and under another: answered what it recorded.
+    seller = shops.scope(shops.primary_store, SELLER)
+    for again_key in (idempotency_key, str(uuid.uuid4())):
+        revoked = await rename(
+            maker, seller, found["product_variant_id"], body, idempotency_key=again_key
+        )
+        assert (revoked.status_code, revoked.json()) == (200, first.json()), revoked.text
+
+    # Someone else, a seller: refused, told nothing of it.
+    elses = await rename(
         maker,
-        shops.scope(shops.primary_store, SELLER),
+        replace(seller, user_id=uuid.uuid4()),
         found["product_variant_id"],
         body,
-        idempotency_key=idempotency_key,
+        idempotency_key=str(uuid.uuid4()),
     )
-
-    assert revoked.status_code == 403, revoked.text
+    assert elses.status_code == 403, elses.text
+    assert "recorded" not in elses.json()["details"]
+    # A rename never made: refused, saying nothing was recorded.
+    never = await rename(
+        maker,
+        seller,
+        found["product_variant_id"],
+        body | {"command_id": str(uuid.uuid4())},
+        idempotency_key=str(uuid.uuid4()),
+    )
+    assert never.status_code == 403, never.text
+    assert never.json()["details"]["recorded"] is False
 
 
 # ---------------------------------------------------------------------------

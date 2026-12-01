@@ -492,6 +492,33 @@ def _conflict(command_id: uuid.UUID) -> NoReturn:
     )
 
 
+def _own[Row: (CashClose, CashMovement, PaymentCorrection)](
+    done: Row | None,
+    *,
+    scope: RequestScope,
+    fingerprint: str,
+    refusal: PermissionDeniedError,
+) -> Row:
+    """What a drawer command resent by whoever made it recorded, once they may
+    no longer make it; never a new one (decided 2026-12-01, as the owner's
+    rule of 2026-10-18 for a kept sale or delivery).
+
+    `done` is what was found under the command, after its lock: a first
+    sending still running holds it, so the lookup is conclusive. The one who
+    made it is answered with it, for the very request that recorded it — the
+    fingerprint names its person and its store — and, when nothing was
+    recorded, given `refusal` saying so (`details.recorded = false`), so the
+    phone that kept it settles it. Anyone else's, or another request under
+    it, is given `refusal` as it came. Nothing is written.
+    """
+    if done is None:
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if done.actor_user_id != scope.user_id or done.command_fingerprint != fingerprint:
+        raise refusal
+    return done
+
+
 # --- the close (B4) ---------------------------------------------------------
 
 
@@ -519,14 +546,21 @@ async def close_day(
     if total < ZERO:
         raise ValidationFailedError("A count is never below nothing")
     # 1. Keeps outsiders from taking the store's lock. It decides nothing
-    # else: the scope's state of the store was read without a lock.
-    _require_granted(scope, Permission.CASH_CLOSE, store_id)
+    # else: the scope's state of the store was read without a lock. The right
+    # alone gone is decided after the lookup, for whoever made it (`_own`).
+    refusal: PermissionDeniedError | None = None
+    try:
+        _require_granted(scope, Permission.CASH_CLOSE, store_id)
+    except PermissionDeniedError as refused:
+        refusal = refused
     # 2. Every money row already stamped into this period commits before this
-    # reads on, and every one after waits and lands in the next period.
+    # reads on, and every one after waits and lands in the next period. Whoever
+    # may not close it only waits for a close still running, sharing the lock:
+    # never holding the store's sales or closes from it (review, 2026-12-01).
     store = await session.scalar(
         select(Store)
         .where(Store.id == store_id, Store.organization_id == scope.organization_id)
-        .with_for_update()
+        .with_for_update(read=refusal is not None)
     )
     if store is None:
         raise NotFoundError("Unknown store", store_id=str(store_id))
@@ -536,8 +570,8 @@ async def close_day(
     # recorded before the block or the archive is still answered with itself.
     state = StoreState(store.state)
     allowed = may_close(scope, store.id, state)
-    if not allowed and state is StoreState.ACTIVE:
-        raise PermissionDeniedError(
+    if refusal is None and not allowed and state is StoreState.ACTIVE:
+        refusal = PermissionDeniedError(
             f"Missing permission {Permission.CASH_CLOSE.value}",
             permission=Permission.CASH_CLOSE.value,
             store_id=str(store.id),
@@ -561,6 +595,8 @@ async def close_day(
             CashClose.organization_id == scope.organization_id, CashClose.command_id == command_id
         )
     )
+    if refusal is not None:
+        return _own(done, scope=scope, fingerprint=fingerprint, refusal=refusal)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             _conflict(command_id)
@@ -795,13 +831,18 @@ async def record_movement(
     kept_note = _note(note)
     # Who: a seller records expenses and a supplier's courier; the owner and
     # managers any kind, cash put in included. Nothing in a store that does
-    # not trade (G15), decided after the lookup below.
-    if kind in EXPENSE_KINDS and not _granted(scope, Permission.CASH_TAKE_OUT, store_id):
-        _require_granted(scope, Permission.CASH_EXPENSE, store_id)
-    else:
-        _require_granted(scope, Permission.CASH_TAKE_OUT, store_id)
-    if for_close_id is not None:
-        _require_granted(scope, Permission.CASH_CORRECT, store_id)
+    # not trade (G15), decided after the lookup below; nor the right alone
+    # gone, decided there for whoever made it (`_own`).
+    refusal: PermissionDeniedError | None = None
+    try:
+        if kind in EXPENSE_KINDS and not _granted(scope, Permission.CASH_TAKE_OUT, store_id):
+            _require_granted(scope, Permission.CASH_EXPENSE, store_id)
+        else:
+            _require_granted(scope, Permission.CASH_TAKE_OUT, store_id)
+        if for_close_id is not None:
+            _require_granted(scope, Permission.CASH_CORRECT, store_id)
+    except PermissionDeniedError as refused:
+        refusal = refused
     # No close commits from here until this transaction ends, so the newest
     # close read below is the one that stands when the row is stamped; and
     # the store keeps the state read here.
@@ -826,6 +867,8 @@ async def record_movement(
             CashMovement.command_id == command_id,
         )
     )
+    if refusal is not None:
+        return _own(done, scope=scope, fingerprint=fingerprint, refusal=refusal)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             _conflict(command_id)
@@ -1103,10 +1146,17 @@ async def correct(
     # their own operation. Nothing in a store that does not trade (G15),
     # decided after the lookup below.
     manager = _granted(scope, Permission.CASH_CORRECT, row.store_id)
+    # The right alone gone is decided after the lookup, for whoever made it
+    # (`_own`): a seller's right to sell, or a manager's to correct the
+    # drawer, someone else's operation.
+    refusal: PermissionDeniedError | None = None
     if not manager:
-        scope.require(Permission.SALE_CREATE, row.store_id)
-        if row.owner != scope.user_id:
-            raise PermissionDeniedError(
+        try:
+            scope.require(Permission.SALE_CREATE, row.store_id)
+        except PermissionDeniedError as refused:
+            refusal = refused
+        if refusal is None and row.owner != scope.user_id:
+            refusal = PermissionDeniedError(
                 "A seller corrects only their own sales, payments and returns",
                 permission=Permission.CASH_CORRECT.value,
                 store_id=str(row.store_id),
@@ -1136,6 +1186,8 @@ async def correct(
             PaymentCorrection.command_id == command_id,
         )
     )
+    if refusal is not None:
+        return _own(done, scope=scope, fingerprint=fingerprint, refusal=refusal)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             _conflict(command_id)

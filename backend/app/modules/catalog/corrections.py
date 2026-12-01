@@ -32,6 +32,7 @@ from app.core.errors import (
     IdempotencyConflictError,
     ModelMergedError,
     NotFoundError,
+    PermissionDeniedError,
     SameAsError,
     ValidationFailedError,
     nothing_recorded,
@@ -228,6 +229,48 @@ async def existing_correction(
             "This command_id was already used with a different request",
             command_id=str(command_id),
         )
+    return existing.response_snapshot
+
+
+async def own_correction(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    command_id: uuid.UUID,
+    fingerprint: str,
+    refusal: PermissionDeniedError,
+) -> dict[str, Any]:
+    """What a correction resent by whoever made it answered, once they may no
+    longer correct the catalogue; never a new one (decided 2026-12-01, as the
+    owner's rule of 2026-10-18 for a kept delivery or stock correction).
+
+    The one who made it is answered what it recorded, for the very request
+    that recorded it — the fingerprint names its person and its store — and,
+    when nothing was recorded under it, given `refusal` saying so
+    (`details.recorded = false`), so the phone that kept it settles it.
+    Anyone else's, or another request under it, is given `refusal` as it
+    came. Under the command's own lock, which a first sending still running
+    holds: the lookup is conclusive. Nothing is written.
+    """
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(:key)"),
+        {"key": _command_lock_key(scope.organization_id, command_id)},
+    )
+    existing = await session.scalar(
+        select(CatalogCorrection).where(
+            CatalogCorrection.organization_id == scope.organization_id,
+            CatalogCorrection.command_id == command_id,
+        )
+    )
+    if existing is None:
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if (
+        existing.created_by_user_id != scope.user_id
+        or existing.command_fingerprint != fingerprint
+        or existing.response_snapshot is None
+    ):
+        raise refusal
     return existing.response_snapshot
 
 

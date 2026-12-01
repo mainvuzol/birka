@@ -18,6 +18,7 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import text
@@ -109,7 +110,10 @@ async def lot_of(maker, shops: TwoShops, **params) -> dict:
 
 async def sold(maker, shops: TwoShops, lot_id: str, qty: int, permissions=MANAGER, **extra):
     store = extra.pop("store", shops.primary_store)
-    async with api(maker, shops.scope(store, permissions)) as client:
+    scope = shops.scope(store, permissions)
+    if "user_id" in extra:
+        scope = replace(scope, user_id=extra.pop("user_id"))
+    async with api(maker, scope) as client:
         return await client.post(
             "/api/v1/supplier-invoices/sold",
             json={
@@ -241,12 +245,21 @@ async def test_borrowed_goods_sold_are_owed_in_the_invoices(maker):
     async with maker() as session:
         assert await quantity_at(session, shops.shared_warehouse, *coat) == 3
 
-    # The same command is answered with its invoice, and never to a seller.
+    # The same command is answered with its invoice: to whoever marked it,
+    # also once they may no longer (decided 2026-12-01), and to no one else.
     again = await sold(maker, shops, lot["stock_lot_id"], 2, command_id=command)
     assert again.json()["id"] == invoice["id"]
+    own = await sold(maker, shops, lot["stock_lot_id"], 2, SELLER, command_id=command)
+    assert (own.status_code, own.json()["id"]) == (201, invoice["id"])
     assert (
-        await sold(maker, shops, lot["stock_lot_id"], 2, SELLER, command_id=command)
+        await sold(
+            maker, shops, lot["stock_lot_id"], 2, SELLER, command_id=command, user_id=uuid.uuid4()
+        )
     ).status_code == 403
+    # Nothing counted against the lot for that answer.
+    assert counts(await lot_of(maker, shops)) == (3, 2, 0, 1)
+    never = await sold(maker, shops, lot["stock_lot_id"], 1, SELLER)
+    assert never.status_code == 403 and never.json()["details"]["recorded"] is False
     assert (await sold(maker, shops, lot["stock_lot_id"], 1, command_id=command)).status_code == 409
     # Never more than is on hand, and never another store's. Short only with
     # this sale just added: nothing was recorded, said so (ADR-0013 §1).

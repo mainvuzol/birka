@@ -947,16 +947,23 @@ the review of the built change raised.
     `test_sale_refusals_record_nothing.py`) hold a scope built before the
     block, so they prove only a block that lands while the command runs.
 - **A right taken away while a phone keeps an operation that needs it holds
-  that phone in that store, but for a return, a debt payment, a write-off,
-  a sale, a delivery, a stock correction, a stocktake's count and an
-  order's step, a new order its first** (owner, 2026-10-18 and 2026-10-21;
-  the last five built 2026-12-01). Any other kept command resent by a person who may no longer
-  do it is refused before its lookup, with no `recorded`, and waits until
-  the right is back, as a blocked store's do. A kept sale, delivery, stock
+  that phone in that store only for a decision on a catalogue match**
+  (owner, 2026-10-18 and 2026-10-21, for a return, a debt payment, a
+  write-off, a sale, a delivery, a stock correction, a stocktake's count and
+  an order's step, built by 2026-12-01; the rest decided in chat and built
+  2026-12-01, to be confirmed). A kept catalogue decision resent by a person
+  who may no longer make it is refused before its lookup, with no
+  `recorded`, and waits until the right is back, as a blocked store's do:
+  its identity names no person who made it, so another person's could not
+  be told from theirs (a reading for the owner). A kept sale, delivery, stock
   correction, count or order's step is answered to whoever made it what
   that very request recorded, or refused as having recorded nothing,
   looked up under its command's own lock
-  ([report](kept-ops-without-right-report.md)); a warehouse its store no
+  ([report](kept-ops-without-right-report.md)); a return to a supplier, an
+  invoice's operation, «Каса»'s close, movement or change of a way, an empty
+  shelf, a correction of the catalogue and a store's state likewise, under
+  their command's lock or their row's
+  ([report](kept-ops-rest-without-right-report.md)); a warehouse its store no
   longer reaches, or closed, still holds it, unlike a return's (a reading
   for the owner). A kept debt payment or write-off
   is answered to whoever made it — their own entry alone, no phone — or
@@ -978,6 +985,10 @@ the review of the built change raised.
     phone waits, while the right is taken away — is not: the resend is told
     nothing was recorded, and the first may record it after. The same narrow
     window as a return's; **accepted by the owner** (2026-10-22).
+  - The same narrow window for every command answered so since 2026-12-01:
+    a first sending stalled before it takes its lock, for longer than the
+    phone waits, while the right is taken away. Not yet put to the owner
+    (a reading, as the window accepted twice).
 - **Cash taken out during an outage, pressed and kept, may also go on
   paper** (review, 2026-10-22; a reading for the owner). The sellers' page
   says to write cash taken out during an outage on paper and record it

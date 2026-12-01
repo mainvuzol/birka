@@ -23,6 +23,7 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import select, text
@@ -75,9 +76,14 @@ def invoice_body(
     }
 
 
-async def record(maker, shops: TwoShops, payload: dict, permissions=MANAGER):
+async def record(
+    maker, shops: TwoShops, payload: dict, permissions=MANAGER, *, user_id: uuid.UUID | None = None
+):
     store = uuid.UUID(payload["store_id"])
-    async with api(maker, shops.scope(store, permissions)) as client:
+    scope = shops.scope(store, permissions)
+    if user_id is not None:
+        scope = replace(scope, user_id=user_id)
+    async with api(maker, scope) as client:
         return await client.post("/api/v1/supplier-invoices", json=payload)
 
 
@@ -89,9 +95,15 @@ async def act(
     payload: dict,
     permissions=MANAGER,
     store: uuid.UUID | None = None,
+    *,
+    user_id: uuid.UUID | None = None,
 ):
-    """A command on one invoice, from the primary store unless told."""
-    async with api(maker, shops.scope(store or shops.primary_store, permissions)) as client:
+    """A command on one invoice, from the primary store unless told; by
+    another person when `user_id` names one."""
+    scope = shops.scope(store or shops.primary_store, permissions)
+    if user_id is not None:
+        scope = replace(scope, user_id=user_id)
+    async with api(maker, scope) as client:
         return await client.post(f"/api/v1/supplier-invoices/{invoice_id}/{path}", json=payload)
 
 
@@ -151,10 +163,16 @@ async def test_an_invoice_is_paid_in_parts_and_settled(maker):
         "накладна № 17",
         None,
     )
-    # The same command is answered with the invoice; another body is refused,
-    # and someone who may not is refused before any answer.
+    # The same command is answered with the invoice; another body is refused.
+    # Whoever recorded it, once they may no longer keep what the store owes,
+    # is answered it too (decided 2026-12-01, as a kept delivery is); anyone
+    # else who may not is refused, told nothing of it.
     assert (await record(maker, shops, payload)).json() == body
-    assert (await record(maker, shops, payload, SELLER)).status_code == 403
+    own = await record(maker, shops, payload, SELLER)
+    assert (own.status_code, own.json()) == (201, body)
+    elses = await record(maker, shops, payload, SELLER, user_id=uuid.uuid4())
+    assert elses.status_code == 403, elses.text
+    assert "recorded" not in elses.json()["details"]
     changed = await record(
         maker, shops, invoice_body(shops.primary_store, belardi, "9000.00", command_id=command)
     )
@@ -187,9 +205,23 @@ async def test_an_invoice_is_paid_in_parts_and_settled(maker):
     assert (await act(maker, shops, invoice_id, "payments", money("4000", pay_command))).json() == (
         paid.json()
     )
-    assert (
-        await act(maker, shops, invoice_id, "payments", money("4000", pay_command), SELLER)
-    ).status_code == 403
+    # Whoever paid it, once they may no longer, is answered their own entry
+    # alone (decided 2026-12-01, as a debt's payment); anyone else is refused.
+    own = await act(maker, shops, invoice_id, "payments", money("4000", pay_command), SELLER)
+    assert own.status_code == 201, own.text
+    assert (own.json()["owed"], own.json()["paid"]) == ("6000.00", "4000.00")
+    assert [e["kind"] for e in own.json()["entries"]] == ["PAYMENT"]
+    elses = await act(
+        maker,
+        shops,
+        invoice_id,
+        "payments",
+        money("4000", pay_command),
+        SELLER,
+        user_id=uuid.uuid4(),
+    )
+    assert elses.status_code == 403, elses.text
+    assert "recorded" not in elses.json()["details"]
     other = await act(maker, shops, invoice_id, "payments", money("3999", pay_command))
     assert other.status_code == 409, other.text
     # Never more than is owed. Refused after the payment's lookup: it says
@@ -581,6 +613,14 @@ async def test_another_store_pays_while_the_one_that_owes_does_not_trade(maker):
             json=invoice_body(shops.child_store, added.json()["id"], "10"),
         )
         assert refused.json()["code"] == "STORE_NOT_TRADING"
+        # Nor written off by its own owner: refused before its lookup, saying
+        # nothing, so a phone keeping one waits for the store to trade, never
+        # told it lost a right (review, 2026-12-01).
+        held = await client.post(
+            f"/api/v1/supplier-invoices/{invoice_id}/write-off",
+            json={"command_id": str(uuid.uuid4()), "reason": "пробачив"},
+        )
+        assert held.status_code == 403 and "recorded" not in held.json()["details"], held.text
 
     async with as_(maker, net, net.manager) as client:
         [found] = (await client.get("/api/v1/supplier-invoices", params=elsewhere)).json()["items"]

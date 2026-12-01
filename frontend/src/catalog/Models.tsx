@@ -15,6 +15,7 @@ import {
   isConflict,
   refusedWrite,
 } from "@/shared/api";
+import { lostText } from "@/cash/errors";
 import { ListMore } from "@/shared/ListMore";
 import { Fold } from "@/shared/Fold";
 import { useNextPageFailed } from "@/shared/nextPage";
@@ -1311,13 +1312,16 @@ export function Models({
         // §9; ADR-0013 §1).
         else if (outcome.kind === "refused") {
           // A kept change keeps its words (owner, В-П1 (б): the kept
-          // operations' words stay).
+          // operations' words stay); its person no longer allowed to make
+          // it, in the right's (decided 2026-12-01) — a merge's is held
+          // across the network.
           setFailure(
-            `Зміну каталогу не записано. ${inOwnWords(
-              errorText(outcome.error),
-              "Внесіть її ще раз.",
-              "Каталог змінився, поки сервер не відповідав: перегляньте модель і внесіть зміну ще раз.",
-            )}`,
+            lostText(outcome.error, "Зміну каталогу") ??
+              `Зміну каталогу не записано. ${inOwnWords(
+                errorText(outcome.error),
+                "Внесіть її ще раз.",
+                "Каталог змінився, поки сервер не відповідав: перегляньте модель і внесіть зміну ще раз.",
+              )}`,
           );
           if (isConflict(outcome.error)) void reread();
         }

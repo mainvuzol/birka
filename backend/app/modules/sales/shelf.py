@@ -32,6 +32,7 @@ from app.core import idempotency
 from app.core.errors import (
     IdempotencyConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationFailedError,
     nothing_recorded,
 )
@@ -69,6 +70,42 @@ def _key(line: ShelfLine) -> StockKey:
     return (line.source_location_id, line.product_variant_id, line.size_id)
 
 
+async def _own_shelf(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    existing: ShelfShortage | None,
+    command_id: uuid.UUID,
+    fingerprint: str,
+    refusal: PermissionDeniedError,
+) -> ShelfShortage:
+    """What a basket kept as an empty shelf, resent by whoever reported it,
+    recorded once they may no longer report one; never a new one (decided
+    2026-12-01, as the owner's rule of 2026-10-18 for a kept sale).
+
+    `existing` was looked up under the command's lock, which a first sending
+    still running holds. The one who reported it is answered with it, for the
+    very request — the fingerprint names its person and its store — needing
+    no right to read sales, as a sale's own answer (`own_sale`). Nothing
+    under the command: `refusal` saying so (`details.recorded = false`), so
+    the phone that kept the basket settles it. Anyone else's, another request
+    under it, or a sale made under it — the basket recorded, as a sale — is
+    given `refusal` as it came. Nothing is written.
+    """
+    if existing is None:
+        if await session.scalar(
+            select(Sale.id).where(
+                Sale.organization_id == scope.organization_id, Sale.command_id == command_id
+            )
+        ):
+            raise refusal
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if existing.reported_by_user_id != scope.user_id or existing.command_fingerprint != fingerprint:
+        raise refusal
+    return existing
+
+
 async def report_empty_shelf(
     session: AsyncSession,
     *,
@@ -87,18 +124,29 @@ async def report_empty_shelf(
             raise ValidationFailedError("Quantity must be an integer between 1 and 1000")
     # Both of the sale's own authorities: this happens at the till, and takes
     # stock off a shelf — which `inventory:correct_during_sale` does not give.
-    scope.require(Permission.SALE_CREATE, store_id)
-    scope.require(Permission.INVENTORY_REPORT_MISSING_DURING_SALE, store_id)
-    locations = {line.source_location_id for line in lines}
-    for permission in (Permission.SALE_CREATE, Permission.INVENTORY_REPORT_MISSING_DURING_SALE):
-        await require_stock_access(
-            session,
-            scope=scope,
-            permission=permission,
-            store_id=store_id,
-            location_ids=locations,
-            capability=LocationCapability.SELL,
-        )
+    # The right alone gone — either, or a private warehouse's own — is
+    # decided after the lookup, for whoever made it; a store not theirs or
+    # not trading, a warehouse it no longer reaches, still refuse here, and
+    # that phone keeps the basket (owner decision, 2026-10-08).
+    refusal: PermissionDeniedError | None = None
+    try:
+        scope.require(Permission.SALE_CREATE, store_id)
+        scope.require(Permission.INVENTORY_REPORT_MISSING_DURING_SALE, store_id)
+        locations = {line.source_location_id for line in lines}
+        for permission in (
+            Permission.SALE_CREATE,
+            Permission.INVENTORY_REPORT_MISSING_DURING_SALE,
+        ):
+            await require_stock_access(
+                session,
+                scope=scope,
+                permission=permission,
+                store_id=store_id,
+                location_ids=locations,
+                capability=LocationCapability.SELL,
+            )
+    except PermissionDeniedError as refused:
+        refusal = refused
     fingerprint = idempotency.fingerprint(
         {
             "empty_shelf": [
@@ -122,6 +170,15 @@ async def report_empty_shelf(
             ShelfShortage.command_id == command_id,
         )
     )
+    if refusal is not None:
+        return await _own_shelf(
+            session,
+            scope=scope,
+            existing=existing,
+            command_id=command_id,
+            fingerprint=fingerprint,
+            refusal=refusal,
+        )
     if existing is not None:
         if existing.command_fingerprint != fingerprint:
             raise IdempotencyConflictError(

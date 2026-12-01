@@ -25,7 +25,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -37,6 +37,7 @@ from app.core import idempotency
 from app.core.errors import (
     IdempotencyConflictError,
     NotFoundError,
+    PermissionDeniedError,
     StoreNotTradingError,
     ValidationFailedError,
     nothing_recorded,
@@ -264,6 +265,85 @@ async def _replayed(
     return await view(session, invoice)
 
 
+def _right_refused(
+    scope: RequestScope, permission: Permission, store_id: uuid.UUID | None = None
+) -> PermissionDeniedError | None:
+    """Why this person may not make this command, when it is their right alone
+    — else `None`. A store not theirs or not trading is raised, as before:
+    that phone keeps the command (owner decision, 2026-10-08)."""
+    try:
+        scope.require(permission, store_id)
+    except PermissionDeniedError as refused:
+        return refused
+    return None
+
+
+async def _own_view(
+    session: AsyncSession, invoice: SupplierInvoice, *, entry_id: uuid.UUID | None
+) -> InvoiceView:
+    """The invoice as its person may still see it, who may no longer keep
+    what the store owes its suppliers: their own entry alone, if any, with
+    no cancellation's reason — never a colleague's entry or a write-off's
+    reason (as a debt's own answer, `credit.service._own`). Its sums are the
+    invoice's now, which the phone says as what is left."""
+    whole = await view(session, invoice)
+    return replace(
+        whole,
+        cancelled=None,
+        entries=[replace(own, cancelled=None) for own in whole.entries if own.id == entry_id],
+    )
+
+
+async def _own_entry(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    command_id: uuid.UUID,
+    fingerprint: str,
+    invoice: SupplierInvoice,
+    refusal: PermissionDeniedError,
+) -> InvoiceView:
+    """What a payment, a set-off or a write-off resent by whoever made it
+    recorded, once they may no longer make it; never a new one (decided
+    2026-12-01, as the owner's rule of 2026-10-21 for a debt's payment or
+    write-off).
+
+    Called under the invoice's row lock, which a first sending still running
+    holds: the lookup is conclusive. The one who made it is answered for the
+    very request that recorded it — the fingerprint names its person — and,
+    when nothing was recorded under it, given `refusal` saying so
+    (`details.recorded = false`), so the phone that kept it settles it.
+    Anyone else's, another request under it, or an invoice recorded under
+    it, is given `refusal` as it came. Nothing is written.
+    """
+    entry = await session.scalar(
+        select(SupplierInvoiceEntry).where(
+            SupplierInvoiceEntry.organization_id == scope.organization_id,
+            SupplierInvoiceEntry.command_id == command_id,
+        )
+    )
+    if entry is None:
+        if (
+            await session.scalar(
+                select(SupplierInvoice.id).where(
+                    SupplierInvoice.organization_id == scope.organization_id,
+                    SupplierInvoice.command_id == command_id,
+                )
+            )
+            is not None
+        ):
+            raise refusal
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if (
+        entry.command_fingerprint != fingerprint
+        or entry.invoice_id != invoice.id
+        or entry.actor_user_id != scope.user_id
+    ):
+        raise refusal
+    return await _own_view(session, invoice, entry_id=entry.id)
+
+
 # --- recording an invoice ---------------------------------------------------
 
 
@@ -286,8 +366,14 @@ async def record_invoice(
     full, it is settled at once, and stays in the history.
 
     `sold` is borrowed goods marked sold, which the caller has priced and
-    counted against what is on hand (`borrowed.mark_sold`)."""
-    scope.require(Permission.SUPPLIER_DEBT, store_id)
+    counted against what is on hand (`borrowed.mark_sold`).
+
+    Resent by whoever recorded it once they may no longer keep what the store
+    owes, it is answered what it recorded (`_own_view`), or refused saying
+    nothing was (`details.recorded = false`); anyone else's, or another
+    request under it, refused as it came (decided 2026-12-01). Looked up
+    under the command's lock, which a first sending still running holds."""
+    refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, store_id)
     total = _amount(amount, reason="AMOUNT")
     paid = _amount(paid_now, reason="PAID_NOW", allow_zero=True)
     if paid > total:
@@ -319,6 +405,30 @@ async def record_invoice(
             SupplierInvoice.command_id == command_id,
         )
     )
+    if refusal is not None:
+        if done is None:
+            if (
+                await session.scalar(
+                    select(SupplierInvoiceEntry.id).where(
+                        SupplierInvoiceEntry.organization_id == scope.organization_id,
+                        SupplierInvoiceEntry.command_id == command_id,
+                    )
+                )
+                is not None
+            ):
+                raise refusal
+            refusal.details.setdefault("recorded", False)
+            raise refusal
+        if done.created_by_user_id != scope.user_id or done.command_fingerprint != fingerprint:
+            raise refusal
+        # Its first payment, if any, is the invoice's own command.
+        first = await session.scalar(
+            select(SupplierInvoiceEntry.id).where(
+                SupplierInvoiceEntry.organization_id == scope.organization_id,
+                SupplierInvoiceEntry.command_id == command_id,
+            )
+        )
+        return await _own_view(session, done, entry_id=first)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             raise IdempotencyConflictError(
@@ -465,7 +575,7 @@ async def pay(
     paid = _amount(amount, reason="NOTHING_PAID")
     invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
     paying = at_store_id or invoice.store_id
-    scope.require(Permission.SUPPLIER_DEBT, paying)
+    refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, paying)
     elsewhere = paying != invoice.store_id
     fingerprint = idempotency.fingerprint(
         {
@@ -476,6 +586,15 @@ async def pay(
         actor_user_id=scope.user_id,
         store_id=invoice.store_id,
     )
+    if refusal is not None:
+        return await _own_entry(
+            session,
+            scope=scope,
+            command_id=command_id,
+            fingerprint=fingerprint,
+            invoice=invoice,
+            refusal=refusal,
+        )
     replay = await _replayed(
         session, scope=scope, command_id=command_id, fingerprint=fingerprint, invoice=invoice
     )
@@ -541,7 +660,7 @@ async def set_off(
     2026-10-01). One return may be counted against several invoices."""
     counted = _amount(amount, reason="AMOUNT")
     invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
-    scope.require(Permission.SUPPLIER_DEBT, invoice.store_id)
+    refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, invoice.store_id)
     fingerprint = idempotency.fingerprint(
         {
             "set_off": str(invoice.id),
@@ -551,6 +670,15 @@ async def set_off(
         actor_user_id=scope.user_id,
         store_id=invoice.store_id,
     )
+    if refusal is not None:
+        return await _own_entry(
+            session,
+            scope=scope,
+            command_id=command_id,
+            fingerprint=fingerprint,
+            invoice=invoice,
+            refusal=refusal,
+        )
     replay = await _replayed(
         session, scope=scope, command_id=command_id, fingerprint=fingerprint, invoice=invoice
     )
@@ -653,17 +781,30 @@ async def write_off(
         await store_state(session, organization_id=scope.organization_id, store_id=invoice.store_id)
         is StoreState.ACTIVE
     ):
-        scope.require(Permission.SUPPLIER_WRITE_OFF, invoice.store_id)
+        refusal = _right_refused(scope, Permission.SUPPLIER_WRITE_OFF, invoice.store_id)
     else:
         # Nothing is done in a store that does not trade, but what it owes is
         # still the owner's to write off: the network's owner, whose role
-        # covers every store — as a customer's debt there is.
+        # covers every store — as a customer's debt there is. Refused here,
+        # before its lookup, as before: a store blocked holds its phone's
+        # command, never settles it as a right lost (owner, 2026-10-08; as
+        # `credit.write_off`).
         scope.require(Permission.SUPPLIER_WRITE_OFF)
+        refusal = None
     fingerprint = idempotency.fingerprint(
         {"write_off": str(invoice.id), "reason": why},
         actor_user_id=scope.user_id,
         store_id=invoice.store_id,
     )
+    if refusal is not None:
+        return await _own_entry(
+            session,
+            scope=scope,
+            command_id=command_id,
+            fingerprint=fingerprint,
+            invoice=invoice,
+            refusal=refusal,
+        )
     replay = await _replayed(
         session, scope=scope, command_id=command_id, fingerprint=fingerprint, invoice=invoice
     )

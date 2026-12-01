@@ -31,6 +31,12 @@ function nameOf(body: CashBody): Name {
   }
 }
 
+/** A kept drawer command as its stub's title names it: «Підрахунок»,
+ * «Видачу», «Зміну способу оплати» (`KeptAway`). */
+export function keptCashName(body: CashBody): string {
+  return nameOf(body).heading;
+}
+
 /** A sum as the attempt kept it, or null when it does not read. */
 function sumOf(value: unknown): string | null {
   return typeof value === "string" && kopecks(value) !== null
