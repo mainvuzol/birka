@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   api,
   ApiError,
+  denied,
   recordedNothing,
   refusedOutright,
   unreachable,
@@ -351,25 +352,34 @@ export async function submitSale(
     });
 
     if (current.emptyShelf) {
-      let shelf: EmptyShelf;
-      if (current.acknowledged && current.shelfId) {
-        shelf = await api<EmptyShelf>(
-          `/shelf-shortages/${current.shelfId}`,
-          token,
-        );
-      } else {
-        // The basket's own command_id: a retry is answered with what was
-        // recorded, and the basket can never also become a sale.
-        shelf = await api<EmptyShelf>("/shelf-shortages", token, {
-          store_id: current.body.store_id,
-          command_id: current.body.command_id,
-          lines: current.body.lines.map((line) => ({
+      const asked = current;
+      // The basket's own command_id: a retry is answered with what was
+      // recorded, and the basket can never also become a sale.
+      const report = (): Promise<EmptyShelf> =>
+        api<EmptyShelf>("/shelf-shortages", token, {
+          store_id: asked.body.store_id,
+          command_id: asked.body.command_id,
+          lines: asked.body.lines.map((line) => ({
             source_location_id: line.source_location_id,
             product_variant_id: line.product_variant_id,
             size_id: line.size_id,
             quantity: line.quantity,
           })),
         });
+      let shelf: EmptyShelf;
+      if (asked.acknowledged && asked.shelfId) {
+        // Recorded, yet its person may no longer read the store's sales:
+        // asked for again under its command, which records nothing twice
+        // and answers them alone (decided 2026-12-01, as an order's step).
+        shelf = await api<EmptyShelf>(
+          `/shelf-shortages/${asked.shelfId}`,
+          token,
+        ).catch((error: unknown) => {
+          if (!denied(error)) throw error;
+          return report();
+        });
+      } else {
+        shelf = await report();
         current = { ...current, shelfId: shelf.id, acknowledged: true };
         localStorage.setItem(storageKey, JSON.stringify(current));
       }

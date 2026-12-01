@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { JSX, RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { keptUnconfirmed } from "@/cash/errors";
+import { keptUnconfirmed, lostText } from "@/cash/errors";
 import {
   ApiError,
   SlowAnswer,
@@ -209,11 +209,13 @@ export function Stores({
           ? error.message
           : null
         : kept
-          ? (keptUnconfirmed(
+          ? (lostText(error, "Зміну стану магазину") ??
+            keptUnconfirmed(
               error,
               "Зміну стану",
               "двічі вона не виконається",
-            ) ?? errorText(error))
+            ) ??
+            errorText(error))
           : null;
 
   const notices = (
@@ -665,11 +667,16 @@ function refusalText(error: unknown, kept = false): string {
   }
   // A kept one refused later keeps its words (owner, В-П1 (б): the kept
   // operations' words stay).
+  // Its person no longer allowed to make it: in the right's words (decided
+  // 2026-12-01).
   if (kept)
-    return inOwnWords(
-      errorText(error),
-      "Стан магазину не змінено. Перевірте причину та спробуйте ще раз.",
-      "Стан магазину не змінено: його змінили — перегляньте його й спробуйте ще раз.",
+    return (
+      lostText(error, "Зміну стану магазину") ??
+      inOwnWords(
+        errorText(error),
+        "Стан магазину не змінено. Перевірте причину та спробуйте ще раз.",
+        "Стан магазину не змінено: його змінили — перегляньте його й спробуйте ще раз.",
+      )
     );
   return refusedWrite(
     error,

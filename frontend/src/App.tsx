@@ -173,11 +173,17 @@ import {
   Borrowed,
   refusalText as borrowedRefusalText,
 } from "@/suppliers/Borrowed";
-import { invoiceKept, keptSaid, supplierReturnKept } from "@/suppliers/kept";
+import {
+  INVOICE_RIGHTS,
+  invoiceKept,
+  keptSaid,
+  supplierReturnKept,
+} from "@/suppliers/kept";
 import type { Invoice, InvoiceBody, SupplierReturn } from "@/suppliers/types";
 import { Models } from "@/catalog/Models";
 import {
   loadCorrectionCommand,
+  resolveCorrectionCommand,
   useCorrectionCommand,
 } from "@/catalog/modelCommands";
 import { SalesReport } from "@/reports/SalesReport";
@@ -202,7 +208,11 @@ import {
   resolveReturnToSupplier,
   useReturnToSupplier,
 } from "@/suppliers/commands";
-import { loadStateCommand, useStateCommand } from "@/stores/commands";
+import {
+  loadStateCommand,
+  resolveStateCommand,
+  useStateCommand,
+} from "@/stores/commands";
 import {
   loadReturn,
   resolveReturn,
@@ -211,12 +221,22 @@ import {
 import type { Sale as SaleReceipt } from "@/sales/types";
 import { Cash, useDrawer } from "@/cash/Cash";
 import type { FixTarget } from "@/cash/Cash";
+import { directionOf } from "@/cash/types";
 import type { EventMethod } from "@/cash/types";
-import { loadCashCommand, useCashCommand } from "@/cash/commands";
+import {
+  loadCashCommand,
+  resolveCashCommand,
+  useCashCommand,
+} from "@/cash/commands";
+import { keptCashName } from "@/cash/Kept";
+import { KeptAway } from "@/shared/KeptAway";
 import {
   adjustmentErrorText,
+  cashJournalText,
   creditErrorText,
+  keptChangeText,
   movedOn,
+  lostText,
   orderErrorText,
   receiptErrorText,
   returnErrorText,
@@ -880,8 +900,13 @@ function Workspace({
   const supplierKey = `birka:supplier-return-pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const [supplierStorageError, setSupplierStorageError] = useState(false);
   const supplierCommand = useReturnToSupplier();
+  // Read, not watched, as `canReturnNow`: a kept return to a supplier is
+  // read whatever the right, and answered to whoever made it once it is
+  // gone, its banner over any tab (decided 2026-12-01, as a kept
+  // delivery's); its screen is turned to only for whoever may open it.
+  const canReturnToSupplierNow = useRef(canReturnToSupplier);
+  canReturnToSupplierNow.current = canReturnToSupplier;
   useEffect(() => {
-    if (!canReturnToSupplier) return;
     try {
       const saved = loadReturnToSupplier(supplierKey);
       useReturnToSupplier.setState({
@@ -892,11 +917,12 @@ function Workspace({
       });
       // Borrowed goods sent back are «Позичене й під реалізацію»'s (stage
       // 2, money task list, P0-6).
-      if (saved) setTab(saved.body.stock_lot_id ? "borrowed" : "suppliers");
+      if (saved && canReturnToSupplierNow.current)
+        setTab(saved.body.stock_lot_id ? "borrowed" : "suppliers");
     } catch {
       setSupplierStorageError(true);
     }
-  }, [supplierKey, canReturnToSupplier]);
+  }, [supplierKey]);
   // The sales report: the owner's and managers' (owner decisions,
   // 2026-10-02). It reads every store they hold it in, whichever is open.
   const canSeeReport = store.permissions.includes("report:view_financial");
@@ -909,8 +935,12 @@ function Workspace({
   const correctionKey = `birka:catalog-correction-pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const [correctionStorageError, setCorrectionStorageError] = useState(false);
   const correctionCommand = useCorrectionCommand();
+  // Read whatever the right, as a kept return to a supplier (decided
+  // 2026-12-01): whoever may no longer correct it learns its outcome over
+  // any tab (`KeptAway`).
+  const canCorrectNow = useRef(canCorrect);
+  canCorrectNow.current = canCorrect;
   useEffect(() => {
-    if (!canCorrect) return;
     try {
       const saved = loadCorrectionCommand(correctionKey);
       useCorrectionCommand.setState({
@@ -920,23 +950,26 @@ function Workspace({
         misses: saved?.misses ?? 0,
       });
       if (saved) {
-        setTab("models");
+        if (canCorrectNow.current) setTab("models");
         // Checked once by itself on «Моделі», as every kept operation
-        // (stage 2, goods task list, P1-2).
+        // (stage 2, goods task list, P1-2), or over any tab.
         loadedFromDisk("correction");
       }
     } catch {
       setCorrectionStorageError(true);
     }
-  }, [correctionKey, canCorrect, loadedFromDisk]);
+  }, [correctionKey, loadedFromDisk]);
   // What the store owes its suppliers: the owner's and managers' (owner
   // decision, 2026-10-01); a seller never sees it.
   const canSeeInvoices = store.permissions.includes("supplier:debt");
   const invoiceKey = `birka:supplier-invoice-pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const [invoiceStorageError, setInvoiceStorageError] = useState(false);
   const invoiceCommand = useInvoiceCommand();
+  // Read whatever the right, as a kept return to a supplier (decided
+  // 2026-12-01).
+  const canSeeInvoicesNow = useRef(canSeeInvoices);
+  canSeeInvoicesNow.current = canSeeInvoices;
   useEffect(() => {
-    if (!canSeeInvoices) return;
     try {
       const saved = loadInvoiceCommand(invoiceKey);
       useInvoiceCommand.setState({
@@ -947,16 +980,16 @@ function Workspace({
       });
       // Borrowed goods marked sold are «Позичене й під реалізацію»'s
       // (stage 2, money task list, P0-6).
-      if (saved)
+      if (saved && canSeeInvoicesNow.current)
         setTab(
-          saved.body.kind === "sold" && canReturnToSupplier
+          saved.body.kind === "sold" && canReturnToSupplierNow.current
             ? "borrowed"
             : "invoices",
         );
     } catch {
       setInvoiceStorageError(true);
     }
-  }, [invoiceKey, canSeeInvoices, canReturnToSupplier]);
+  }, [invoiceKey]);
   // Either journal's kept operation confirmed: «… записано один раз» until
   // «Зрозуміло», and the screen it was made on opened afresh; refused, in
   // that screen's words while the refusal stands (stage 2, money task list,
@@ -977,8 +1010,11 @@ function Workspace({
     said: string;
   } | null>(null);
   const [suppliersEpoch, setSuppliersEpoch] = useState(0);
+  // Read whatever the right, as a kept return to a supplier (decided
+  // 2026-12-01).
+  const canManageStoresNow = useRef(canManageStores);
+  canManageStoresNow.current = canManageStores;
   useEffect(() => {
-    if (!canManageStores) return;
     try {
       const saved = loadStateCommand(storesKey);
       useStateCommand.setState({
@@ -987,11 +1023,14 @@ function Workspace({
         // Its own count, kept beside it (owner decision, 2026-10-21).
         misses: saved?.misses ?? 0,
       });
-      if (saved) setTab("stores");
+      if (saved) {
+        if (canManageStoresNow.current) setTab("stores");
+        loadedFromDisk("stores");
+      }
     } catch {
       setStoresStorageError(true);
     }
-  }, [storesKey, canManageStores]);
+  }, [storesKey, loadedFromDisk]);
   // The owner's section. A backup is of the whole server, so only a grant
   // held organization-wide opens it, never one for a store.
   const canSeeBackups = me.organization_permissions.includes("backup:view");
@@ -1387,8 +1426,12 @@ function Workspace({
   const cashKey = `birka:cash-pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const [cashStorageError, setCashStorageError] = useState(false);
   const cashCommand = useCashCommand();
+  // Read whatever the right, as a kept return to a supplier (decided
+  // 2026-12-01): whoever may no longer open «Каса» learns its outcome over
+  // any tab (`KeptAway`).
+  const canSeeCashNow = useRef(canSeeCash);
+  canSeeCashNow.current = canSeeCash;
   useEffect(() => {
-    if (!canSeeCash) return;
     try {
       const saved = loadCashCommand(cashKey);
       useCashCommand.setState({
@@ -1397,14 +1440,17 @@ function Workspace({
         // Its own count, kept beside it (owner decision, 2026-10-21).
         misses: saved?.misses ?? 0,
       });
-      if (saved) setTab("cash");
+      if (saved) {
+        if (canSeeCashNow.current) setTab("cash");
+        loadedFromDisk("cash");
+      }
     } catch {
       // The journal outlives the store: another store's refusal must not
       // show in this one's «Каса», whose own kept command cannot be read.
       useCashCommand.setState({ error: null });
       setCashStorageError(true);
     }
-  }, [cashKey, canSeeCash]);
+  }, [cashKey, loadedFromDisk]);
   // Until whoever counted writes the reason for their close's difference,
   // only «Каса» stays open on their phone (owner decision, 2026-10-04; G12).
   // Read from the server, so a reload or a dead battery does not lose it.
@@ -1450,6 +1496,9 @@ function Workspace({
   }, []);
   // A basket that turned out to have been recorded as an empty shelf.
   const [shelfSettled, setShelfSettled] = useState(false);
+  // The refusal of a kept basket found empty on the shelf: said as a
+  // shortage, never a sale, while it is the one shown (decided 2026-12-01).
+  const [refusedShelf, setRefusedShelf] = useState<unknown>(null);
   // Bumped to remount the till after a settled sale, so its basket and its
   // `command_id` do not survive an operation that turned out to be complete.
   const [saleEpoch, setSaleEpoch] = useState(0);
@@ -1817,6 +1866,7 @@ function Workspace({
       } else if (outcome.kind === "refused") {
         // Proven to have recorded nothing (ADR-0013 §1): the basket is
         // the seller's again, and the refusal says why and what to do.
+        setRefusedShelf(attempt.emptyShelf ? outcome.error : null);
         useSaleCommand.setState({ error: outcome.error });
         setSaleEpoch((epoch) => epoch + 1);
         if (canSellNow.current) setTab("sale");
@@ -1874,10 +1924,17 @@ function Workspace({
         useInvoiceCommand.setState({ error: outcome.error });
         setInvoiceRefused({
           error: outcome.error,
+          // Its person may no longer make it: in the right's words
+          // (decided 2026-12-01).
           said:
-            attempt.body.kind === "sold"
+            lostText(
+              outcome.error,
+              invoiceKept[attempt.body.kind].what,
+              INVOICE_RIGHTS,
+            ) ??
+            (attempt.body.kind === "sold"
               ? borrowedRefusalText(outcome.error, true)
-              : invoiceRefusalText(outcome.error, true),
+              : invoiceRefusalText(outcome.error, true)),
         });
         suppliersRead();
       }
@@ -1896,10 +1953,14 @@ function Workspace({
           useReturnToSupplier.setState({ error: outcome.error });
           setSupplierRefused({
             error: outcome.error,
-            // Borrowed goods sent back say it as their section does.
-            said: attempt.body.stock_lot_id
-              ? borrowedRefusalText(outcome.error, true)
-              : supplierRefusalText(outcome.error, true),
+            // Its person may no longer make it: in the right's words
+            // (decided 2026-12-01). Borrowed goods sent back say anything
+            // else as their section does.
+            said:
+              lostText(outcome.error, supplierReturnKept.what) ??
+              (attempt.body.stock_lot_id
+                ? borrowedRefusalText(outcome.error, true)
+                : supplierRefusalText(outcome.error, true)),
           });
           suppliersRead();
         }
@@ -3397,6 +3458,9 @@ function Workspace({
               saleCommand.error,
               saleCommand.misses,
               saleCommand.pending?.acknowledged === true,
+              keptSale
+                ? keptSale.emptyShelf === true
+                : refusedShelf === saleCommand.error,
             )}
           </p>
         </UnderStub>
@@ -3723,6 +3787,104 @@ function Workspace({
         >
           <p role="alert">{supplierSaid}</p>
         </UnderStub>
+      )}
+      {/* A kept operation whose own screen this person may no longer open —
+          «Каса»'s, a correction of the catalogue's, a store's state: its
+          banner over any tab, checked by itself, and what became of it
+          said there (decided 2026-12-01, as a kept sale's). */}
+      {!canSeeCash && (
+        <KeptAway
+          attempt={
+            cashCommand.busy && cashCommand.firstSend
+              ? null
+              : cashCommand.pending
+          }
+          what={(attempt) => keptCashName(attempt.body)}
+          label={(attempt) => {
+            const name = keptCashName(attempt.body);
+            return `Перевірити ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+          }}
+          busy={cashCommand.busy}
+          error={cashCommand.error}
+          loaded={fromDisk.has("cash")}
+          check={(attempt) => resolveCashCommand(cashKey, token, attempt)}
+          changed={() => {
+            // As «Каса» reads again what a command of its changed.
+            for (const key of [
+              ["cash-drawer", store.id],
+              ["cash-closes"],
+              ["cash-close"],
+              ["cash-mine", store.id],
+              ["cash-events", store.id],
+              ["cash-method"],
+            ])
+              void cache.invalidateQueries({ queryKey: key });
+          }}
+          said={(error, attempt) =>
+            cashJournalText(
+              error,
+              attempt.body.command,
+              cashCommand.misses,
+              attempt.body.command === "movement"
+                ? directionOf(attempt.body.movement_kind)
+                : undefined,
+            )
+          }
+        />
+      )}
+      {!canCorrect && (
+        <KeptAway
+          attempt={
+            correctionCommand.busy && correctionCommand.firstSend
+              ? null
+              : correctionCommand.pending
+          }
+          what={() => "Зміну каталогу"}
+          label={() => "Перевірити результат зміни"}
+          busy={correctionCommand.busy}
+          error={correctionCommand.error}
+          loaded={fromDisk.has("correction")}
+          check={(attempt) =>
+            resolveCorrectionCommand(correctionKey, token, attempt)
+          }
+          changed={() => {
+            // As «Моделі» reads again what a correction changed.
+            for (const key of [
+              ["catalog-models", store.id],
+              ["catalog-model", store.id],
+              ["catalog-merge-preview"],
+            ])
+              void cache.invalidateQueries({ queryKey: key });
+          }}
+          said={(error) =>
+            keptChangeText(error, "Зміну каталогу", correctionCommand.misses)
+          }
+        />
+      )}
+      {!canManageStores && (
+        <KeptAway
+          attempt={
+            stateCommand.busy && stateCommand.firstSend
+              ? null
+              : stateCommand.pending
+          }
+          what={() => "Зміну стану магазину"}
+          label={() => "Перевірити результат зміни"}
+          busy={stateCommand.busy}
+          error={stateCommand.error}
+          loaded={fromDisk.has("stores")}
+          check={(attempt) => resolveStateCommand(storesKey, token, attempt)}
+          changed={() => {
+            // The stores and this person's own, as «Магазини» reads them
+            // again: a store blocked shows so at once.
+            void cache
+              .invalidateQueries({ queryKey: ["stores"] })
+              .then(storesChanged);
+          }}
+          said={(error) =>
+            keptChangeText(error, "Зміну стану магазину", stateCommand.misses)
+          }
+        />
       )}
       {/* Which step and which order (orders task list, P1-1), named as the
           order's refusals name it (owner decision, 2026-10-20): the stub on

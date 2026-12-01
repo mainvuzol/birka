@@ -38,7 +38,7 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
 
@@ -1528,23 +1528,37 @@ async def test_only_a_person_with_the_right_over_every_store_merges(maker):
     )
     assert await variant_row(maker, duplicate) == (EntityStatus.MERGED, stays.id)
 
-    # Their role in the child store taken away, the same request is not
-    # answered with the success they were once entitled to (I12, I13).
-    revoked = await merge(
+    # Their role in the child store taken away, the same request is answered
+    # to them alone with what it recorded, under its key or another (decided
+    # 2026-12-01; I12, I13 for anyone else).
+    no_longer = RequestScope(
+        user_id=shops.user_id,
+        organization_id=shops.organization_id,
+        store_permissions={shops.primary_store: MANAGER, shops.child_store: SELLER},
+    )
+    for again_key in (idempotency_key, str(uuid.uuid4())):
+        revoked = await merge(
+            maker,
+            no_longer,
+            store=shops.primary_store,
+            duplicate=duplicate,
+            into=stays,
+            command_id=command,
+            idempotency_key=again_key,
+        )
+        assert (revoked.status_code, revoked.json()["kind"]) == (200, "MERGE"), revoked.text
+    elses = await merge(
         maker,
-        RequestScope(
-            user_id=shops.user_id,
-            organization_id=shops.organization_id,
-            store_permissions={shops.primary_store: MANAGER, shops.child_store: SELLER},
-        ),
+        replace(no_longer, user_id=uuid.uuid4()),
         store=shops.primary_store,
         duplicate=duplicate,
         into=stays,
         command_id=command,
-        idempotency_key=idempotency_key,
+        idempotency_key=str(uuid.uuid4()),
     )
-    assert revoked.status_code == 403, revoked.text
-    assert revoked.json()["code"] == "PERMISSION_DENIED"
+    assert elses.status_code == 403, elses.text
+    assert elses.json()["code"] == "PERMISSION_DENIED"
+    assert "recorded" not in elses.json()["details"]
 
     # A third store, paused, where they hold nothing: not every store now.
     async with maker() as session:

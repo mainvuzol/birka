@@ -349,11 +349,36 @@ const RIGHTS: Record<string, string> = {
   "supplier:debt": "приймати позичене й під реалізацію",
   "inventory:adjust": "коригувати залишки",
   "sale:refund": "приймати повернення",
+  // The drawer's, the catalogue's, the suppliers' and the stores' (decided
+  // 2026-12-01; words to be confirmed).
+  "cash:close": "закривати касу",
+  "cash:expense": "записувати витрати з каси",
+  "cash:take_out": "видавати й вносити готівку",
+  "cash:correct": "змінювати спосіб оплати чужих операцій",
+  "catalog:merge": "виправляти каталог",
+  "supplier:return": "повертати товар постачальникам",
+  "supplier:write_off": "списувати борги постачальникам",
+  "store:manage": "керувати магазинами мережі",
 };
 
 /** A manager's own rights, which only the owner gives back — as the right
  * to write off a debt says «Зверніться до власника» (2026-10-21). */
-const OWNERS_TO_GIVE = new Set(["inventory:adjust", "supplier:debt"]);
+const OWNERS_TO_GIVE = new Set([
+  "inventory:adjust",
+  "supplier:debt",
+  "supplier:return",
+  "supplier:write_off",
+  "catalog:merge",
+  "cash:take_out",
+  "cash:correct",
+  "store:manage",
+]);
+
+/** Rights held across the network, refused naming no store: to manage the
+ * stores, to merge models (decided 2026-12-01). A closed store's own
+ * network-wide refusal — a write-off there — is not one: the store is
+ * blocked, no right lost, and its phone keeps the command (review). */
+const NETWORK_RIGHTS = new Set(["store:manage", "catalog:merge"]);
 
 /**
  * Why a kept operation was refused when its person may no longer make it —
@@ -373,7 +398,12 @@ export function lostRightText(
     !(error instanceof ApiError) ||
     error.status !== 403 ||
     error.code !== "PERMISSION_DENIED" ||
-    typeof error.details.store_id !== "string"
+    // A store's right, or one held across the network (decided 2026-12-01).
+    !(
+      typeof error.details.store_id === "string" ||
+      (error.details.store_id === null &&
+        NETWORK_RIGHTS.has(String(error.details.permission)))
+    )
   )
     return null;
   if (error.details.reason === "PRIVATE_WAREHOUSE")
@@ -384,6 +414,47 @@ export function lostRightText(
   return right === undefined
     ? `у вас більше немає права на цю операцію. Зверніться до ${whom}.`
     : `у вас більше немає права ${right}. Зверніться до ${whom}.`;
+}
+
+/**
+ * A kept operation refused because its person may no longer make it, as
+ * one sentence: «Повернення постачальнику не записано: у вас більше немає
+ * права …» when the server proved nothing was recorded, «… ще не
+ * підтверджено: …» when it said nothing (decided 2026-12-01, as a sale's).
+ * `what` is the operation as its stub's title names it; null for any other
+ * refusal, which keeps its own words.
+ */
+export function lostText(
+  error: unknown,
+  what: string,
+  own: Record<string, string> = {},
+): string | null {
+  const right = lostRightText(error, own);
+  if (right === null) return null;
+  return recordedNothing(error)
+    ? `${what} не записано: ${right}`
+    : `${what} ще не підтверджено: ${right}`;
+}
+
+/**
+ * A kept change said away from its own screen — a correction of the
+ * catalogue's, a store's state, whose screens this person may no longer
+ * open (decided 2026-12-01): not recorded, and why; or still unconfirmed,
+ * as every kept command says it. `what` is its stub's title's subject.
+ */
+export function keptChangeText(
+  error: unknown,
+  what: string,
+  misses = 0,
+): string {
+  return recordedNothing(error)
+    ? `${what} не записано. ${inOwnWords(
+        errorText(error),
+        "Внесіть її ще раз.",
+        "Дані змінилися, поки сервер не відповідав: перегляньте їх і внесіть зміну ще раз.",
+      )}`
+    : (keptUnconfirmed(error, what, twiceOf("вона"), misses) ??
+        errorText(error));
 }
 
 /**
@@ -415,10 +486,18 @@ export function saleErrorText(
   misses = 0,
   /** The server answered the sale: only its reading failed. */
   recorded = false,
+  /** It was a basket found empty on the shelf: a shortage, nothing sold. */
+  shelf = false,
 ): string {
   // Its person may no longer sell: a manager types it from paper, never
   // they (owner decision, 2026-10-18, as a return's).
   const right = lostRightText(error);
+  // A shortage kept so says it as its stub does: nothing was given to a
+  // customer (decided 2026-12-01; words to be confirmed).
+  if (shelf && right !== null)
+    return recordedNothing(error)
+      ? `Нестачу не записано: ${right}`
+      : `Запис нестачі ще не підтверджено: ${right}`;
   if (recordedNothing(error))
     return right !== null
       ? `Продаж не записано: ${right} Якщо товар уже віддали покупцю — передайте папір менеджеру, щоб внести продаж з паперу.`
@@ -699,6 +778,10 @@ export function cashJournalText(
     command === "movement" && direction
       ? movementNames[direction]
       : keptNames[command];
+  // Its person may no longer make it (decided 2026-12-01, as a kept
+  // sale's).
+  const lost = lostText(error, what);
+  if (lost !== null) return lost;
   if (!recordedNothing(error)) {
     // Changed, said the server, of a command it may have recorded: still
     // unconfirmed (`keptUnconfirmed`; cash task list, P2-1), in «Каса»'s

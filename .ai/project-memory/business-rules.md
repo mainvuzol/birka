@@ -12820,3 +12820,83 @@ How they are carried out, not decided by the owner:
   stands.
 
 Built on 2026-12-01; see the [report](kept-ops-without-right-report.md).
+
+## Chosen in chat — 2026-12-01 (2) (the rest of the kept commands — a return to a supplier, an invoice's operation, «Каса»'s command, an empty shelf, a correction of the catalogue, a store's state — answered to whoever lost the right, as a kept sale is)
+
+After #257 the user chose «Rest of kept commands», in one change, all but a
+catalogue match's decision. The owner's rule of 2026-10-18 above named a
+sale, a debt payment, a delivery, a stock correction and an order's step;
+**extending it to the rest is decided here, for the owner to confirm.** The
+server and the phone; no migration, no new table, nothing new written.
+
+How they are carried out, not decided by the owner:
+- **The server answers each of them resent by whoever may no longer make
+  it** with what that very request recorded, or — nothing recorded under
+  its command — refuses for the right saying so (`recorded: false`), so the
+  phone settles it. Looked up under the command's own lock, or the row's
+  (an invoice's, a store's), which a first sending still running holds;
+  nothing is written. Anyone else's command, or another request under the
+  same command, is refused as it came, saying nothing of what was recorded.
+  - A return to a supplier: as it was recorded, with no cancellation or
+    set-off made since — those are the owner's and managers' to read.
+  - An invoice's operation — an invoice, borrowed goods sold, a payment, a
+    set-off, a write-off: the invoice as it stands, its sums now, with
+    that person's own entry alone and no cancellation's reason, as a debt's
+    own answer. Borrowed goods sold are answered without counting what is
+    on hand again.
+  - «Каса»'s close, movement and change of a way: the row recorded, a
+    close said as «Каса» shows it to that person now; a seller's change of
+    someone else's operation, refused as before for them, is a refusal for
+    the right here.
+  - An empty shelf: the shortage, needing no right to read sales; a basket
+    sold under its command is refused as it came, never said unrecorded.
+    Its reading refused, it is asked for again under its command, as an
+    order's step.
+  - A correction of the catalogue — a renaming, a merge, a retirement, a
+    restoring: what it recorded, a merge's quantities per warehouse
+    included. A merge needs the right in every store.
+  - A store's state: the store as it stands with that person's own change
+    alone, never the reasons the owner gave for the others.
+- **Only a right taken away goes there:** to return goods to suppliers, to
+  keep or write off what is owed to them, to close «Каса», to record its
+  expenses, to take cash out or put it in, to change another's way of
+  payment, to correct the catalogue, to manage the network's stores, to
+  sell or mark a shortage, a private warehouse's own. A store this person
+  no longer belongs to, one that does not trade, a warehouse not reached,
+  are refused as before, and the phone keeps the command.
+- **A write-off in a store that does not trade** still asks for the
+  network's right before its lookup, as a customer's debt there: its store
+  blocked, nobody lost a right, and the phone keeps it until the store
+  trades (review).
+- **Whoever may not make it never holds the store:** a close's and a
+  store's state share the store's lock, borrowed goods the lot's, so a
+  resend waits for a first sending still running and never stalls the
+  store's sales (review).
+- **A catalogue match's decision is left out:** its identity names no
+  person who made it, so whoever resends it could not be told from someone
+  else. Answering it needs that identity changed (a reading for the owner).
+- **The phone reads every journal whatever the right.** A kept command
+  whose screen this person may no longer open — «Каса», «Моделі»,
+  «Магазини» — has its banner over the screen they are on, checked by
+  itself once the app opens, as a kept sale's: «… записано один раз» with
+  «Зрозуміло», or why not. A return to a supplier and an invoice's
+  operation keep their banner over any screen, checked at its button, as
+  before.
+- **The phone's words for the right** (to be confirmed), as a sale's: kept,
+  the refusal saying nothing, «Оплату ще не підтверджено: у вас більше
+  немає права вести борги постачальникам. Зверніться до власника.»;
+  settled as recorded nothing, «Повернення постачальнику не записано: …».
+  The rest the same, each by its stub's name: «Накладну», «Залік»,
+  «Списання», «Продаж позиченого», «Підрахунок», «Видачу», «Внесення»,
+  «Зміну способу оплати», «Зміну каталогу», «Зміну стану магазину»; an
+  empty shelf «Нестачу не записано: …» and «Запис нестачі ще не
+  підтверджено: …». The right named: повертати товар постачальникам, вести
+  борги постачальникам, списувати борги постачальникам, закривати касу,
+  записувати витрати з каси, видавати й вносити готівку, змінювати спосіб
+  оплати чужих операцій, виправляти каталог, керувати магазинами мережі,
+  продавати. A manager's own right, or the owner's — the suppliers', the
+  catalogue's, cash out and in, another's way, the stores — says
+  «Зверніться до власника»; closing «Каса», its expenses and selling, «до
+  менеджера».
+
+Built on 2026-12-01; see the [report](kept-ops-rest-without-right-report.md).

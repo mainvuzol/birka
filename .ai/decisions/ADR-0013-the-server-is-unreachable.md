@@ -120,7 +120,7 @@ each the recommended option:
 |---|---|---|
 | a sale (`sales.create_sale`) | a size to clarify; inside the stock lock, an inactive or unknown warehouse or size, a store no longer trading (`STORE_NOT_TRADING`), a merged or retired model; `RESERVED`; the shortage answers (`CORRECTION_EXCEEDS_SHORTFALL`, `SIZE_CLARIFIED`, `SIZE_NOT_KNOWN_SHORT`, `_AMBIGUOUS`, `_REPORTED`, `UNKNOWN_SIZE_STOCK`); `INSUFFICIENT_STOCK`; a sum out of range; to whoever may no longer sell there — to sell, to sell in parts, to correct or mark a shortage during a sale, a private warehouse's own — `PERMISSION_DENIED` (`sales.own_sale`, owner, 2026-10-18; built 2026-12-01) | no lines, currency, quantities, prices, the answers' shape, `NOTHING_TO_SELL`; a store not this person's; stock access but a private warehouse's own permission |
 | the till's `POST /sales` | `PAID_IN_FULL` from opening the debt: reached only for a sale new in this transaction, so marked where it is raised | — |
-| an empty shelf (`report_empty_shelf`) | the stock lock (`STORE_NOT_TRADING`, a merged model), `NOT_FOUND`, the ledger | the body's checks |
+| an empty shelf (`report_empty_shelf`) | the stock lock (`STORE_NOT_TRADING`, a merged model), `NOT_FOUND`, the ledger; to whoever may no longer report one there — to sell, to mark a shortage during a sale, a private warehouse's own — `PERMISSION_DENIED`, unless a sale was made under its command (`shelf._own_shelf`, decided 2026-12-01) | the body's checks; a store not this person's; stock access but a private warehouse's own permission |
 | a debt payment (`credit.pay`) | `STORE_NOT_TRADING`, `PAID_WHERE_SOLD`, `NOT_OWED`, `MORE_THAN_OWED` (the way's refusals already did); to whoever may no longer take payments there, `PERMISSION_DENIED` (`credit._own`, owner, 2026-10-21) | `NOTHING_PAID`, an unknown debt, a store not trading or no longer this person's |
 | a write-off (`credit.write_off`) | `NOT_OWED`; in a trading store, to whoever may no longer write off there, `PERMISSION_DENIED` (`credit._own`, owner, 2026-10-21) | the reason; a store not trading or no longer this person's; a closed store's debt's network-wide permission |
 | an order (`create_order`, `transition_order`, `change_shipping`) | everything after the lookup: the reservation's `INSUFFICIENT_STOCK`, "Invalid order transition", `NO_DESTINATION`, the stock of a dispatch, a cancellation or a return, the collected sale and its debt; to whoever may no longer take that step, a new order its first — to sell, to take goods back, to sell in parts, a private warehouse's own — `PERMISSION_DENIED` (`orders._own`, owner, 2026-10-18; built 2026-12-01) | the action, the reason, the shapes of a credit, a way and a waybill; loading; a store not this person's; stock access but a private warehouse's own permission |
@@ -170,8 +170,25 @@ each the recommended option:
   false`. Only a right gone, or a private warehouse's own permission
   (`reason: PRIVATE_WAREHOUSE`), goes there: a warehouse no longer reached,
   or closed, still refuses before the lookup, and the phone waits, as a
-  blocked store's do (a reading for the owner). Every other command keeps
-  its right and its warehouses before the lookup.
+  blocked store's do (a reading for the owner). The rest of the kept
+  commands are answered so too since 2026-12-01 (decided in chat, the
+  owner's rule extended; to be confirmed): a return to a supplier
+  (`suppliers.return_goods`), as it was recorded, with no cancellation or
+  set-off made since; an invoice's operations — an invoice, borrowed goods
+  sold, a payment, a set-off, a write-off (`invoices._own_entry`) — the
+  invoice as it stands with that person's own entry alone; «Каса»'s close,
+  movement and change of a way (`cash._own`); an empty shelf
+  (`shelf._own_shelf`); a correction of the catalogue
+  (`catalog.own_correction`), its snapshot; a store's state
+  (`stores.change_state`), with that person's own change alone. Each is
+  looked up under its command's own lock, or its row's, or refused with
+  `PERMISSION_DENIED` and `recorded: false`; whoever may not make it
+  shares a store's or a lot's lock, waiting for a first sending without
+  holding the store's other commands. Only a decision on a catalogue match
+  keeps its right before the lookup — its identity names no person who
+  made it (a reading for the owner) — and a write-off in a store that does
+  not trade keeps its network-wide right there, as a customer's debt's: the
+  store is blocked, no right lost.
 - **`NOTHING_TO_SELL` stays before the lookup.** It is decided from the body
   alone, and the till never sends such a body: a basket with nothing on the
   shelf is sent as an empty shelf.

@@ -5678,6 +5678,400 @@ test.describe("10. a kept operation the phone settles says what became of it", (
         await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
       });
 
+  // The rest of the kept commands, as a sale's (decided 2026-12-01): a
+  // return to a supplier, an invoice's payment, «Каса»'s count and expense,
+  // a correction of the catalogue's, a store's state and a basket found
+  // empty on the shelf, kept while their person lost the right. Answered
+  // what it recorded, or that nothing was, the phone settles; a refusal
+  // proving nothing keeps it, in the right's words, never «Немає доступу».
+  // Those whose screen this person may no longer open say it over the
+  // screen they are on (words to be confirmed).
+  const invoice = "2c4e6a80-1b3d-4f5a-8c7e-9d0f1a2b3c18";
+  const supplier = {
+    id: "2c4e6a80-1b3d-4f5a-8c7e-9d0f1a2b3c19",
+    name: "Тканини",
+  };
+  const journalOf = (scope: string): string =>
+    `birka:${scope}:${ids.organization}:${ids.user}:${ids.store}`;
+  const keptBody = (body: object): string =>
+    JSON.stringify({
+      key: randomUUID(),
+      ambiguous: true,
+      body: { store_id: ids.store, command_id: randomUUID(), ...body },
+    });
+  const shelf = JSON.parse(keptSale("CASH")) as {
+    body: Omit<SaleBody, "payment_method">;
+  };
+  for (const kept of [
+    {
+      name: "return to a supplier",
+      key: journalOf("supplier-return-pending"),
+      path: "/supplier-returns",
+      stored: keptBody({
+        location_id: ids.shared,
+        supplier_id: supplier.id,
+        lines: [
+          { product_variant_id: ids.variant, size_id: ids.size, quantity: 1 },
+        ],
+        note: null,
+      }),
+      lose: "supplier:return",
+      permission: "supplier:return",
+      storeId: ids.store as string | null,
+      status: 201,
+      answer: {
+        id: randomUUID(),
+        supplier,
+        stock_lot_id: null,
+        lines: [{ display_name: coat, size: "M", quantity: 1 }],
+      } as object,
+      // Checked by its button alone, as before.
+      check: "Перевірити результат повернення" as string | null,
+      what: "Повернення постачальнику",
+      done: "Повернення постачальнику записано один раз",
+      nothing: "Повернення постачальнику",
+      right: "повертати товар постачальникам",
+      whom: "власника",
+    },
+    {
+      name: "payment of an invoice",
+      key: journalOf("supplier-invoice-pending"),
+      path: `/supplier-invoices/${invoice}/payments`,
+      stored: keptBody({
+        kind: "payment",
+        invoice_id: invoice,
+        amount: "500.00",
+      }),
+      lose: "supplier:debt",
+      permission: "supplier:debt",
+      storeId: ids.store,
+      status: 201,
+      answer: {
+        id: invoice,
+        supplier,
+        status: "OPEN",
+        amount: "1000.00",
+        owed: "500.00",
+      },
+      check: "Перевірити результат оплати",
+      what: "Оплату",
+      done: "Оплату записано один раз",
+      nothing: "Оплату",
+      right: "вести борги постачальникам",
+      whom: "власника",
+    },
+    {
+      name: "count of «Каса»",
+      key: journalOf("cash-pending"),
+      path: "/cash/closes",
+      stored: keptBody({
+        command: "close",
+        counted: "2000.00",
+        counted_at: new Date(Date.now() - 30 * 60_000).toISOString(),
+        after_close_id: null,
+      }),
+      lose: "cash:close",
+      permission: "cash:close",
+      storeId: ids.store,
+      status: 201,
+      answer: { id: randomUUID() },
+      check: null,
+      what: "Підрахунок",
+      done: "Підрахунок записано один раз",
+      nothing: "Підрахунок",
+      right: "закривати касу",
+      whom: "менеджера",
+    },
+    {
+      name: "expense from «Каса»",
+      key: journalOf("cash-pending"),
+      path: "/cash/movements",
+      stored: keptBody({
+        command: "movement",
+        movement_kind: "EXPENSES",
+        amount: "150.00",
+        note: null,
+        after_close_id: null,
+      }),
+      // «Каса» no longer theirs to open: its right to close taken too.
+      lose: "cash:close",
+      permission: "cash:expense",
+      storeId: ids.store,
+      status: 201,
+      answer: { id: randomUUID() },
+      check: null,
+      what: "Видачу",
+      done: "Видачу записано один раз",
+      nothing: "Видачу",
+      right: "записувати витрати з каси",
+      whom: "менеджера",
+    },
+    {
+      name: "correction of the catalogue",
+      key: journalOf("catalog-correction-pending"),
+      path: `/catalog/models/${ids.variant}/retire`,
+      stored: keptBody({ kind: "retire", product_variant_id: ids.variant }),
+      lose: "catalog:merge",
+      permission: "catalog:merge",
+      storeId: ids.store,
+      status: 200,
+      answer: { id: randomUUID() },
+      check: null,
+      what: "Зміну каталогу",
+      done: "Зміну каталогу записано один раз",
+      nothing: "Зміну каталогу",
+      right: "виправляти каталог",
+      whom: "власника",
+    },
+    {
+      name: "store's state",
+      key: journalOf("store-state-pending"),
+      path: `/stores/${ids.store}/state`,
+      stored: keptBody({
+        target_id: ids.store,
+        state: "BLOCKED",
+        reason: "Перевірка",
+      }),
+      // Held across the network, never a store's.
+      lose: "store:manage",
+      permission: "store:manage",
+      storeId: null,
+      status: 200,
+      answer: { id: ids.store },
+      check: null,
+      what: "Зміну стану магазину",
+      done: "Зміну стану магазину записано один раз",
+      nothing: "Зміну стану магазину",
+      right: "керувати магазинами мережі",
+      whom: "власника",
+    },
+    {
+      name: "basket found empty on the shelf",
+      key: saleKey,
+      path: "/shelf-shortages",
+      stored: JSON.stringify({
+        ...shelf,
+        emptyShelf: true,
+        body: {
+          ...shelf.body,
+          payment_method: undefined,
+          missing_in_store: [{ line_index: 0, quantity: 0 }],
+        },
+      }),
+      lose: "sale:create",
+      permission: "sale:create",
+      storeId: ids.store,
+      status: 201,
+      answer: { id: randomUUID(), store_id: ids.store, lines: [] },
+      check: null,
+      what: "Запис нестачі",
+      done: "Продажу не було",
+      nothing: "Нестачу",
+      right: "продавати",
+      whom: "менеджера",
+    },
+  ])
+    for (const answer of ["recorded", "nothing", "unproven"] as const)
+      test(`a kept ${kept.name} whose person lost the right, answered ${answer}, says so in the right's words, never «Немає доступу» (decided 2026-12-01)`, async ({
+        page,
+      }) => {
+        await seed(page, { [kept.key]: kept.stored });
+        await serve(page);
+        // This person no longer holds the right here.
+        let meReads = 0;
+        await on(page, "/me", async (route) => {
+          meReads += 1;
+          await route.fulfill({
+            json: {
+              ...me,
+              stores: me.stores.map((store) => ({
+                ...store,
+                permissions: store.permissions.filter(
+                  (permission) => permission !== kept.lose,
+                ),
+              })),
+            },
+          });
+        });
+        let asked = 0;
+        // Answered once the store is open: what it reads again after is its.
+        let release = (): void => undefined;
+        const opened = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await on(page, kept.path, async (route) => {
+          asked += 1;
+          await opened;
+          if (answer === "recorded") {
+            // Its own, replayed.
+            await route.fulfill({ status: kept.status, json: kept.answer });
+            return;
+          }
+          // Refused for the right: proven to have recorded nothing, or —
+          // someone else's command — saying nothing.
+          await route.fulfill({
+            status: 403,
+            json: {
+              code: "PERMISSION_DENIED",
+              message: "Permission denied",
+              details: {
+                permission: kept.permission,
+                store_id: kept.storeId,
+                ...(answer === "nothing" ? { recorded: false } : {}),
+              },
+            },
+          });
+        });
+        await page.goto(launch());
+        await openStore(page, /Подільський/);
+        const readBefore = meReads;
+        release();
+        if (kept.check !== null)
+          await page.getByRole("button", { name: kept.check }).click();
+        await expect.poll(() => asked).toBe(1);
+        // Over the screen they are on, its screen shut to them: `KeptAway`'s,
+        // every one checked by itself but the shelf's, the till's own.
+        const away = kept.check === null && kept.key !== saleKey;
+        const stored = () =>
+          page.evaluate((key) => localStorage.getItem(key), kept.key);
+        const right = `у вас більше немає права ${kept.right}. Зверніться до ${kept.whom}.`;
+        if (answer === "recorded") {
+          await expect(
+            page.getByRole("heading", { name: kept.done }),
+          ).toBeVisible();
+          await expect.poll(stored).toBeNull();
+          // A store's state confirmed: the stores read again, this person's
+          // own among them, as «Магазини» does (review, 2026-12-01).
+          if (kept.name === "store's state")
+            await expect.poll(() => meReads).toBeGreaterThan(readBefore);
+        } else if (answer === "nothing") {
+          const said = page.getByText(`${kept.nothing} не записано: ${right}`, {
+            exact: true,
+          });
+          await expect(said).toBeVisible();
+          await expect.poll(stored).toBeNull();
+          // Put away once read (review, 2026-12-01).
+          if (away) {
+            await page
+              .getByRole("alert")
+              .filter({ has: said })
+              .getByRole("button", { name: "Зрозуміло" })
+              .click();
+            await expect(said).toHaveCount(0);
+          }
+        } else {
+          await expect(
+            page.getByText(`${kept.what} ще не підтверджено: ${right}`, {
+              exact: true,
+            }),
+          ).toBeVisible();
+          expect(await stored()).not.toBeNull();
+        }
+        await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
+      });
+
+  for (const answer of ["nothing", "unproven"] as const)
+    test(`a kept expense whose person lost only its right, answered ${answer}, says so on «Каса», still theirs to open, in the right's words (decided 2026-12-01)`, async ({
+      page,
+    }) => {
+      const key = journalOf("cash-pending");
+      await seed(page, {
+        [key]: keptBody({
+          command: "movement",
+          movement_kind: "EXPENSES",
+          amount: "150.00",
+          note: null,
+          after_close_id: null,
+        }),
+      });
+      // Still closing «Каса», no longer recording its expenses.
+      await serve(page);
+      let asked = 0;
+      await on(page, "/cash/movements", async (route) => {
+        asked += 1;
+        await route.fulfill({
+          status: 403,
+          json: {
+            code: "PERMISSION_DENIED",
+            message: "Permission denied",
+            details: {
+              permission: "cash:expense",
+              store_id: ids.store,
+              ...(answer === "nothing" ? { recorded: false } : {}),
+            },
+          },
+        });
+      });
+      await page.goto(launch());
+      await openStore(page, /Подільський/);
+      await expect.poll(() => asked).toBe(1);
+      const right =
+        "у вас більше немає права записувати витрати з каси. Зверніться до менеджера.";
+      await expect(
+        page.getByText(
+          answer === "nothing"
+            ? `Видачу не записано: ${right}`
+            : `Видачу ще не підтверджено: ${right}`,
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
+    });
+
+  test("a shortage recorded, its reading refused to whoever may no longer read the store's sales, is asked for again under its command, never held by a read it can never make (decided 2026-12-01)", async ({
+    page,
+  }) => {
+    const recorded = randomUUID();
+    await seed(page, {
+      [saleKey]: JSON.stringify({
+        ...shelf,
+        emptyShelf: true,
+        acknowledged: true,
+        shelfId: recorded,
+        body: {
+          ...shelf.body,
+          payment_method: undefined,
+          missing_in_store: [{ line_index: 0, quantity: 0 }],
+        },
+      }),
+    });
+    await serve(page);
+    let read = 0;
+    await on(page, `/shelf-shortages/${recorded}`, async (route) => {
+      read += 1;
+      await route.fulfill({
+        status: 403,
+        json: {
+          code: "PERMISSION_DENIED",
+          message: "Permission denied",
+          details: { permission: "sale:view", store_id: ids.store },
+        },
+      });
+    });
+    const asked: unknown[] = [];
+    await on(page, "/shelf-shortages", async (route, request) => {
+      asked.push(request.postDataJSON());
+      // Its own, replayed.
+      await route.fulfill({
+        status: 201,
+        json: { id: recorded, store_id: ids.store, lines: [] },
+      });
+    });
+    await page.goto(launch());
+    await openStore(page, /Подільський/);
+    await expect(
+      page.getByRole("heading", { name: "Продажу не було" }),
+    ).toBeVisible();
+    expect(read).toBe(1);
+    // The very command, once.
+    expect(asked).toEqual([
+      expect.objectContaining({ command_id: shelf.body.command_id }),
+    ]);
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key), saleKey))
+      .toBeNull();
+  });
+
   test("a kept «Клієнт забрав» of whoever lost the right, proven unrecorded, hands the paper to a manager at the order's prices (owner decision, 2026-10-18)", async ({
     page,
   }) => {

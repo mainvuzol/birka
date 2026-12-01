@@ -1179,11 +1179,13 @@ async def test_a_retirement_is_one_command_however_often_it_is_sent(maker):
     assert await corrections_of(maker, other) == []
 
 
-async def test_a_retirement_replay_is_refused_once_the_grant_is_gone(maker):
+async def test_a_retirement_replay_is_answered_once_the_grant_is_gone_only_to_its_person(maker):
     """Invariant I13 (milestone-1-plan.md): a command "must be refused before
     it claims an idempotency key or replays a stored response, so a revoked
-    grant cannot keep returning an old success". Only `catalog:merge` goes,
-    so `require_store` cannot be what refuses."""
+    grant cannot keep returning an old success" — but for whoever made that
+    very retirement, who learns what it recorded (decided 2026-12-01, as the
+    owner's rule of 2026-10-18 for a kept delivery). Only `catalog:merge`
+    goes, so `require_store` cannot be what refuses anyone else."""
     shops = await make_two_shops(maker)
     variant, _ = await a_coat(maker, shops, qty=0)
     command_id, headers = uuid.uuid4(), key()
@@ -1215,10 +1217,18 @@ async def test_a_retirement_replay_is_refused_once_the_grant_is_gone(maker):
         headers=headers,
     )
 
-    assert (durable.status_code, durable.json().get("code")) == (403, "PERMISSION_DENIED")
-    assert (cached.status_code, cached.json().get("code")) == (403, "PERMISSION_DENIED"), (
-        cached.text
+    assert (durable.status_code, durable.json()) == (200, first.json()), durable.text
+    assert (cached.status_code, cached.json()) == (200, first.json()), cached.text
+    elses = await correct(
+        maker,
+        replace(revoked, user_id=uuid.uuid4()),
+        "retire",
+        variant,
+        store=shops.primary_store,
+        command_id=command_id,
     )
+    assert (elses.status_code, elses.json().get("code")) == (403, "PERMISSION_DENIED")
+    assert "recorded" not in elses.json()["details"]
 
 
 # ---------------------------------------------------------------------------

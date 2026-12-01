@@ -39,6 +39,7 @@ from app.core import idempotency
 from app.core.errors import (
     IdempotencyConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationFailedError,
     nothing_recorded,
 )
@@ -538,8 +539,20 @@ async def return_goods(
 
     `stock_lot_id` sends back borrowed goods unsold: that lot's model and
     size, from where it is, to whom it came from, never more than is on hand
-    (owner decisions, 2026-10-01; `borrowed.py`)."""
-    scope.require(Permission.SUPPLIER_RETURN, store_id)
+    (owner decisions, 2026-10-01; `borrowed.py`).
+
+    Resent by whoever made it once they may no longer return goods to a
+    supplier here, it is answered what it recorded, as it was recorded, or
+    refused saying nothing was (`details.recorded = false`); anyone else's,
+    or another request under it, refused as it came (decided 2026-12-01, as
+    the owner's rule of 2026-10-18 for a kept delivery). Looked up under the
+    command's lock, which a first sending still running holds; nothing is
+    written. A store not theirs or not trading still refuses first."""
+    refusal: PermissionDeniedError | None = None
+    try:
+        scope.require(Permission.SUPPLIER_RETURN, store_id)
+    except PermissionDeniedError as refused:
+        refusal = refused
     ordered = _lines(lines)
     remark = clean_note(note)
     fingerprint = idempotency.fingerprint(
@@ -575,6 +588,15 @@ async def return_goods(
             SupplierReturn.command_id == command_id,
         )
     )
+    if refusal is not None:
+        if done is None:
+            refusal.details.setdefault("recorded", False)
+            raise refusal
+        if done.created_by_user_id != scope.user_id or done.command_fingerprint != fingerprint:
+            raise refusal
+        # As it was answered when recorded: a cancellation or a set-off since
+        # is for whoever still keeps the store's suppliers.
+        return await view(session, done, as_recorded=True)
     if done is not None:
         if done.command_fingerprint != fingerprint:
             raise IdempotencyConflictError(
@@ -679,7 +701,11 @@ async def cancel_return(
 # --- reading ----------------------------------------------------------------
 
 
-async def view(session: AsyncSession, row: SupplierReturn) -> ReturnView:
+async def view(
+    session: AsyncSession, row: SupplierReturn, *, as_recorded: bool = False
+) -> ReturnView:
+    """A return to a supplier as it stands; `as_recorded`, as its own answer
+    said it, with no cancellation or set-off made since (`return_goods`)."""
     supplier = await session.get(Supplier, row.supplier_id)
     assert supplier is not None
     by = await session.scalar(
@@ -693,12 +719,16 @@ async def view(session: AsyncSession, row: SupplierReturn) -> ReturnView:
         )
     ).all()
     cancelled = (
-        await session.execute(
-            select(SupplierReturnCancel, AppUser.display_name)
-            .join(AppUser, AppUser.id == SupplierReturnCancel.created_by_user_id)
-            .where(SupplierReturnCancel.supplier_return_id == row.id)
-        )
-    ).first()
+        None
+        if as_recorded
+        else (
+            await session.execute(
+                select(SupplierReturnCancel, AppUser.display_name)
+                .join(AppUser, AppUser.id == SupplierReturnCancel.created_by_user_id)
+                .where(SupplierReturnCancel.supplier_return_id == row.id)
+            )
+        ).first()
+    )
     places = await location_names(
         session, organization_id=row.organization_id, location_ids={row.location_id}
     )
@@ -725,7 +755,9 @@ async def view(session: AsyncSession, row: SupplierReturn) -> ReturnView:
         cancelled=None
         if cancelled is None
         else Cancellation(reason=cancelled[0].reason, by=cancelled[1], at=cancelled[0].created_at),
-        set_offs=await invoices.set_offs_of_return(session, supplier_return_id=row.id),
+        set_offs=[]
+        if as_recorded
+        else await invoices.set_offs_of_return(session, supplier_return_id=row.id),
         stock_lot_id=row.stock_lot_id,
     )
 

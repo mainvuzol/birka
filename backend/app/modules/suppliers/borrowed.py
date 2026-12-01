@@ -33,7 +33,12 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import NotFoundError, ValidationFailedError, nothing_recorded
+from app.core.errors import (
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationFailedError,
+    nothing_recorded,
+)
 from app.modules.authz.permissions import Permission
 from app.modules.authz.scope import RequestScope
 from app.modules.catalog.read import current_variants as catalog_current_variants
@@ -135,13 +140,16 @@ async def locked_lot(
     organization_id: uuid.UUID,
     store_id: uuid.UUID,
     stock_lot_id: uuid.UUID,
+    shared: bool = False,
 ) -> tuple[StockLot, GoodsReceipt]:
     """The lot of borrowed goods this store took, held until commit: what is
-    on hand is counted against it one command at a time."""
+    on hand is counted against it one command at a time. `shared` for
+    whoever only reads it — its own sale resent without the right — waiting
+    for a command still running, never holding the next."""
     lot = await session.scalar(
         select(StockLot)
         .where(StockLot.id == stock_lot_id, StockLot.organization_id == organization_id)
-        .with_for_update()
+        .with_for_update(read=shared)
     )
     receipt = (
         await session.get(GoodsReceipt, lot.goods_receipt_id)
@@ -219,12 +227,23 @@ async def mark_sold(
 ) -> invoices.InvoiceView:
     """Some of a lot of borrowed goods sold: the store owes the supplier
     their price, as an invoice in «Накладні» (owner decisions, 2026-10-01).
-    The owner's and managers' (`supplier:debt`)."""
-    scope.require(Permission.SUPPLIER_DEBT, store_id)
+    The owner's and managers' (`supplier:debt`); resent by whoever recorded
+    it once they may no longer, answered what it recorded, or that nothing
+    was (`invoices.record_invoice`)."""
+    refused = False
+    try:
+        scope.require(Permission.SUPPLIER_DEBT, store_id)
+    except PermissionDeniedError:
+        # Decided by `record_invoice`, after its lookup.
+        refused = True
     if not 0 < quantity <= MAX_QUANTITY:
         raise ValidationFailedError(f"From 1 to {MAX_QUANTITY}", reason="QUANTITY")
     lot, receipt = await locked_lot(
-        session, organization_id=scope.organization_id, store_id=store_id, stock_lot_id=stock_lot_id
+        session,
+        organization_id=scope.organization_id,
+        store_id=store_id,
+        stock_lot_id=stock_lot_id,
+        shared=refused,
     )
     if lot.unit_cost is None or lot.unit_cost <= ZERO:
         raise ValidationFailedError(
@@ -246,6 +265,9 @@ async def mark_sold(
             stock_lot_id=lot.id, quantity=quantity, label=await _label(session, lot)
         ),
     )
+    if refused:
+        # Its own answer, as recorded: nothing is counted against the lot now.
+        return view
     # Short of goods only with this sale just added: one already recorded
     # under this command never took more than was on hand. So it recorded
     # nothing, and says so (ADR-0013 §1).

@@ -27,7 +27,7 @@ from app.api.deps import ScopeDep, SessionDep
 from app.api.v1.catalog import Label, ShortLabel, VariantPayload
 from app.core import idempotency
 from app.core.correlation import get_correlation_id
-from app.core.errors import CatalogAmbiguousError
+from app.core.errors import CatalogAmbiguousError, PermissionDeniedError
 from app.core.text import CleanText, reject_unstorable
 from app.modules.authz.permissions import Permission
 from app.modules.authz.scope import RequestScope
@@ -35,6 +35,7 @@ from app.modules.catalog.corrections import (
     CorrectionResult,
     RenameDraft,
     model_card,
+    own_correction,
     rename_model,
     search_models,
 )
@@ -183,6 +184,7 @@ async def _command(
     endpoint: str,
     key: str,
     store_id: uuid.UUID,
+    command_id: uuid.UUID,
     request: dict[str, Any],
     work: Callable[[str], Awaitable[CorrectionResult]],
     merging: bool = False,
@@ -191,13 +193,20 @@ async def _command(
 
     The person's right is decided first, before the key is claimed and before
     a stored answer is replayed: a revoked grant must not keep receiving a
-    success it was once entitled to (I12, I13). A merge needs the right in
-    every store; the rest in the store acted in.
+    success it was once entitled to (I12, I13) — but for whoever made this
+    very correction, who is answered what it recorded (`own_correction`). A
+    merge needs the right in every store; the rest in the store acted in.
     """
-    if merging:
-        await require_merge_right(session, scope=scope, store_id=store_id)
-    else:
-        scope.require(Permission.CATALOG_MERGE, store_id)
+    refusal: PermissionDeniedError | None = None
+    try:
+        if merging:
+            await require_merge_right(session, scope=scope, store_id=store_id)
+        else:
+            scope.require(Permission.CATALOG_MERGE, store_id)
+    except PermissionDeniedError as refused:
+        # The right alone: a store not theirs or not trading still refuses
+        # here, and that phone keeps the command (owner decision, 2026-10-08).
+        refusal = refused
     fingerprint = idempotency.fingerprint(request, actor_user_id=scope.user_id, store_id=store_id)
     for attempt in range(3):
         try:
@@ -211,6 +220,20 @@ async def _command(
             if isinstance(outcome, idempotency.Replay):
                 response.status_code = outcome.http_status
                 return CorrectionResponse.model_validate(outcome.response)
+            if refusal is not None:
+                # Whoever may no longer correct the catalogue learns what their
+                # own correction recorded, and makes no new one. The key was
+                # claimed first, so a first sending still running was waited
+                # for; nothing is committed, and the claim rolls back.
+                return CorrectionResponse.model_validate(
+                    await own_correction(
+                        session,
+                        scope=scope,
+                        command_id=command_id,
+                        fingerprint=fingerprint,
+                        refusal=refusal,
+                    )
+                )
             body = _response(await work(fingerprint))
             await idempotency.complete(
                 session,
@@ -287,6 +310,7 @@ async def rename(
         endpoint=RENAME_ENDPOINT,
         key=idempotency_key,
         store_id=payload.store_id,
+        command_id=payload.command_id,
         request={
             "kind": "RENAME",
             "product_variant_id": str(product_variant_id),
@@ -343,6 +367,7 @@ async def merge(
         endpoint=MERGE_ENDPOINT,
         key=idempotency_key,
         store_id=payload.store_id,
+        command_id=payload.command_id,
         request={
             "kind": "MERGE",
             "product_variant_id": str(product_variant_id),
@@ -382,6 +407,7 @@ async def retire(
         endpoint=RETIRE_ENDPOINT,
         key=idempotency_key,
         store_id=payload.store_id,
+        command_id=payload.command_id,
         request={
             "kind": "RETIRE",
             "product_variant_id": str(product_variant_id),
@@ -418,6 +444,7 @@ async def restore(
         endpoint=RESTORE_ENDPOINT,
         key=idempotency_key,
         store_id=payload.store_id,
+        command_id=payload.command_id,
         request={
             "kind": "RESTORE",
             "product_variant_id": str(product_variant_id),

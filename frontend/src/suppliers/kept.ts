@@ -1,4 +1,4 @@
-import { keptUnconfirmed, twiceOf } from "@/cash/errors";
+import { keptUnconfirmed, lostText, twiceOf } from "@/cash/errors";
 import { ApiError, errorText, SlowAnswer, unreachable } from "@/shared/api";
 import type { InvoiceBody } from "./types";
 
@@ -55,6 +55,13 @@ export const invoiceKept: Record<InvoiceBody["kind"], KeptWords> = {
   },
 };
 
+/** What keeping what the store owes its suppliers is called, when its
+ * person may no longer: an invoice's operations, borrowed goods sold
+ * (decided 2026-12-01; words to be confirmed). */
+export const INVOICE_RIGHTS: Record<string, string> = {
+  "supplier:debt": "вести борги постачальникам",
+};
+
 export const supplierReturnKept: KeptWords = {
   what: "Повернення постачальнику",
   check: "Перевірити результат повернення",
@@ -84,7 +91,11 @@ export function keptSaid(
     !(error instanceof SlowAnswer)
   )
     return error.message;
+  // Its person may no longer make it, and the server said nothing of it
+  // (decided 2026-12-01, as a kept sale's).
   return (
-    keptUnconfirmed(error, words.what, words.twice, misses) ?? errorText(error)
+    lostText(error, words.what, INVOICE_RIGHTS) ??
+    keptUnconfirmed(error, words.what, words.twice, misses) ??
+    errorText(error)
   );
 }
