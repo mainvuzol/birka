@@ -28,8 +28,10 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import (
+    DomainError,
     IdempotencyConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationFailedError,
     nothing_recorded,
 )
@@ -337,21 +339,90 @@ async def _authorize(
         )
 
 
-async def _command(
-    session: AsyncSession, scope: RequestScope, command_id: uuid.UUID, request_fingerprint: str
-) -> dict[str, Any] | None:
+async def _right_refused(
+    session: AsyncSession,
+    scope: RequestScope,
+    store_id: uuid.UUID,
+    items: list[OrderLineInput] | list[CustomerOrderItem],
+    action: str,
+    *,
+    credit: bool = False,
+) -> PermissionDeniedError | None:
+    """Why this person may not take this step of this order — a new order
+    its first — when it is their right alone — to sell, to take goods back,
+    to sell in parts, or a private warehouse's own — else `None`.
+
+    Such a step, kept by a phone that never heard its answer, is answered to
+    whoever took it what it recorded (`_own`; owner decision, 2026-10-18, as
+    a return's). Everything else refuses as before, raised here: a store not
+    theirs or not trading, a warehouse this store no longer reaches, or
+    closed — that phone keeps the step until the store trades or the
+    warehouse reopens (owner decision, 2026-10-08)."""
+    try:
+        await _authorize(session, scope, store_id, items, action)
+        if credit:
+            # As at the till, and before any replay: a revoked grant is not
+            # handed its answer, but by whoever collected it.
+            scope.require(Permission.SALE_CREDIT, store_id)
+    except PermissionDeniedError as refused:
+        return refused
+    return None
+
+
+async def _locked_command(
+    session: AsyncSession, scope: RequestScope, command_id: uuid.UUID
+) -> OrderCommand | None:
+    """The step recorded under this `command_id`, if any, under the command's
+    own lock: a first sending still running holds it until it commits or
+    rolls back, so what is found is conclusive."""
     lock_key = int.from_bytes(
         hashlib.sha256(scope.organization_id.bytes + command_id.bytes).digest()[:8],
         "big",
         signed=True,
     )
     await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
-    old = await session.scalar(
+    found: OrderCommand | None = await session.scalar(
         select(OrderCommand).where(
             OrderCommand.organization_id == scope.organization_id,
             OrderCommand.command_id == command_id,
         )
     )
+    return found
+
+
+async def _own(
+    session: AsyncSession,
+    scope: RequestScope,
+    command_id: uuid.UUID,
+    request_fingerprint: str,
+    refusal: DomainError,
+) -> dict[str, Any]:
+    """What an order's step resent by whoever took it recorded, once they may
+    no longer take it; never a new one (owner decision, 2026-10-18, as a
+    return's and a debt payment's).
+
+    A phone keeps a step whose answer it never heard, and holds it until it
+    learns the outcome (ADR-0013). So the one who took it is answered what it
+    recorded, for the very request that recorded it — the print names its
+    person — but for the store's other orders under the same waybill, which
+    are not theirs to be told of now. When nothing was recorded under it,
+    `refusal` says so (`details.recorded = false`), and the phone settles it.
+    Anyone else's, or another request under it, is given `refusal` as it
+    came. Under the command's lock, which a first sending still running
+    holds: the lookup is conclusive. Writes nothing."""
+    old = await _locked_command(session, scope, command_id)
+    if old is None:
+        refusal.details.setdefault("recorded", False)
+        raise refusal
+    if old.fingerprint != request_fingerprint:
+        raise refusal
+    return old.response_snapshot | {"same_waybill": []}
+
+
+async def _command(
+    session: AsyncSession, scope: RequestScope, command_id: uuid.UUID, request_fingerprint: str
+) -> dict[str, Any] | None:
+    old = await _locked_command(session, scope, command_id)
     if old is None:
         return None
     if old.fingerprint != request_fingerprint:
@@ -480,7 +551,7 @@ async def create_order(
     """An order, reserving its goods, and where it goes: within Ukraine by
     a carrier, or abroad (owner decisions, 2026-10-01)."""
     validate_lines(lines)
-    await _authorize(session, scope, store_id, lines, "create")
+    refusal = await _right_refused(session, scope, store_id, lines, "create")
     stated = carrier is not None or destination is not Destination.UKRAINE
     request_fingerprint = fingerprint(
         {
@@ -507,6 +578,9 @@ async def create_order(
         actor_user_id=scope.user_id,
         store_id=store_id,
     )
+    if refusal is not None:
+        # As a step's: whoever made it learns what it reserved.
+        return await _own(session, scope, command_id, request_fingerprint, refusal)
     replay = await _command(session, scope, command_id, request_fingerprint)
     if replay is not None:
         return replay
@@ -776,11 +850,9 @@ async def transition_order(
     if details and action != "dispatch":
         raise ValidationFailedError("A waybill is written when the order is sent")
     order, items = await _load(session, scope, order_id)
-    await _authorize(session, scope, order.store_id, items, action)
-    if credit is not None:
-        # As at the till, and before any replay: a revoked grant is not
-        # handed its cached answer.
-        scope.require(Permission.SALE_CREDIT, order.store_id)
+    refusal = await _right_refused(
+        session, scope, order.store_id, items, action, credit=credit is not None
+    )
     request_fingerprint = fingerprint(
         {"action": action, "order_id": str(order_id), "reason": reason}
         # Only when paid in parts, so every earlier command keeps its print:
@@ -794,6 +866,11 @@ async def transition_order(
         actor_user_id=scope.user_id,
         store_id=order.store_id,
     )
+    if refusal is not None:
+        # Whoever may no longer take this step learns what their own recorded,
+        # so the phone that kept it is not held for good (owner decision,
+        # 2026-10-18).
+        return await _own(session, scope, command_id, request_fingerprint, refusal)
     replay = await _command(session, scope, command_id, request_fingerprint)
     if replay is not None:
         return replay
@@ -937,7 +1014,7 @@ async def change_shipping(
     with orders; every earlier version stays (owner decisions, 2026-10-01).
     Nothing changed, nothing is added to its history."""
     order, items = await _load(session, scope, order_id)
-    await _authorize(session, scope, order.store_id, items, "ship")
+    refusal = await _right_refused(session, scope, order.store_id, items, "ship")
     request_fingerprint = fingerprint(
         {
             "action": "ship",
@@ -950,6 +1027,9 @@ async def change_shipping(
         actor_user_id=scope.user_id,
         store_id=order.store_id,
     )
+    if refusal is not None:
+        # As a step's: whoever wrote it learns what it recorded.
+        return await _own(session, scope, command_id, request_fingerprint, refusal)
     replay = await _command(session, scope, command_id, request_fingerprint)
     if replay is not None:
         return replay

@@ -328,7 +328,7 @@ async def test_replay_honors_current_permissions(maker, reuse_key, revoked):
         shop = await make_shop(session)
         payload = payload_for(shop, found=True)
         key = str(uuid.uuid4())
-        await api_sale(session, shop, payload, key=key)
+        first = await api_sale(session, shop, payload, key=key)
         permissions = shop.scope().store_permissions[shop.store_id]
         scope = replace(
             shop.scope(),
@@ -345,8 +345,17 @@ async def test_replay_honors_current_permissions(maker, reuse_key, revoked):
                 }
             ),
         )
-        with pytest.raises((ForbiddenStoreError, PermissionDeniedError)):
-            await api_sale(session, shop, payload, key=key if reuse_key else None, scope=scope)
+        if revoked == "correction":
+            # The right this sale used is gone: whoever made it is answered
+            # what it recorded, and nothing more (owner decision, 2026-10-18).
+            # Reading sales, or the store itself, is not that right.
+            again = await api_sale(
+                session, shop, payload, key=key if reuse_key else None, scope=scope
+            )
+            assert again == first
+        else:
+            with pytest.raises((ForbiddenStoreError, PermissionDeniedError)):
+                await api_sale(session, shop, payload, key=key if reuse_key else None, scope=scope)
         await session.rollback()
         assert await quantity(session, shop) == 0
 

@@ -2168,9 +2168,10 @@ async def test_only_a_sized_line_nothing_else_is_said_about_is_clarified(world):
 
 async def test_clarifying_a_size_needs_the_correction_permission(world):
     """The same narrow capability as «фізично є», which the default seller
-    holds. Once it is taken away, not even the stored answer to an earlier
-    clarification is handed back (I13), and the seller still sells the coat
-    as size not known."""
+    holds. Once it is taken away, a new clarification is refused, said never
+    recorded, and the seller still sells the coat as size not known. Their
+    own earlier clarification, resent, is answered what it recorded (owner
+    decision, 2026-10-18)."""
     w = world
     unknown = await held_as_size_not_known(w)
     earlier = coat_sale(w, (w.sizes["M"], 1), size_clarified=clarified((0, 1)))
@@ -2197,9 +2198,10 @@ async def test_clarifying_a_size_needs_the_correction_permission(world):
             "/api/v1/sales", headers=idempotent(), json=coat_sale(w, (unknown, 1))
         )
 
-    for refused in (replayed, clarifying):
-        assert (refused.status_code, refused.json()["code"]) == (403, "PERMISSION_DENIED")
-        assert refused.json()["details"]["permission"] == "inventory:correct_during_sale"
+    assert (replayed.status_code, replayed.json()) == (201, granted.json())
+    assert (clarifying.status_code, clarifying.json()["code"]) == (403, "PERMISSION_DENIED")
+    assert clarifying.json()["details"]["permission"] == "inventory:correct_during_sale"
+    assert clarifying.json()["details"]["recorded"] is False
     assert as_it_is.status_code == 201, as_it_is.text
     assert await stock(w) == {}
 
@@ -2339,10 +2341,12 @@ async def test_reserved_goods_are_not_reclassified(world):
     assert await stock(w) == {(w.coat, unknown): 2, (w.coat, w.sizes["M"]): 1}
 
 
-async def test_a_clarification_is_not_replayed_once_its_private_grant_is_gone(world):
+async def test_a_clarification_once_its_private_grant_is_gone(world):
     """I13 at a private warehouse. The seller's own grant in the child store is
     what let them clarify there; once it is gone, an organization-wide grant
-    of the same permission does not bring the stored answer back."""
+    of the same permission does not let them clarify again. Their own
+    clarification, resent, is answered what it recorded (owner decision,
+    2026-10-18)."""
     w = world
     async with w.maker.begin() as session:
         roles = {
@@ -2398,9 +2402,17 @@ async def test_a_clarification_is_not_replayed_once_its_private_grant_is_gone(wo
                 )
             )
         replayed = await client.post("/api/v1/sales", headers=key, json=body)
+        again = await client.post(
+            "/api/v1/sales",
+            headers=idempotent(),
+            json=body | {"command_id": str(uuid.uuid4())},
+        )
 
-    assert (replayed.status_code, replayed.json()["code"]) == (403, "PERMISSION_DENIED")
-    assert replayed.json()["details"]["permission"] == "inventory:correct_during_sale"
+    assert (replayed.status_code, replayed.json()) == (201, original.json())
+    assert (again.status_code, again.json()["code"]) == (403, "PERMISSION_DENIED")
+    details = again.json()["details"]
+    assert details["permission"] == "inventory:correct_during_sale"
+    assert (details["reason"], details["recorded"]) == ("PRIVATE_WAREHOUSE", False)
     assert await stock(w, w.private) == {(w.coat, unknown): 1}
 
 

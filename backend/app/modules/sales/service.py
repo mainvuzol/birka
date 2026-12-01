@@ -60,7 +60,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Protocol
+from typing import Any, Protocol
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +68,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import idempotency
 from app.core.errors import (
     CorrectionExceedsShortfallError,
+    DomainError,
     IdempotencyConflictError,
     InsufficientStockError,
     NotFoundError,
@@ -730,53 +731,31 @@ async def _existing_command(
     )
 
 
-async def create_sale(
-    session: AsyncSession,
-    *,
+@dataclass(frozen=True, slots=True)
+class _Basket:
+    """A sale's basket as checked, its amounts normalized, and the print that
+    makes it this command."""
+
+    lines: list[SaleLineInput]
+    fingerprint: str
+
+
+def _basket(
     scope: RequestScope,
+    *,
     store_id: uuid.UUID,
-    command_id: uuid.UUID,
     lines: list[SaleLineInput],
     currency_code: str,
-    found_in_store: list[FoundInStore] | None = None,
-    missing_in_store: list[MissingInStore] | None = None,
-    size_clarified: list[SizeClarified] | None = None,
-    credit_terms: Mapping[str, str] | None = None,
-    correlation_id: str | None = None,
-    payment_method: PaymentMethod | None = None,
-    method_required: bool = True,
-    outage: OutageMark | None = None,
-) -> SaleResult:
-    """Sell the basket, or raise and let the transaction roll back.
-
-    `credit_terms` is what a sale paid in parts states, as the credit module
-    words it. The sale never reads it: it is part of what makes this command
-    this command, so the same command_id retried with other terms, or none,
-    is refused rather than replayed. The caller opens the credit itself.
-
-    `payment_method` is in the print only when stated, and a new sale without
-    it is refused after the replay lookup (`payment.stated_way`).
-    `method_required=False` is for this service's unit tests only.
-
-    `outage` marks a sale typed from paper (ADR-0013 §5). In the print only
-    when stated, and checked only after the replay lookup."""
-    if not lines:
-        raise ValidationFailedError("A sale must contain at least one line")
-
-    scope.require(Permission.SALE_CREATE, store_id)
-    corrections_requested = found_in_store or []
-    shortages_requested = missing_in_store or []
-    clarifications_requested = size_clarified or []
-    if corrections_requested or clarifications_requested:
-        # A narrow capability a seller may hold, unlike inventory:adjust. It
-        # covers a size clarified at the counter too: bounded the same way,
-        # and it changes no total, where «фізично є» adds a coat.
-        scope.require(Permission.INVENTORY_CORRECT_DURING_SALE, store_id)
-    if shortages_requested:
-        # Required separately: taking stock off a shelf is not the same
-        # authority as putting it on, and neither implies the other.
-        scope.require(Permission.INVENTORY_REPORT_MISSING_DURING_SALE, store_id)
-
+    corrections_requested: list[FoundInStore],
+    shortages_requested: list[MissingInStore],
+    clarifications_requested: list[SizeClarified],
+    credit_terms: Mapping[str, str] | None,
+    payment_method: PaymentMethod | None,
+    outage: OutageMark | None,
+) -> _Basket:
+    """What a new sale and a sale resent by whoever may no longer sell it
+    (`own_sale`) are both judged by: the basket checked, and its permanent
+    print."""
     if currency_code != "UAH":
         raise ValidationFailedError("Only UAH is supported")
     normalized: list[SaleLineInput] = []
@@ -849,6 +828,70 @@ async def create_sale(
         actor_user_id=scope.user_id,
         store_id=store_id,
     )
+    return _Basket(lines=lines, fingerprint=request_fingerprint)
+
+
+async def create_sale(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    store_id: uuid.UUID,
+    command_id: uuid.UUID,
+    lines: list[SaleLineInput],
+    currency_code: str,
+    found_in_store: list[FoundInStore] | None = None,
+    missing_in_store: list[MissingInStore] | None = None,
+    size_clarified: list[SizeClarified] | None = None,
+    credit_terms: Mapping[str, str] | None = None,
+    correlation_id: str | None = None,
+    payment_method: PaymentMethod | None = None,
+    method_required: bool = True,
+    outage: OutageMark | None = None,
+) -> SaleResult:
+    """Sell the basket, or raise and let the transaction roll back.
+
+    `credit_terms` is what a sale paid in parts states, as the credit module
+    words it. The sale never reads it: it is part of what makes this command
+    this command, so the same command_id retried with other terms, or none,
+    is refused rather than replayed. The caller opens the credit itself.
+
+    `payment_method` is in the print only when stated, and a new sale without
+    it is refused after the replay lookup (`payment.stated_way`).
+    `method_required=False` is for this service's unit tests only.
+
+    `outage` marks a sale typed from paper (ADR-0013 §5). In the print only
+    when stated, and checked only after the replay lookup."""
+    if not lines:
+        raise ValidationFailedError("A sale must contain at least one line")
+
+    scope.require(Permission.SALE_CREATE, store_id)
+    corrections_requested = found_in_store or []
+    shortages_requested = missing_in_store or []
+    clarifications_requested = size_clarified or []
+    if corrections_requested or clarifications_requested:
+        # A narrow capability a seller may hold, unlike inventory:adjust. It
+        # covers a size clarified at the counter too: bounded the same way,
+        # and it changes no total, where «фізично є» adds a coat.
+        scope.require(Permission.INVENTORY_CORRECT_DURING_SALE, store_id)
+    if shortages_requested:
+        # Required separately: taking stock off a shelf is not the same
+        # authority as putting it on, and neither implies the other.
+        scope.require(Permission.INVENTORY_REPORT_MISSING_DURING_SALE, store_id)
+
+    basket = _basket(
+        scope,
+        store_id=store_id,
+        lines=lines,
+        currency_code=currency_code,
+        corrections_requested=corrections_requested,
+        shortages_requested=shortages_requested,
+        clarifications_requested=clarifications_requested,
+        credit_terms=credit_terms,
+        payment_method=payment_method,
+        outage=outage,
+    )
+    lines = basket.lines
+    request_fingerprint = basket.fingerprint
     # Invariant I23: the person may sell, but may this store sell *here*?
     # Checked before any row is locked, and before any stock is read.
     #
@@ -924,6 +967,79 @@ async def create_sale(
                 # says whether an order holds the units.
                 refusal.details["correctable"] = False
             raise
+
+
+async def own_sale(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    store_id: uuid.UUID,
+    command_id: uuid.UUID,
+    lines: list[SaleLineInput],
+    currency_code: str,
+    found_in_store: list[FoundInStore],
+    missing_in_store: list[MissingInStore],
+    size_clarified: list[SizeClarified],
+    credit_terms: Mapping[str, str] | None,
+    payment_method: PaymentMethod | None,
+    outage: OutageMark | None,
+    refusal: DomainError,
+) -> dict[str, Any]:
+    """What a sale resent by whoever sold it recorded, once they may no
+    longer make it; never a new one (owner decision, 2026-10-18, as a
+    return's and a debt payment's).
+
+    A phone keeps a sale whose answer it never heard, and holds its till
+    until it learns the outcome (ADR-0013). Were the resend refused as a new
+    sale is, a person whose right was taken away meanwhile would never learn
+    it, and the till would stay held. So the one who typed it is answered
+    what it recorded — the receipt they were given, or would have been, read
+    or not — for the very request that recorded it: the print names its
+    person. When nothing was recorded under it, `refusal` says so
+    (`details.recorded = false`), and the phone settles it. Anyone else's,
+    another request under it, or a basket answered with an empty shelf, is
+    given `refusal` as it came. Under the command's lock, which a first
+    sending still running holds: the lookup is conclusive. Writes nothing."""
+    if not lines:
+        raise ValidationFailedError("A sale must contain at least one line")
+    basket = _basket(
+        scope,
+        store_id=store_id,
+        lines=lines,
+        currency_code=currency_code,
+        corrections_requested=found_in_store,
+        shortages_requested=missing_in_store,
+        clarifications_requested=size_clarified,
+        credit_terms=credit_terms,
+        payment_method=payment_method,
+        outage=outage,
+    )
+    await lock_command(session, organization_id=scope.organization_id, command_id=command_id)
+    existing = await session.scalar(
+        select(Sale).where(
+            Sale.organization_id == scope.organization_id, Sale.command_id == command_id
+        )
+    )
+    if existing is None:
+        if (
+            await session.scalar(
+                select(ShelfShortage.id).where(
+                    ShelfShortage.organization_id == scope.organization_id,
+                    ShelfShortage.command_id == command_id,
+                )
+            )
+            is None
+        ):
+            refusal.details.setdefault("recorded", False)
+        raise refusal
+    if (
+        existing.seller_user_id != scope.user_id
+        or existing.command_fingerprint != basket.fingerprint
+        or existing.response_snapshot is None
+    ):
+        raise refusal
+    answer: dict[str, Any] = existing.response_snapshot
+    return answer
 
 
 async def _new_sale(
@@ -1261,6 +1377,7 @@ __all__ = [
     "correction_ids",
     "create_sale",
     "money",
+    "own_sale",
     "reclassification_ids",
     "shortage_ids",
 ]

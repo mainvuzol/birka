@@ -305,7 +305,11 @@ async def test_where_it_goes_is_corrected_while_open_and_every_version_stays(mak
         command_id=command,
         **shipping(carrier="UKRPOSHTA", waybill="0500012345678"),
     )
-    assert reader.status_code == 403, reader.text
+    # Whoever wrote it, who may now only read, is answered what it recorded
+    # (owner decision, 2026-10-18); a new one is refused, said never recorded
+    # (`test_customer_orders.py`).
+    assert reader.status_code == 200, reader.text
+    assert reader.json() == replayed.json() | {"same_waybill": []}
 
     for refused, reason in (
         (shipping(), "CARRIER"),

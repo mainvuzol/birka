@@ -86,9 +86,12 @@ class RequestScope:
         Called at the command boundary, which for every endpoint here is the
         router — before the idempotency key is claimed, and before a stored
         response is replayed, so that a revoked grant cannot keep returning a
-        success it was once entitled to — but for a return, a debt payment
-        and a write-off answered to whoever made them (`refunds.own_refund`,
-        `credit.service._own`; owner decisions, 2026-10-18 and 2026-10-21). What
+        success it was once entitled to — but for a return, a debt payment,
+        a write-off, a sale, a delivery, a stock correction, a stocktake's
+        count and an order's step answered to whoever made them
+        (`refunds.own_refund`, `credit.service._own`, `sales.own_sale`,
+        `inventory._own_answer`, `stocktake.own_count`, `orders._own`; owner
+        decisions, 2026-10-18 and 2026-10-21). What
         matters is not which file holds the call but that the decision is made
         from this scope, which is rebuilt from the database on every request,
         and never from anything the client sent (invariants I12 and I13).

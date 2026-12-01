@@ -2814,7 +2814,8 @@ Asked after #105, each answer the option recommended:
   resend was told nothing was: accepted as a known risk.
 - **The same rule for a kept sale, debt payment, delivery, stock correction
   or order's step** whose person lost the right: yes, later — after
-  «Борги»'s list (backlog).
+  «Борги»'s list (backlog). *(The debt payment built 2026-10-21; the
+  others, with a stocktake's count, 2026-12-01.)*
 
 How they are carried out, not decided by the owner:
 - **Every refusal of where the goods would go** — the store's reach of the
@@ -12753,3 +12754,69 @@ and when, are as before.
   the card's line with that row's day and number while it is read** (leftover
   of #255): never «00.00 · № 00000000», which in a narrow face breaks where
   the real number does not.
+
+## Chosen in chat — 2026-12-01 (a kept sale, delivery, stock correction, stocktake's count and order's step — a new order its first — answered to whoever lost the right, as a kept return is)
+
+After #256 the user chose «Kept ops without right» from the plan: the
+owner's rule of 2026-10-18 above, «the same rule for a kept sale, debt
+payment, delivery, stock correction or order's step whose person lost the
+right», the debt payment built on 2026-10-21. The server and the phone; no
+migration, no new table, nothing new written.
+
+How they are carried out, not decided by the owner:
+- **The server answers a sale, a delivery, a stock correction, a
+  stocktake's count or an order's step — a new order its first, as the
+  phone keeps it with the steps — resent by whoever may no longer make it**
+  with what that very request recorded — the sale, the delivery, the
+  correction, the count, the order as its step left it — or, when
+  nothing was recorded under its command, refuses for the right saying so
+  (`recorded: false`), so the phone settles it and that store's screens on
+  that phone are free. Looked up under the command's own lock, which a
+  first sending still running holds; nothing is written, the key's claim
+  rolled back. Anyone else's command, or another request under the same
+  command, is refused as it came, saying nothing of what was recorded; the
+  same key from another person, `IDEMPOTENCY_CONFLICT`, as a return's.
+- **Only a right taken away goes there:** a permission gone — to sell, to
+  sell in parts, to correct or mark a shortage during a sale, to take an
+  order's goods back, to receive,
+  to take goods borrowed or on consignment, to correct, to count — or a
+  private warehouse's own permission, its refusal now naming
+  `reason: PRIVATE_WAREHOUSE`. A store this person no longer belongs to, a
+  store that does not trade, a warehouse the store no longer reaches or
+  closed, «Брак», an unknown stocktake or order are refused as before,
+  before any lookup, and the phone keeps the command (owner, 2026-10-08).
+  A return's warehouse no longer reached or closed is answered too (owner,
+  2026-10-18): whether these should be, a reading for the owner.
+- **A sale's answer needs no right to read sales;** losing only that right
+  still refuses the replay, as before. A sale's command answered with an
+  empty shelf (the shortage recorded under it) is refused as it came,
+  never said unrecorded: the shelf was.
+- **An order's answer names no other order:** the same waybill's are left
+  out, as for someone who may no longer read orders.
+- **A body the server refuses is refused first:** 422 before the right's
+  403, as before; the phone never sends one.
+- **The phone's words for the right** (to be confirmed), as a payment's:
+  kept, the refusal saying nothing, «Продаж ще не підтверджено: у вас
+  більше немає права продавати. Зверніться до менеджера.»; settled as
+  recorded nothing, «Продаж не записано: … Якщо товар уже віддали покупцю
+  — передайте папір менеджеру, щоб внести продаж з паперу.»; «Приймання»,
+  «Коригування», «Підрахунок» and «Операцію «…»» the same, with no paper
+  line, but «Клієнт забрав»'s: «Якщо товар уже віддали — передайте папір
+  менеджеру, щоб внести продаж з паперу за цінами замовлення.». The right
+  named: продавати, продавати частинами, виправляти залишок / позначати
+  нестачу під час продажу, приймати товар, приймати позичене й під
+  реалізацію, коригувати залишки, проводити інвентаризацію, an order's
+  step «працювати із замовленнями»; a private warehouse «у вас більше
+  немає доступу до цього складу». A manager's own right — to correct, to
+  count, to take goods borrowed or on consignment — says «Зверніться до
+  власника», as a write-off's; the others, «до менеджера». Recorded,
+  «… записано один раз», as any.
+- **An order's step answered to someone who may no longer see orders**
+  says «Операцію «…» записано один раз» over the screen they are on, with
+  «Зрозуміло», never opening «Замовлення» — a new order's too («Операцію
+  «Резервування замовлення» …», never «Зарезервовано…», which names no
+  order they can open), and «Клієнт забрав»'s, which is otherwise said on
+  the card (review); the order read back and refused, the step's own answer
+  stands.
+
+Built on 2026-12-01; see the [report](kept-ops-without-right-report.md).

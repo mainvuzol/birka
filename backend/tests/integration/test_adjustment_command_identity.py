@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -31,6 +32,8 @@ from tests.integration.test_sale_command import make_shop
 pytestmark = [pytest.mark.integration, requires_database()]
 
 ADJUSTER = frozenset({Permission.INVENTORY_ADJUST, Permission.INVENTORY_VIEW})
+# Whoever may no longer correct stock: the right taken away meanwhile.
+VIEWER = frozenset({Permission.INVENTORY_VIEW})
 
 
 @pytest.fixture
@@ -41,15 +44,19 @@ async def maker():
 
 
 @asynccontextmanager
-async def client_for(maker, shop, permissions=ADJUSTER):
+async def client_for(maker, shop, permissions=ADJUSTER, *, user_id=None):
     app = create_app(Settings(app_env="local", session_secret="adjustment-secret-32-bytes-long!"))
 
     async def sessions():
         async with maker() as session:
             yield session
 
+    scope = shop.scope(permissions)
+    if user_id is not None:
+        # Someone else of the same shop.
+        scope = replace(scope, user_id=user_id)
     app.dependency_overrides[session_dependency] = sessions
-    app.dependency_overrides[get_current_scope] = lambda: shop.scope(permissions)
+    app.dependency_overrides[get_current_scope] = lambda: scope
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://back-office"
     ) as client:
@@ -69,12 +76,22 @@ def correction(shop, command_id, *, delta=7, reason="STOCKTAKE", note=None, loca
     }
 
 
-async def post(client, body):
+async def post(client, body, key=None):
     return await client.post(
         "/api/v1/inventory/adjustments",
-        headers={"Idempotency-Key": str(uuid.uuid4())},
+        headers={"Idempotency-Key": key or str(uuid.uuid4())},
         json=body,
     )
+
+
+async def keys_kept(maker, *keys: str) -> int:
+    async with maker() as session:
+        found = await session.scalar(
+            select(func.count())
+            .select_from(IdempotencyRecord)
+            .where(IdempotencyRecord.key.in_(keys))
+        )
+    return found or 0
 
 
 async def held(maker, shop) -> tuple[int, int]:
@@ -219,15 +236,52 @@ async def test_the_ledger_row_names_the_adjustment_that_caused_it(maker):
     assert adjustment.note == "Знайдено на складі"
 
 
-async def test_a_replay_is_refused_once_the_right_to_adjust_is_gone(maker):
+async def test_a_replay_is_answered_only_to_whoever_made_it_once_the_right_is_gone(maker):
+    """Invariant I13, but for whoever corrected the stock (owner decision,
+    2026-10-18, as a return's): their phone learns what it recorded, from
+    the cache and past it, and nothing is applied again nor any key claimed.
+    Anyone else, and another request under its command, is refused as
+    before, never told whether anything was recorded."""
     async with maker() as session:
         shop = await make_shop(session)
     command_id = uuid.uuid4()
+    key = str(uuid.uuid4())
     async with client_for(maker, shop) as client:
-        first = await post(client, correction(shop, command_id))
+        first = await post(client, correction(shop, command_id), key)
         assert first.status_code == 201, first.text
-    await forget_the_cache(maker)
-    async with client_for(maker, shop, frozenset({Permission.INVENTORY_VIEW})) as client:
-        refused = await post(client, correction(shop, command_id))
-    assert refused.status_code == 403
+    late_key = str(uuid.uuid4())
+    async with client_for(maker, shop, VIEWER) as client:
+        cached = await post(client, correction(shop, command_id), key)
+        await forget_the_cache(maker)
+        durable = await post(client, correction(shop, command_id), late_key)
+        changed = await post(client, correction(shop, command_id, delta=3))
+    async with client_for(maker, shop, VIEWER, user_id=uuid.uuid4()) as client:
+        theirs = await post(client, correction(shop, command_id))
+    for answer in (cached, durable):
+        assert answer.status_code == 201, answer.text
+        assert answer.json() == first.json()
+    for answer in (changed, theirs):
+        assert answer.status_code == 403, answer.text
+        assert answer.json()["code"] == "PERMISSION_DENIED"
+        assert "recorded" not in answer.json()["details"], answer.text
     assert await held(maker, shop) == (7, 1)
+    assert await keys_kept(maker, late_key) == 0
+
+
+async def test_a_correction_never_applied_is_said_so_once_the_right_is_gone(maker):
+    """The phone kept a correction that never reached the server, and its
+    person lost the right meanwhile: told that nothing was recorded, each
+    time, so the phone settles it."""
+    async with maker() as session:
+        shop = await make_shop(session)
+    command_id = uuid.uuid4()
+    key = str(uuid.uuid4())
+    async with client_for(maker, shop, VIEWER) as client:
+        answers = [await post(client, correction(shop, command_id), key) for _ in range(2)]
+    for answer in answers:
+        assert answer.status_code == 403, answer.text
+        assert answer.json()["details"]["recorded"] is False, answer.text
+        assert answer.json()["details"]["permission"] == Permission.INVENTORY_ADJUST.value
+    assert answers[1].json() == answers[0].json()
+    assert await held(maker, shop) == (0, 0)
+    assert await keys_kept(maker, key) == 0

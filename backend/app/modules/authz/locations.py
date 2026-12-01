@@ -54,6 +54,10 @@ async def require_stock_access(
                 "Private stock location requires a direct managing-store permission",
                 permission=permission.value,
                 store_id=str(store_id),
+                # Named, so a kept operation refused here says the warehouse
+                # is no longer theirs, not that the right is gone (owner
+                # decision, 2026-10-18).
+                reason="PRIVATE_WAREHOUSE",
             )
 
 
