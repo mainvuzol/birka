@@ -735,3 +735,58 @@ What is measured is unchanged. Within a case, requests follow each other
 far sooner than 1 s, so the samples still ride warm connections. Only a
 connection idle between cases is replaced, in the warm-up, which is not
 measured. No budget or case changed. The job itself is left to CI.
+
+## Update — 2026-12-03: a kept sale answered to whoever lost the right
+
+#257 changed `POST /sales`: the basket's checks and its print were lifted
+out of `create_sale` into `_Basket`, and a sale resent by whoever may no
+longer sell is looked up and answered (`own_sale`) instead of refused
+([report](kept-ops-without-right-report.md)). #258 did not touch it. An
+ordinary sale's path was meant to stay the same; this reading checks it,
+as row 22 asks after every change to `POST /sales`.
+
+**The same statements.** A one-line sale in `test_outage_mark.py`'s world
+(two shops, a shared warehouse), counted with SQLAlchemy's
+`before_cursor_execute`, a first sale and the next: 38 statements each, the
+same text in the same order, on main before #257 (`5ba3d560`) and now
+(`1c2cd133`). A scratch test, not kept.
+
+**The release reading,** checklist row 22: three runs, each on a fresh
+database migrated to head, on the laptop and PostgreSQL 16.2, the API in
+its `ci` environment, every case gated (`BIRKA_PERF_GATE=all`). Evidence:
+[`output/verification/2026-12-03-kept-ops-hot-path/`](../../output/verification/2026-12-03-kept-ops-hot-path/).
+The two «every warehouse» cases, added with the till's two warehouses on
+2026-10-17 (#98) and run by CI on every pull request, are in a release
+reading for the first time.
+
+| Case | p95, 2026-10-15 (worst of 3) | **p95, 2026-12-03 (worst of 3)** | p50 now | Budget |
+|---|---|---|---|---|
+| `GET /catalog/stock-options` | 12.2 | **14.1** | 11.7–11.9 | 300 ms |
+| `GET /catalog/stock-options`, 6 sellers | 74.5 | **78.1** | 27.0–27.7 | 300 ms |
+| `POST /sales`, 1 line | 12.1 | **13.3** | 10.7–11.3 | 500 ms |
+| `POST /sales`, 1 line, 6 sellers | 53.3 | **58.1** | 39.0–40.0 | 500 ms |
+| `POST /sales`, 4 lines, 6 sellers | 84.8 | **95.1** | 56.9–59.0 | 500 ms |
+| `POST /sales`, same coat, 6 sellers | 87.7 | **53.1** | 42.0–42.1 | 500 ms |
+| `POST /sales`, paid in parts | 10.9 | **14.2** | 10.6–10.9 | 500 ms |
+| `POST /sales`, paid in parts, 6 sellers | 65.8 | **69.7** | 46.9–47.2 | 500 ms |
+| `GET /catalog/stock-options · search` | 19.3 | **21.4** | 10.2–14.0 | 300 ms |
+| `GET /catalog/stock-options · search`, 6 sellers | 95.5 | **91.2** | 30.3–30.6 | 300 ms |
+| `GET /catalog/stock-options · every warehouse` | — | **11.3** | 9.5–9.6 | 300 ms |
+| `GET /catalog/stock-options · every warehouse`, 6 sellers | — | **85.9** | 26.5–27.2 | 300 ms |
+
+- **Every case passes in every run, gated.** The worst p95 is 95.1 ms, a
+  four-line sale by six sellers, against 500: about 5× headroom; the
+  search by six sellers, 91.2 against 300.
+- **Typical times are about a tenth to a sixth above 2026-10-15:** a
+  one-line sale by six sellers p50 39.0–40.0 ms against 33.8–34.3, and the
+  catalogue read by six sellers, which #257 does not touch, 27.0–27.7
+  against 23.7–25.1. So the same laptop then read main before #257 and
+  now, alternately, three times each on fresh databases: the two are
+  indistinguishable in every case (a one-line sale by six sellers p50
+  38.8–40.2 against 39.5–40.3; four lines 57.4–59.4 against 58.0–58.5; the
+  catalogue read 25.4–27.3 against 26.8–27.6; the tails scatter on both
+  sides — the same coat by six sellers 54.0–91.5 before, 51.7–56.5 now).
+  The difference from 2026-10-15 is the machine on the day, not the change.
+  Evidence: [`ab/`](../../output/verification/2026-12-03-kept-ops-hot-path/ab/).
+
+This closes row 22 again, for the laptop.
