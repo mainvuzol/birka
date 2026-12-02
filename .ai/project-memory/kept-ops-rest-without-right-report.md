@@ -76,7 +76,8 @@ that phone in that store until the right came back (risk register).
   closing «Каса», its expenses and selling.
 - **The same narrow window** as a return's and a debt's (accepted there by
   the owner): a first sending stalled before it takes its lock while the
-  right is taken away. Not yet put to the owner for these (risk register).
+  right is taken away. Put to the owner in the owner pack on 2026-12-02
+  (№ 91; the extension itself is № 88), unanswered (risk register).
 
 ## How it was built and proven
 

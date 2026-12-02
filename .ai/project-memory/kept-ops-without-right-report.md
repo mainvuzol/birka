@@ -53,7 +53,8 @@ chosen the same answer for them, later; after #256 the user chose it next.
 
 ## Decided here, not by the owner
 
-Readings for the owner, each built as described:
+Readings for the owner, each built as described (put to her in the owner
+pack on 2026-12-02: № 88–91):
 - **Which refusals are looked up.** Only a right gone, or a private
   warehouse's own permission. A store not theirs or not trading, a
   warehouse the store no longer reaches or closed, «Брак», an unknown
