@@ -12895,8 +12895,10 @@ How they are carried out, not decided by the owner:
   записувати витрати з каси, видавати й вносити готівку, змінювати спосіб
   оплати чужих операцій, виправляти каталог, керувати магазинами мережі,
   продавати. A manager's own right, or the owner's — the suppliers', the
-  catalogue's, cash out and in, another's way, the stores — says
-  «Зверніться до власника»; closing «Каса», its expenses and selling, «до
-  менеджера».
+  catalogue's, cash out and in, another's way, the stores, marking a
+  shortage during a sale — says «Зверніться до власника»; closing «Каса»,
+  its expenses and selling, «до менеджера». *(Marking a shortage was said
+  «до менеджера» until 2026-12-02, a slip found by the owner pack's
+  review: `OWNERS_TO_GIVE` lacked it.)*
 
 Built on 2026-12-01; see the [report](kept-ops-rest-without-right-report.md).

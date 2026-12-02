@@ -193,6 +193,13 @@ high-severity bug. What it found, and what became of it:
     no more;
   - someone who lost only the right to read sales still has an empty
     shelf's reading refused, as a sale's after #257.
+- **Found after the merge (owner pack's review, 2026-12-02), fixed:** a
+  manager made a seller, whose kept empty shelf is refused for the right
+  to mark a shortage during a sale — a manager's own — was told
+  «Зверніться до менеджера», not «до власника»: `OWNERS_TO_GIVE`
+  (`frontend/src/cash/errors.ts`) lacked it. Added; a journey in the
+  table (`outage.spec.ts`, «empty shelf of a manager made a seller»,
+  three answers) failed before it and passes now. 1371 journeys.
 
 ## Not covered here
 
