@@ -5870,6 +5870,34 @@ test.describe("10. a kept operation the phone settles says what became of it", (
       right: "продавати",
       whom: "менеджера",
     },
+    {
+      // A manager made a seller: the right to mark a shortage during a sale
+      // is a manager's own, only the owner gives it back (review of the
+      // owner pack, 2026-12-02).
+      name: "empty shelf of a manager made a seller",
+      key: saleKey,
+      path: "/shelf-shortages",
+      stored: JSON.stringify({
+        ...shelf,
+        emptyShelf: true,
+        body: {
+          ...shelf.body,
+          payment_method: undefined,
+          missing_in_store: [{ line_index: 0, quantity: 0 }],
+        },
+      }),
+      lose: "inventory:report_missing_during_sale",
+      permission: "inventory:report_missing_during_sale",
+      storeId: ids.store,
+      status: 201,
+      answer: { id: randomUUID(), store_id: ids.store, lines: [] },
+      check: null,
+      what: "Запис нестачі",
+      done: "Продажу не було",
+      nothing: "Нестачу",
+      right: "позначати нестачу під час продажу",
+      whom: "власника",
+    },
   ])
     for (const answer of ["recorded", "nothing", "unproven"] as const)
       test(`a kept ${kept.name} whose person lost the right, answered ${answer}, says so in the right's words, never «Немає доступу» (decided 2026-12-01)`, async ({

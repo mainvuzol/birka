@@ -949,9 +949,9 @@ the review of the built change raised.
 - **A right taken away while a phone keeps an operation that needs it holds
   that phone in that store only for a decision on a catalogue match**
   (owner, 2026-10-18 and 2026-10-21, for a return, a debt payment, a
-  write-off, a sale, a delivery, a stock correction, a stocktake's count and
-  an order's step, built by 2026-12-01; the rest decided in chat and built
-  2026-12-01, to be confirmed). A kept catalogue decision resent by a person
+  write-off, a sale, a delivery, a stock correction and an order's step,
+  built by 2026-12-01; a stocktake's count, a new order and the rest decided
+  in chat and built 2026-12-01, to be confirmed — owner pack № 88). A kept catalogue decision resent by a person
   who may no longer make it is refused before its lookup, with no
   `recorded`, and waits until the right is back, as a blocked store's do:
   its identity names no person who made it, so another person's could not
@@ -987,8 +987,9 @@ the review of the built change raised.
     window as a return's; **accepted by the owner** (2026-10-22).
   - The same narrow window for every command answered so since 2026-12-01:
     a first sending stalled before it takes its lock, for longer than the
-    phone waits, while the right is taken away. Not yet put to the owner
-    (a reading, as the window accepted twice).
+    phone waits, while the right is taken away. Put to the owner in the
+    owner pack on 2026-12-02 (№ 91), unanswered: a reading, as the window
+    accepted twice.
 - **Cash taken out during an outage, pressed and kept, may also go on
   paper** (review, 2026-10-22; a reading for the owner). The sellers' page
   says to write cash taken out during an outage on paper and record it

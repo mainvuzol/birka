@@ -365,6 +365,8 @@ const RIGHTS: Record<string, string> = {
  * to write off a debt says «Зверніться до власника» (2026-10-21). */
 const OWNERS_TO_GIVE = new Set([
   "inventory:adjust",
+  // An empty shelf's, at the till (review of the owner pack, 2026-12-02).
+  "inventory:report_missing_during_sale",
   "supplier:debt",
   "supplier:return",
   "supplier:write_off",

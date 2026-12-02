@@ -76,7 +76,8 @@ that phone in that store until the right came back (risk register).
   closing «Каса», its expenses and selling.
 - **The same narrow window** as a return's and a debt's (accepted there by
   the owner): a first sending stalled before it takes its lock while the
-  right is taken away. Not yet put to the owner for these (risk register).
+  right is taken away. Put to the owner in the owner pack on 2026-12-02
+  (№ 91; the extension itself is № 88), unanswered (risk register).
 
 ## How it was built and proven
 
@@ -192,6 +193,13 @@ high-severity bug. What it found, and what became of it:
     no more;
   - someone who lost only the right to read sales still has an empty
     shelf's reading refused, as a sale's after #257.
+- **Found after the merge (owner pack's review, 2026-12-02), fixed:** a
+  manager made a seller, whose kept empty shelf is refused for the right
+  to mark a shortage during a sale — a manager's own — was told
+  «Зверніться до менеджера», not «до власника»: `OWNERS_TO_GIVE`
+  (`frontend/src/cash/errors.ts`) lacked it. Added; a journey in the
+  table (`outage.spec.ts`, «empty shelf of a manager made a seller»,
+  three answers) failed before it and passes now. 1371 journeys.
 
 ## Not covered here
 
