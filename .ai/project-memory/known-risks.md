@@ -1566,6 +1566,16 @@ See the [report](till-redesign-5-report.md).
 - **A coat from the catalogue kept in the basket when the paper switch is
   ticked** is refused at the press, as any coat the books hold none of is
   from paper (ADR-0013 §6), and the refusal says to ask a manager.
+- **Going back by the code alone across `0041` keeps every record but
+  misreads one kind:** until the server is upgraded again, the old code
+  reads the first days' paper already typed as an outage's, «продано під
+  час збою», and refuses a new one. A phone that keeps a first days'
+  operation is held meanwhile, and its data must not be cleared
+  ([server runbook](server-runbook.md#going-back)). `0041`'s downgrade
+  refuses once any such row exists. Rehearsed through the API on
+  2026-12-03 with a first days' sale, going back to `0038`'s code; a phone's
+  side, a first days' return or payment, and `0040`'s code were not
+  ([report](update-goback-rehearsal-2026-12-03-report.md)).
 - **The guides' new words** (the paper guide's «Сервер не відповідав», the
   server guides' first-days step) were confirmed by the owner on
   2026-10-16.
