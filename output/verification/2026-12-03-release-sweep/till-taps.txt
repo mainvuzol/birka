@@ -1,0 +1,8 @@
+
+Running 4 tests using 1 worker
+
+[1/4] [mobile-chromium] › e2e/till-taps.spec.ts:183:3 › a coat with a price is sold in three taps — the search, its size, a way — in a store with one warehouse
+[2/4] [mobile-chromium] › e2e/till-taps.spec.ts:183:3 › a coat with a price is sold in three taps — the search, its size, a way — in a store with two warehouses, a cell each
+[3/4] [mobile-chromium] › e2e/till-taps.spec.ts:212:1 › paid in parts, in five taps: the search, its size, the tray's row, «Оплата частинами», a way — the keyboard moving through the customer and closing the sheet
+[4/4] [mobile-chromium] › e2e/till-taps.spec.ts:251:1 › a way tapped twice, the server quick: the receipt stays where the second tap lands, «Новий продаж» taking taps 0.7 s on and a key at once (audit 2026-11-20, frame P1-1)
+  4 passed (4.9s)

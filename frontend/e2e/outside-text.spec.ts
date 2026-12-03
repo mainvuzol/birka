@@ -269,6 +269,39 @@ test("text from outside is shown with its hidden characters marked, on every scr
   await openModel(page, tag, new RegExp(tag));
   await shownSafely(page, `${tag}${marks[RLO]}21 шт`, `чорний${marks[ZWSP]}`);
 
+  // «Сьогодні», where whoever reads the report opens (2026-10-30): its
+  // search finds the model and the customer, each row's words read whole
+  // (2026-11-04; release sweep, 2026-12-03).
+  await page.goto("about:blank");
+  await page.goto(
+    `/#${new URLSearchParams({ tgWebAppData: initData(fixture.telegram_user_id, "Оля") }).toString()}`,
+  );
+  await openStore(page, "Основний MAIN");
+  await expect(
+    page.getByRole("heading", { name: "Сьогодні", exact: true }),
+  ).toBeVisible();
+  const found = (path: string): Promise<unknown> =>
+    page.waitForResponse(
+      (response) =>
+        response.url().includes(path) &&
+        new URL(response.url()).searchParams.get("query") === tag,
+    );
+  const bothFound = Promise.all([
+    found("/catalog/stock-options?"),
+    found("/credits/customers?"),
+  ]);
+  await page
+    .getByRole("searchbox", { name: "Модель, покупець або ТТН" })
+    .fill(tag);
+  await bothFound;
+  // The model's own row, not the customer's goods that name it too.
+  await expect(
+    page
+      .getByRole("region", { name: "Товар", exact: true })
+      .getByText(`${tag}${marks[RLO]}21 шт чорний${marks[ZWSP]}`),
+  ).toBeVisible();
+  await shownSafely(page, `Марта ${tag}${marks[LRI]}`);
+
   // «Моделі».
   await open(page, fixture.telegram_user_id, "Оля", "Моделі");
   await page.getByLabel("Знайти модель").fill(tag);

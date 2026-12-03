@@ -220,8 +220,9 @@ Follow the [backup runbook](backup-restore-runbook.md#setting-it-up), steps
 - the read-only user for the owner's computer.
 
 **The release is not done until the owner's «Резервні копії» section shows
-a good night.** It is under «Ще», beside «Продаж», «Повернення», «Борги» and
-«Каса»; «Ще ⚠» says a night or the server needs the owner.
+a good night.** It is a row under «Ще», saying «в порядку, уночі о …»;
+when a night or the server needs the owner, «Ще» carries a dot in the
+warning's colour and the row says «потрібна ваша увага».
 
 ### 8a. Being told when something fails
 
@@ -559,9 +560,10 @@ type it in when the server answers
   «Повернення записано один раз»), or «… не записано», and only then is its paper
   line typed. A phone left closed keeps it. A
   lost phone's lines go to a manager, who checks its sales and returns in
-  «Звіт» and its debt payments in «Борги» before typing them: «Звіт» shows
-  debt payments only as one sum, and each debt's history in «Борги» names
-  who took each payment and when (owner, 2026-10-08).
+  «Звіт» and its debt payments in «Покупці» («Борги» until 2026-11-01)
+  before typing them: «Звіт» shows debt payments only as one sum, and each
+  debt's history in «Покупці» names who took each payment and when
+  (owner, 2026-10-08).
 - **A store blocked, or a warehouse closed, while a phone keeps an
   operation there** holds that phone in that store until the store trades
   again or the warehouse reopens: the server refuses the resend before it
@@ -655,6 +657,12 @@ nothing more: it adds three tables. `backup-watch` sends the owner a
 finished stocktake's sum, so it is rebuilt and restarted with the rest, as
 always. A page left open shows no stocktake until it is reopened.
 
+**The update that brings `0041` (the mark «з паперу», the first days'
+paper)** needs nothing more: it adds one column to sales, returns and debt
+payments, false on every row, and rewrites no table. A page left open sends
+an outage's mark as it always did and shows the old texts. Reopen the app
+after it, as always.
+
 ## Going back
 
 1. **The code alone.**
@@ -698,6 +706,22 @@ always. A page left open shows no stocktake until it is reopened.
      waits until the server is upgraded again. One narrow case holds a
      phone: a count recorded whose answer was lost, resent to the old
      server, is refused and stays kept until the server is upgraded again.
+   - **Across `0041` (the mark «з паперу») nothing recorded is lost,** in
+     the same way: the old code leaves the new column to its default, and
+     refuses a sale, return or debt payment of the first days' paper from a
+     page of the new version (its mark holds a field the old one does not
+     take), so nothing is recorded. But the old code reads the first days'
+     paper already typed as an outage's, «продано під час збою», until the
+     server is upgraded again; and its own paper mode knows only the
+     outage's mark, so the first days' paper waits for the upgrade, since
+     a mark is never changed. A phone that still keeps a first days' sale,
+     return or payment, recorded or not, is held: a page of the new version
+     left open resends it and is refused before the lookup; reopened on the
+     old build, as going back asks, the page cannot read it at all («Не
+     вдалося прочитати збережений продаж. Не очищайте дані застосунку;
+     зверніться до менеджера.», and the like for a return or a payment)
+     and holds its other operations. Either way it waits until the server
+     is upgraded again and the app reopened; its data must not be cleared.
    - **Not across `0038` (customers' data) once a customer is erased:** by
      the owner, or by the hourly erasure as soon as any debt is past its
      term. The old code cannot read a debt with no name: «Борги» with
@@ -722,6 +746,8 @@ always. A page left open shows no stocktake until it is reopened.
      час збою»: `0038` cannot hold it, and the mark is never changed.
    - `0040` refuses once any stocktake exists: `0039` cannot say which
      corrections were one stocktake. The corrections themselves stay.
+   - `0041` refuses once any sale, return or debt payment carries the mark
+     «з паперу»: `0040` cannot hold it, and the mark is never changed.
    - The downgrade is run by the new release's code, which knows it, and
      only then the old code is checked out:
      ```sh
