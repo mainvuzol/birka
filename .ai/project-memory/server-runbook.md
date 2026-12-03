@@ -175,7 +175,14 @@ This creates:
 Add `--with-child-warehouse` if the second store has a warehouse of its
 own. That warehouse is private to `SECOND`. Even the owner reaches it only
 with a role in `SECOND` itself (`scripts.people grant … --store SECOND`, step
-7). The seed is safe to run again: it keeps what exists.
+7). The seed is safe to run again: it keeps what exists. So the flag may
+also come later, once the shops trade: the same command with the flag adds
+that warehouse alone. Keep the first run's `--org-name` exactly
+(`scripts.people list` shows it in brackets). The seed finds the
+organization by that name: another name makes a second one, with the owner
+in both, and then the owner cannot sign in at all. The stores keep their
+names, and the shared warehouse's stock and who works where stay as they
+were (rehearsal, 2026-12-03).
 
 **A name is changed later on the owner's word**, as people are:
 
@@ -200,8 +207,27 @@ docker compose run --rm --no-deps api python -m scripts.people grant \
 docker compose run --rm --no-deps api python -m scripts.people list
 ```
 
-See the [people report](people-report.md) for removing someone, or turning
-them off in every store.
+A seller of the second store: `--store SECOND`. A manager: `--role MANAGER`,
+with `--store` for one store or `--all-stores` for every store. See the
+[people report](people-report.md) for removing someone, or turning them off
+in every store.
+
+**The second store's own warehouse** (step 6) is reached only through a
+role in `SECOND` itself. A role in every store does not reach it, the
+owner's included: whoever holds only that one is not offered the warehouse,
+does not see its list, and is refused there. So, on the owner's word, before
+its list (step 9), the same `grant … --store SECOND`:
+- `--role OWNER` for whoever approves its list (Q5). For the owner, that
+  is their own Telegram ID, as both `--approved-by` and
+  `--telegram-user-id`;
+- `--role MANAGER` for whoever fills it and answers its lines, if not the
+  same person;
+- `--role SELLER` for whoever sells from it.
+
+A role given counts on the server at once: nobody signs in again
+(rehearsal, 2026-12-03, through the API). The app reads a person's stores
+when it opens, so someone given a store closes the app and opens it again
+from the bot. The screens were not tried.
 
 **A lost phone** (owner decision, 2026-10-03): on the owner's word, end
 every sign-in of that person. They keep their stores and roles, and open the
@@ -406,7 +432,8 @@ For each warehouse, in this order:
    to `SECOND` (step 6). Its list is filled and answered by someone holding
    `snapshot:import` in `SECOND` itself, and approved by whoever holds the
    owner's role there (Q5). The network's owner and managers do not reach
-   it through their network-wide roles.
+   it through their network-wide roles: the roles in `SECOND` it needs are
+   given in step 7.
 7. **The paper sales.** Sales made on paper since the count are entered at
    the till only after the approval (Q2), with the mark «з паперу» (owner
    decisions, 2026-10-15 and 2026-10-16): «Вношу продаж з паперу» →
