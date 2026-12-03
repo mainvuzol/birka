@@ -26,7 +26,7 @@ Ukrainian page's commands are this runbook's.
 
 | | |
 |---|---|
-| A server | Linux with Docker Engine and the Compose plugin. 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on CI: a two-CPU runner served six sellers asking back to back within budget, while also running the load ([figures](hot-path-budget-report.md#update--2026-10-01-the-first-postgresql-17-figures-and-what-ci-fails-on)). The nightly drill restores a full copy beside the database, so leave room for two. |
+| A server | Linux with Docker Engine and the Compose plugin. 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
 | A domain name | its DNS `A` record pointing at the server, and no `AAAA` record: compose gives its network no IPv6, so every IPv6 client would reach the API as one address and share one sign-in limit. Telegram opens a Mini App only over HTTPS; Caddy gets the certificate itself. |
 | Open ports | 22 (SSH), 80, and 443 over TCP and UDP (UDP for HTTP/3). Nothing else: the database and the API are never published. |
 | The clock | synchronized (`timedatectl` says `System clock synchronized: yes`). Telegram's sign-in data is refused when its time is in the future, or more than an hour old. |
@@ -834,13 +834,19 @@ Caddy's tag already named a newer build than the one pinned on 2026-10-10.
 ## The hot path on this server (optional)
 
 The release reading (checklist row 22) is taken on a laptop and in CI, and
-there every case must pass (owner, 2026-10-03). It cannot be repeated on
-the server with the server's own images: the harness
-(`scripts.measure_hot_path`) needs `httpx`, which only the tests install,
-and the images hold the app's locked packages alone (tried in Docker on
-2026-10-09, [report](container-limits-report.md)). Measuring on the server
-would need the harness's own image, or the harness on another client; until
-that is wanted, it is the laptop's and CI's.
+there every case must pass (owner, 2026-10-03). It cannot be run inside the
+server's own images: the harness (`scripts.measure_hot_path`) needs
+`httpx`, which only the tests install, and the images hold the app's locked
+packages alone (tried in Docker on 2026-10-09,
+[report](container-limits-report.md)). Since 2026-12-03 it is also taken
+against those images on a laptop, the harness outside them
+([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus)).
+The harness seeds its world straight into PostgreSQL as the database's
+owner, which this server never publishes, and it refuses any database not
+named `birka_perf`, so it never writes into the shops'. Measuring on the
+server would need the harness's own image, or the harness on another
+client with its own way into a `birka_perf` database; until that is
+wanted, it is the laptop's and CI's.
 
 ## Security
 
@@ -907,5 +913,5 @@ that is wanted, it is the laptop's and CI's.
   Every other image and library is pinned
   ([above](#a-pinned-version-changed-on-purpose)).
 - **The server size is an estimate.** The hot-path budgets are measured on
-  a laptop and on a two-CPU CI runner, not on the server or on a phone in a
-  shop.
+  a laptop, on a CI runner, and since 2026-12-03 on this stack pinned to two
+  of a laptop's CPUs, not on the server or on a phone in a shop.
