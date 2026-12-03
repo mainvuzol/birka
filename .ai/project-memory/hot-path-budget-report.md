@@ -844,4 +844,83 @@ one line a run, read by [`ci-hot-path-p95.sh`](../../output/verification/2026-12
   CI's runner no longer shows that. What stands is the laptop's reading
   and the shops asking about a hundredth as often. No reading has been
   taken on a machine of the server's size (row 22). Nothing is decided
-  here.
+  here. *(A reading on two of the laptop's CPUs followed the same day: the
+  next section.)*
+
+## Update — 2026-12-03: the server's own stack on two CPUs
+
+The runbook sizes the server at 2 vCPU, and rested that on CI's runner of
+2026-10-01, two CPUs then, which no longer shows it (four CPUs now; the
+section above). So the release reading was taken against the server's own
+stack: `infra/docker-compose.yml` — Caddy, the API's production image
+(`production`, connecting as `birka_app`, one uvicorn process, JSON logs)
+and PostgreSQL 17 — in Docker on the laptop, all three pinned to the same
+two of Docker's CPUs (`cpuset`), each under its compose memory limit. The
+harness ran on the host, off those two CPUs, as the shops' phones are off
+the server, and reached the API through Caddy. Three things differ from a
+server:
+- the sign-in and per-person limits are raised to 100 000, as in every
+  reading: the harness's sellers ask hundreds of times in seconds; the
+  limits are still taken on every request;
+- PostgreSQL is published on this Mac's loopback, for the harness to seed
+  its world as the database's owner; a server never publishes it;
+- what runs outside the three containers — Docker writing their logs, the
+  port forwarding, the VM's networking — had Docker's other eight CPUs; a
+  2-vCPU server carries it on its two.
+
+Each run began on a fresh database, migrated and given the app's role from
+`ops` as the runbook does, every case gated (`BIRKA_PERF_GATE=all`), the
+containers' CPU and memory sampled every 2 s or so. Then the same on one
+CPU, half the size. Main at `923ae6a3`. Evidence:
+[`output/verification/2026-12-03-server-sized-reading/`](../../output/verification/2026-12-03-server-sized-reading/),
+the stand in its `stand/`; each file's first line, "10 CPUs; harness, API
+and database on one machine", is the harness's own, the host's count.
+
+| Case, p95 (worst of 3) | Laptop's host, PG 16.2, API as `ci`, no Caddy (section of 2026-12-03 above) | **Server's stack, 2 CPUs** | Server's stack, 1 CPU | Budget |
+|---|---|---|---|---|
+| `GET /catalog/stock-options` | 14.1 | **31.2** | 14.7 | 300 ms |
+| `GET /catalog/stock-options`, 6 sellers | 78.1 | **91.1** | 146.8 | 300 ms |
+| `POST /sales`, 1 line | 13.3 | **18.0** | 15.4 | 500 ms |
+| `POST /sales`, 1 line, 6 sellers | 58.1 | **67.8** | 80.0 | 500 ms |
+| `POST /sales`, 4 lines, 6 sellers | 95.1 | **98.1** | 151.6 | 500 ms |
+| `POST /sales`, same coat, 6 sellers | 53.1 | **93.9** | 90.4 | 500 ms |
+| `POST /sales`, paid in parts | 14.2 | **17.7** | 15.9 | 500 ms |
+| `POST /sales`, paid in parts, 6 sellers | 69.7 | **82.5** | 129.8 | 500 ms |
+| `GET /catalog/stock-options · search` | 21.4 | **24.0** | 24.9 | 300 ms |
+| `GET /catalog/stock-options · search`, 6 sellers | 91.2 | **135.9** | 210.0 | 300 ms |
+| `GET /catalog/stock-options · every warehouse` | 11.3 | **28.2** | 29.1 | 300 ms |
+| `GET /catalog/stock-options · every warehouse`, 6 sellers | 85.9 | **132.4** | 218.4 | 300 ms |
+
+- **Every case passes in every run, on two CPUs and on one.** On two, one
+  seller is about ten times inside the budgets or more; the worst p95 is
+  135.9 ms against 300 (the search by six sellers), 2.2 times inside, and
+  98.1 against 500 (four lines by six sellers). On one, 218.4 against 300
+  (every warehouse by six sellers) and 151.6 against 500.
+- **Where the two CPUs go,** in samples taken every 2 s or so, each about a
+  second's average, so a peak may fall between them: during the sales the
+  API, one uvicorn process, reached 98–99 % with PostgreSQL about 25 %; in
+  the last reads, the worst — the search and every warehouse by six
+  sellers — PostgreSQL reached 113–114 %, more than one CPU, with the API
+  about 65 %, together 179–182 % of 200. The worst reads nearly fill both
+  CPUs. On one CPU the three share it, 100 % at peak.
+- **Memory stays far inside compose's limits:** the API at most 249 MiB of
+  768, PostgreSQL 107 of 1 024, Caddy 22 of 256; nothing killed or
+  restarted. The night's backup and drill are not run here; their peaks
+  were measured on 2026-10-09 ([report](container-limits-report.md)).
+- **Against CI's runner:** the six-seller reads that go over 300 ms there
+  in up to two runs of three stay under 136 ms here, on this laptop's
+  faster cores, the harness off the stack's CPUs, and two CPUs where CI
+  has four: which of these matters is not separated.
+- **What it does not show.** This laptop's CPUs (an Apple M5; macOS runs
+  Docker's CPUs on its performance and efficiency cores alike) are likely
+  faster than a hosting's vCPU: how they compare is not measured. Caddy
+  speaks plain HTTP, not TLS; `backup-watch` was not running. The one-CPU
+  reading halves the compute, not each CPU's speed.
+- **For the server:** the runbook's "2 vCPU" estimate rests on this reading
+  now, not on CI's runner. On two of this laptop's CPUs every budget
+  holds, and on one still within; the shops ask about a hundredth of six
+  sellers' load (2026-10-01). How much slower a hosting's vCPU may be is
+  not measured. On 2026-10-01 CI's runner did this work 4–5 times slower
+  than the laptop: by these figures, six sellers' reads on cores that slow
+  would go over 300 ms, and one seller's would not. A reading on the
+  server itself remains the proof.

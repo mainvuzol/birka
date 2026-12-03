@@ -1,0 +1,28 @@
+# The server's own stack on ONE of Docker's CPUs, half the runbook's 2-vCPU
+# size, beside the hot path's release reading on that size (2026-12-03):
+# Caddy, the API and PostgreSQL share CPU 0 of Docker's VM, each under its
+# compose memory limit; the harness runs on the host, outside them, as the
+# shops' phones do. Loopback ports only, on this Mac; never a server's way.
+services:
+  caddy:
+    cpuset: "0"
+    ports: !override
+      - "127.0.0.1:58080:80"
+  web:
+    cpuset: "0"
+  api:
+    cpuset: "0"
+    environment:
+      # Each seller here asks hundreds of times in seconds (as CI's hot-path
+      # job and the harness's docstring raise them); the limit is still taken.
+      BIRKA_SIGN_INS_PER_MINUTE: "100000"
+      BIRKA_SIGN_IN_BURST: "100000"
+      BIRKA_REQUESTS_PER_MINUTE_PER_PERSON: "100000"
+      BIRKA_REQUEST_BURST_PER_PERSON: "100000"
+      BIRKA_HEAVY_REQUESTS_PER_MINUTE_PER_PERSON: "100000"
+      BIRKA_HEAVY_REQUEST_BURST_PER_PERSON: "100000"
+  db:
+    cpuset: "0"
+    # The harness seeds its world as the database's owner.
+    ports:
+      - "127.0.0.1:55447:5432"

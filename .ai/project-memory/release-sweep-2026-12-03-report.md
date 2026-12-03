@@ -49,9 +49,11 @@ Mostly the runner's noise: the same code reads 114 to 368 ms, #260 (docs
 alone) was the ninth worst, and the laptop's release reading at head has
 the search by six sellers at 91.2 ms. But the reads did grow since
 2026-10-01, on the laptop too. What it means for the runbook's "2 vCPU"
-estimate is left open: no reading has been taken on a machine of the
-server's size ([hot path report](hot-path-budget-report.md#update--2026-12-03-cis-six-sellers-over-195-runs);
-[known risks](known-risks.md)).
+estimate was left open here: no reading had been taken on a machine of
+the server's size ([hot path report](hot-path-budget-report.md#update--2026-12-03-cis-six-sellers-over-195-runs);
+[known risks](known-risks.md)). *(Taken the same day after the sweep, on
+the server's own stack pinned to two CPUs:
+[report](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus).)*
 
 ## Going back across `0041`
 

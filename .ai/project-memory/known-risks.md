@@ -296,13 +296,21 @@ See the [release checklist](release-checklist.md) and the
   2026-10-01; the laptop's release reading at head has them under 100 ms.
   A regression under concurrency is now hidden in CI's noise, not only
   ungated: the laptop's reading is the one that shows it. The runbook's "2 vCPU" estimate no longer has CI's runner
-  behind it; no reading has been taken on a machine of the server's size.
+  behind it. *(The same day it was given the server's own stack instead,
+  pinned to two of the laptop's CPUs: within every budget, on one CPU too
+  ([report](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus)).
+  How a hosting's vCPU compares with the laptop's is not measured.)*
 - **A rebuild picked up new minor versions** of `postgres:17-alpine` and
   `caddy:2-alpine`, untested. **Closed on 2026-10-10**
   ([ADR-0019](../decisions/ADR-0019-what-the-server-is-built-from.md)):
   every image is pinned by its digest.
 - **The server's size is an estimate**, and public HTTPS issuance has never
-  run.
+  run. *(2026-12-03: its CPUs measured on the server's own stack pinned to
+  two of a laptop's CPUs, every budget held, also on one; a hosting's vCPU
+  against the laptop's not measured. The night's backup and drill were not
+  run there; their memory was measured on 2026-10-09, `ops` at most
+  196 MiB and the watcher 191 ([limits](container-limits-report.md)) —
+  [report](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus).)*
 - **Docker logs were unbounded** until this gate; they are now 5 × 10 MB per
   service. The cron log of the nightly backup was not rotated; since
   2026-10-03 the backup runbook rotates it monthly.
