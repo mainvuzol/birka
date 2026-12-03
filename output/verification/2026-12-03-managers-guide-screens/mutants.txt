@@ -1,0 +1,9 @@
+- receiving's button as it was: caught MISS managers' guide quotes a word no screen uses: «Прийняти на склад»
+- a correction's button as it was: caught MISS managers' guide quotes a word no screen uses: «Записати коригування»
+- a stocktake's list as it was: caught MISS managers' guide quotes a word no screen uses: «Ще не пораховані»
+- an open stocktake's button as it was: caught MISS managers' guide quotes a word no screen uses: «Продовжити інвентаризацію»
+- a store's price removed as it was: caught MISS managers' guide quotes a word no screen uses: «Прибрати ціну магазину»
+- a price saved as it was: caught MISS managers' guide quotes a word no screen uses: «Зберегти ціну»
+- «Брак»'s inspection as it was: caught MISS managers' guide quotes a word no screen uses: «На перевірці:»
+- the link points nowhere: caught MISS managers-stock-uk.md: link to a missing file: paper.md
+8 of 8 caught
