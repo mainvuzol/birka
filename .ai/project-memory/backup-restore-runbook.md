@@ -215,7 +215,12 @@ set up and backed up, destroyed, and a new one restored from the owner's
 copy with these commands as written
 ([evidence](../../output/verification/2026-10-09-restore-rehearsal/rehearsal.md),
 [report](restore-rehearsal-report.md)). That rehearsal fixed step 4 and
-added step 8. Not yet on a production server (release checklist, row 20).
+added step 8. Again on 2026-12-03, at `0041`, after a first install from
+the server runbook, with every container held and the app's own role; it
+found that step 3 did not say how the new server gets its code and build
+without the install's migration, and step 3 now says
+([report](install-restore-rehearsal-2026-12-03-report.md)). Not yet on a
+production server (release checklist, row 20).
 The nightly drill uses the same `pg_restore` flags, so a copy whose drill
 passed restores with them.
 
@@ -226,10 +231,21 @@ passed restores with them.
    age --decrypt -i birka-backup-key.txt -o birka.dump birka-<time>.dump.age
    shasum -a 256 birka.dump        # equals "archive_sha256" in birka-<time>.json
    ```
-3. Copy `birka.dump` to the new server's `infra/backups/` (or the
-   `BIRKA_BACKUP_DIR` its `.env` names), with the new server's `.env` from
-   the password manager in `infra/`, then bring up `db` only:
+3. Prepare the new server as the [server
+   runbook's first install](server-runbook.md#first-install) says, but
+   only so far: [what it needs](server-runbook.md#what-it-needs), step 1's
+   code at the release the shop ran (or a newer one: step 5 brings the copy
+   up to it), the `.env` from the password manager in `infra/` in place of
+   step 2, and step 3's build. **Not step 3's migration or
+   `scripts.app_role`, nor step 4:** they would fill the database, and
+   step 4 here restores only into an empty one, as going back on the same
+   server empties it first ([going back](server-runbook.md#going-back)).
+   Copy `birka.dump` to `infra/backups/` (or the
+   `BIRKA_BACKUP_DIR` the `.env` names), then build and bring up `db` only:
    ```sh
+   export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
+   docker compose build
+   docker compose --profile ops build ops
    docker compose up -d --wait db
    ```
 4. Restore into the empty database, from `infra/`, through the database's
@@ -273,7 +289,7 @@ passed restores with them.
    ```
    On leaving, `psql` may say it could not save its history: the
    database's container is read-only (ADR-0017), and nothing is lost.
-   The owner finds each in «Борги» by the name and presses «Стерти дані
+   The owner finds each in «Покупці» by the name and presses «Стерти дані
    покупця» again. If the old database is gone, the owner repeats the ones
    they remember: from the newest night, at most a day of them.
 8. **Backups on the new server.** The restored database holds no night of

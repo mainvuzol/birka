@@ -228,7 +228,10 @@ daily, 7 days plus 3 monthly, encrypted, collected by the owner's machine.
   which fixed its restore command and added setting backups up again
   ([report](restore-rehearsal-report.md)). Not rehearsed there: the SSH
   leg to the owner's computer, a real domain's certificate, and a server's
-  own disk and cron.
+  own disk and cron. *(Again on 2026-12-03, at `0041`, after a first
+  install: every step held, and step 3 now says how the new server gets
+  its code and build without the install's migration; the same not
+  rehearsed ([report](install-restore-rehearsal-2026-12-03-report.md)).)*
 - **`.env` is not in the backup.** Keep it in the password manager too.
 
 ## Returns at the till — 2026-10-01
@@ -1431,10 +1434,15 @@ See the [report](launch-guide-uk-report.md).
   only that way round: a command added to the English is not missed.
 - **Not rehearsed in Ukrainian.** The commands are the runbook's, as
   rehearsed in English on 2026-10-09; nobody has yet installed a server
-  from the Ukrainian page.
+  from the Ukrainian page. *(2026-12-03: rehearsed again in English, and
+  `check_guides.py` finds each of the page's 57 command lines in the
+  English runbooks ([report](install-restore-rehearsal-2026-12-03-report.md)).)*
 - **The managers' guide names the screens' words as they are on
   2026-10-11.** A screen reworded later leaves the guide behind until it
-  is updated.
+  is updated. *(2026-12-03: it has. `check_guides.py` finds 21 of its 94
+  quotes of the screens (20 different words) on no screen any more, among
+  them «Записати коригування» and «Продовжити інвентаризацію»: the screens
+  were redesigned since. Not yet updated.)*
 
 ## The till in the new design, first part — 2026-10-15
 
