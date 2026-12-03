@@ -286,7 +286,17 @@ See the [release checklist](release-checklist.md) and the
   the one-seller cases, which have 10× headroom there. A regression that
   shows only under concurrency is printed as `(not gated)`, not failed:
   read the artifact when touching locks or the hot path, and take the
-  release reading with `BIRKA_PERF_GATE=all`.
+  release reading with `BIRKA_PERF_GATE=all`. **Read again on 2026-12-03**
+  ([report](hot-path-budget-report.md#update--2026-12-03-cis-six-sellers-over-195-runs)):
+  the runner has four CPUs now, and in the last 195 runs (2026-11-07 to
+  2026-12-02) the reads by six sellers went over 300 ms in up to two runs
+  of three, about half since the harness's change of 2026-11-17, and a
+  sale by six sellers once over 500. Mostly the runner's noise (a change
+  of docs alone was among the worst), though the reads grew since
+  2026-10-01; the laptop's release reading at head has them under 100 ms.
+  A regression under concurrency is now hidden in CI's noise, not only
+  ungated: the laptop's reading is the one that shows it. The runbook's "2 vCPU" estimate no longer has CI's runner
+  behind it; no reading has been taken on a machine of the server's size.
 - **A rebuild picked up new minor versions** of `postgres:17-alpine` and
   `caddy:2-alpine`, untested. **Closed on 2026-10-10**
   ([ADR-0019](../decisions/ADR-0019-what-the-server-is-built-from.md)):

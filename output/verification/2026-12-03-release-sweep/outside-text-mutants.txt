@@ -1,0 +1,10 @@
+Unchanged tree, three times:
+  run 1: exit 0 
+  run 2: exit 0 
+  run 3: exit 0 
+M1 applied: 1
+M1 «Сьогодні»'s search: a model's row unguarded: exit 1, line 302 Error: expect(locator).toBeVisible() failed
+M2 applied: 1
+M2 a customer's row unguarded (here and in «Покупці»): exit 1, line 102 Error: expect(locator).toBeAttached() failed
+ M frontend/e2e/outside-text.spec.ts
+?? output/verification/2026-12-03-release-sweep/

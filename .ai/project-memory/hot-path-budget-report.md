@@ -790,3 +790,58 @@ reading for the first time.
   Evidence: [`ab/`](../../output/verification/2026-12-03-kept-ops-hot-path/ab/).
 
 This closes row 22 again, for the laptop.
+
+## Update — 2026-12-03: CI's six sellers, over 195 runs
+
+The release sweep read CI's `hot-path` job (`BIRKA_PERF_GATE=one-seller`,
+row 9) in each of the last 200 CI runs that finished it: 195 runs, 114 of
+pull requests and 81 of main, from 2026-11-07 to 2026-12-02 (UTC), each on
+GitHub's four-CPU runner with the harness, the API and PostgreSQL 17 on one
+machine. Evidence: [`ci-hot-path-p95-runs.jsonl`](../../output/verification/2026-12-03-release-sweep/ci-hot-path-p95-runs.jsonl),
+one line a run, read by [`ci-hot-path-p95.sh`](../../output/verification/2026-12-03-release-sweep/ci-hot-path-p95.sh).
+
+| Case, p95 in ms | Budget | Median | Best | Worst | Runs over |
+|---|---|---|---|---|---|
+| `GET /catalog/stock-options` (gated) | 300 | 27.8 | 19.7 | 44.6 | 0 |
+| `… · search` (gated) | 300 | 30.1 | 22.9 | 80.0 | 0 |
+| `… · every warehouse` (gated) | 300 | 25.8 | 18.3 | 42.4 | 0 |
+| `POST /sales`, 1 line (gated) | 500 | 35.0 | 23.4 | 108.4 | 0 |
+| `POST /sales`, paid in parts (gated) | 500 | 41.0 | 27.3 | 117.0 | 0 |
+| `GET /catalog/stock-options`, 6 sellers | 300 | 292.1 | 114.0 | 368.2 | 84 |
+| `… · search`, 6 sellers | 300 | 338.4 | 208.7 | 429.5 | 128 |
+| `… · every warehouse`, 6 sellers | 300 | 322.4 | 196.5 | 392.5 | 121 |
+| `POST /sales`, 1 line, 6 sellers | 500 | 182.3 | 131.8 | 414.0 | 0 |
+| `POST /sales`, 4 lines, 6 sellers | 500 | 271.2 | 192.2 | 463.0 | 0 |
+| `POST /sales`, same coat, 6 sellers | 500 | 220.1 | 110.5 | 523.2 | 1 |
+| `POST /sales`, paid in parts, 6 sellers | 500 | 217.7 | 156.7 | 376.2 | 0 |
+
+- **One seller never failed.** The five cases CI gates are ten times or
+  more inside their budgets at the median, and at the worst run 3.8 times (the
+  search, 80.0 ms) and 4.3 times (a sale paid in parts, 117.0 ms).
+- **Six sellers' reads no longer stay within 300 ms on CI's runner:** the
+  search by six sellers went over in 128 runs of the 195, every warehouse
+  in 121, the plain read in 84. Their sales stayed within 500 ms but once:
+  the same coat by six sellers, 523.2 ms. On 2026-10-01, on a two-CPU
+  runner, they came within 3 %. They are printed `(not gated)`, as since
+  then, so no run failed on them.
+- **The harness changed inside the window:** from 2026-11-17 it lets an
+  idle connection go after 1 s (`1d10fdbc`; the section of 2026-11-16).
+  Before it, 103 runs, the search by six sellers had a median of 351.0 ms
+  and went over in 83; from it, 92 runs, 290.5 ms and 45, about half. The
+  plain read by six sellers went over in 50 runs before and 34 since.
+- **Mostly the runner's noise.** The same code reads far apart: the plain
+  read by six sellers from 114.0 to 368.2 ms. #260, which changed docs and
+  evidence only, read 395.9 ms for the search by six sellers, the ninth
+  worst of the 195, and the lock bump on #258's branch before it
+  (`3cd82e44`) 273.5. The laptop's release reading at head (the section
+  above) has the search by six sellers at 91.2 ms, as on 2026-10-15
+  (95.5). But the reads did grow since 2026-10-01's 3 %: the search came
+  on 2026-10-15 and every warehouse on 2026-10-17, and on the laptop the
+  plain read by six sellers went from p50 21.0–21.4 ms (2026-10-03) to
+  27.0–27.7 (2026-12-03). Not all of it is the runner.
+- **For the server:** the 2026-10-01 section rested the runbook's "2 vCPU"
+  estimate on a two-CPU runner that served six sellers within budget.
+  CI's runner no longer shows that. What stands is the laptop's reading
+  and the shops asking about a hundredth as often. No reading has been
+  taken on a machine of the server's size (row 22). Nothing is decided
+  here.
