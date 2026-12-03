@@ -152,7 +152,8 @@ same 401. The check was corrected.
 guide's 94 quotes of the screens, 20 different words, on no screen any
 more, among them «Записати коригування» and «Продовжити інвентаризацію».
 The screens were redesigned after 2026-10-11, and the guide was not. Not
-this rehearsal's to fix ([known risks](known-risks.md)).
+this rehearsal's to fix: brought up to the screens the same day, on its
+own branch ([report](managers-guide-screens-2026-12-03-report.md)).
 
 ## Not rehearsed
 

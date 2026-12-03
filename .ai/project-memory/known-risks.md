@@ -1439,10 +1439,13 @@ See the [report](launch-guide-uk-report.md).
   English runbooks ([report](install-restore-rehearsal-2026-12-03-report.md)).)*
 - **The managers' guide names the screens' words as they are on
   2026-10-11.** A screen reworded later leaves the guide behind until it
-  is updated. *(2026-12-03: it has. `check_guides.py` finds 21 of its 94
-  quotes of the screens (20 different words) on no screen any more, among
-  them «Записати коригування» and «Продовжити інвентаризацію»: the screens
-  were redesigned since. Not yet updated.)*
+  is updated. *(2026-12-03: it had been: `check_guides.py` found 21 of its
+  94 quotes of the screens (20 different words) on no screen any more, the
+  screens redesigned since. Brought up to the screens the same day, each
+  step read again from the code and its journeys at `740a96c8`; every
+  quote now stands on a line of a screen's code
+  ([report](managers-guide-screens-2026-12-03-report.md)). A screen
+  reworded later still leaves it behind until the check is run again.)*
 
 ## The till in the new design, first part — 2026-10-15
 
