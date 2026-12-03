@@ -637,7 +637,18 @@ and one never recorded is refused and says to do it again.
 **Rehearsed on a laptop on 2026-10-09** ([report](update-rehearsal-report.md)):
 from #74 to #76, then back by each of the three ways below. It fixed the
 readiness check, which Caddy answers with 502 for the few seconds the API
-takes to start, and added what `0038` means for going back.
+takes to start, and added what `0038` means for going back. **Again on
+2026-12-03**, from main at #84 (`50dbac4d`, 2026-10-10, `0038`) to `0041`,
+three migrations in one update, then back by each of the three ways
+([report](update-goback-rehearsal-2026-12-03-report.md)). Four fixes came
+from it:
+- going back by the downgrade now says where the previous release's head
+  revision is written;
+- the downgrade's block says to stop if it refuses;
+- going back whole on the same server lists the customers erased since the
+  backup before the database goes;
+- the downgrade and the code alone end with the readiness check, as an
+  update does.
 
 **The update that brings `0036` (the mark «продано під час збою»)** needs
 nothing more. A page left open sends no mark and shows the old texts; its
@@ -674,9 +685,9 @@ after it, as always.
 
 1. **The code alone.**
    - Check out the previous commit, `export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)`,
-     build, and `up -d`. The build installs
-     that commit's `requirements.lock`, so its library versions come back
-     too.
+     build, `up -d`, and the readiness check, as after an update. The build
+     installs that commit's `requirements.lock`, so its library versions
+     come back too.
    - Safe while the new version's migrations only added things; most do.
    - A migration's own report says when an older build is unsafe beside
      its data.
@@ -755,25 +766,40 @@ after it, as always.
      corrections were one stocktake. The corrections themselves stay.
    - `0041` refuses once any sale, return or debt payment carries the mark
      «з паперу»: `0040` cannot hold it, and the mark is never changed.
+   - **The previous release's head revision** is in every night's
+     manifest, the backup the update took first among them. From `infra/`
+     (or in the `BIRKA_BACKUP_DIR` the `.env` names),
+     `grep -H alembic_revision backups/birka-*Z.json` prints each night's;
+     the newest from before the update names it, `0038_customer_erasure`
+     for one. The server keeps a week of nights (backup runbook, the
+     policy); the owner's computer keeps three months.
    - The downgrade is run by the new release's code, which knows it, and
      only then the old code is checked out:
      ```sh
      docker compose --profile ops run --rm ops       # a backup first
-     docker compose --profile ops run --rm --no-deps ops alembic downgrade <the previous release's head revision>
+     docker compose --profile ops run --rm --no-deps ops alembic downgrade <the previous release's head revision>   # if this refuses, stop here: the new code still runs
      git -C /srv/birka checkout <the previous release commit>
      export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
      docker compose build && docker compose --profile ops build ops
      docker compose up -d
+     curl -fsS --retry 30 --retry-delay 2 --retry-all-errors https://<domain>/api/v1/ready
      ```
      A downgrade that refuses changes nothing: the new code still runs.
+     The whole downgrade is one transaction (`migrations/env.py`): when
+     `0040` refused, after `0041`'s own step, `0041` and its column still
+     stood (rehearsal, 2026-12-03).
 3. **Everything: the backup taken before the update.**
    - Whatever was recorded since that backup is lost: minutes, if it was
      taken as above.
    - On a new server, follow [restoring for real](backup-restore-runbook.md#restoring-for-real).
    - **On the same server** the database must be emptied first (rehearsed
-     on 2026-10-09). The night's archive is opened on the owner's computer
-     as restoring for real's steps 1–2 say, and `birka.dump` copied to
-     `backups/`. Then:
+     on 2026-10-09 and 2026-12-03). The night's archive is opened on the
+     owner's computer as restoring for real's steps 1–2 say, and
+     `birka.dump` copied to `backups/`. **Before the database goes,** where
+     the commands below say, list the customers erased on request since
+     the backup being restored: restoring for real's step 7, its first
+     query, with that backup's time. Once the database is removed, the
+     query finds nothing (rehearsal, 2026-12-03). Then:
      ```sh
      cd /srv/birka/infra
      docker compose --profile ops run --rm ops       # the state being left, kept too
@@ -781,6 +807,7 @@ after it, as always.
      export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
      docker compose build && docker compose --profile ops build ops
      docker compose stop api backup-watch            # nothing writes while the database goes back
+     # here, while the database can still be read: restoring for real's step 7, its first query
      docker compose rm -sf db && docker volume rm birka_db_data   # the database, and every row since the backup
      docker compose up -d --wait db
      docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < backups/birka.dump
@@ -791,9 +818,10 @@ after it, as always.
      `birka_db_data` is the database's volume (`docker volume ls`). A
      release before the app's own role has no `scripts.app_role`, and needs
      none: its API connects as the database's owner. Skip that line there. Then
-     restoring for real's step 7, the customers erased since that night
-     (on a release before `0038` there is no erasing: the owner erases them
-     after the next update); cron and the owner's computer go on as before.
+     the rest of restoring for real's step 7: the names of those listed,
+     read on the restored database, and the owner erases each again (on a
+     release before `0038` there is no erasing: the owner erases them after
+     the next update); cron and the owner's computer go on as before.
      Delete `birka.dump`.
 
 ## A pinned version, changed on purpose
