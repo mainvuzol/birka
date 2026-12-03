@@ -53,7 +53,14 @@ updating were rehearsed the same day (backup runbook; [a new
 version](#a-new-version)). All three again the same evening with the app's
 own database role, step 3's commands from `ops`, as they now stand
 ([report](app-db-role-report.md)); and once more with every container held
-([report](container-limits-report.md)).
+([report](container-limits-report.md)). Again on 2026-12-03, at `0041`,
+steps 1 to 4 and 6 to 10 (step 5 needs Telegram), then a restore for real
+onto a new server. Every command held, as written or with a stand-in the
+report names: no `sudo`, Caddy on a laptop's port with its own
+certificate, the app used through its API rather than its screens. The
+shops' existing stock came from two files, a page typed by hand and a file
+removed, then a paper sale of the first days
+([report](install-restore-rehearsal-2026-12-03-report.md)).
 
 ### 1. The code
 
@@ -367,7 +374,7 @@ For each warehouse, in this order:
    - the model;
    - the size, or «Розмір невідомий»;
    - where the count came from;
-   - or «Це не товар», with a reason.
+   - or «Не товар», with a reason.
 
    Each line shows its photo and line («Фото: IMG_0412.jpg, рядок 4») and
    the parser's reading, as a hint. The parser's count is only a hint unless
