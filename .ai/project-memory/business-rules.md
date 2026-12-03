@@ -12902,3 +12902,15 @@ How they are carried out, not decided by the owner:
   review: `OWNERS_TO_GIVE` lacked it.)*
 
 Built on 2026-12-01; see the [report](kept-ops-rest-without-right-report.md).
+
+## Chosen in chat — 2026-12-03 (the managers' guide brought up to the redesigned screens: goods found with no known origin recorded as «Перерахунок»)
+
+The managers' guide was brought up to the screens of «Усе на бірці»
+([report](managers-guide-screens-2026-12-03-report.md)). The owner's rule
+of 2026-10-11 above calls goods found on a shelf with no known origin a
+surplus of a count. Found outside a stocktake, they are a stock
+correction from nought, and its sheet offers «Перерахунок», «Помилка
+обліку» and «Інше»; the guide of 2026-10-11 named no reason. **Asked here,
+the user chose «Перерахунок»**: the guide tells a manager to pick it. No
+screen, server rule or record changes; found during a stocktake they are
+counted, as before.

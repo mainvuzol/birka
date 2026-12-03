@@ -1,0 +1,98 @@
+«Брак» — App.tsx:2552, catalog/modelTypes.ts:134, catalog/modelTypes.ts:136, damaged/Damaged.tsx:96 …
+«Прийшов товар» — App.tsx:2545, catalog/Models.tsx:1540, inventory/Model.tsx:637, inventory/Receive.tsx:524 …
+«Інвентаризація» — App.tsx:2559, inventory/FoundGoods.tsx:97, inventory/Model.tsx:814, inventory/Stocktake.tsx:396 …
+«Ще» — App.tsx:3356, catalog/Models.tsx:608, catalog/NewModel.tsx:848, inventory/Stocktake.tsx:1333 …
+«Товар» — App.tsx:2776, App.tsx:2814, App.tsx:4350, credits/Debt.tsx:532 …
+«Товар і каталог» — App.tsx:2776, App.tsx:4350
+«Початкові залишки» — App.tsx:2582, openings/Openings.tsx:300, openings/Openings.tsx:989, openings/Openings.tsx:991 …
+«Продаж» — App.tsx:761, App.tsx:812, App.tsx:2470, App.tsx:2912 …
+«Модель або колір» — catalog/Models.tsx:261, returns/Returns.tsx:337, sales/StockSearch.tsx:407, suppliers/NewReturn.tsx:636
+«Постачальникам» — App.tsx:2596, App.tsx:2977, suppliers/InvoiceActions.tsx:660, suppliers/NewReturn.tsx:441 …
+«Позичене й під реалізацію» — App.tsx:2605, App.tsx:4453, inventory/Receive.tsx:907, inventory/Receive.tsx:909 …
+«Гроші» — App.tsx:2515, App.tsx:2823, App.tsx:2902, App.tsx:4593 …
+«Склад «…»» — cash/errors.ts:666, damaged/Damaged.tsx:860, inventory/Correction.tsx:235, inventory/Model.tsx:622 …
+«Назва моделі або колір» — inventory/CatalogPicker.tsx:184
+«Додати нову модель «…»» — inventory/CatalogPicker.tsx:252
+«Нова модель» — catalog/NewModel.tsx:491, catalog/NewModel.tsx:637
+«Змінити» — App.tsx:2838, cash/Cash.tsx:795, cash/Cash.tsx:806, cash/Cash.tsx:1080 …
+«−» — cash/Cash.tsx:943, cash/format.ts:15, inventory/Correction.tsx:35, inventory/Receive.tsx:671 …
+«+» — App.tsx:323, App.tsx:346, App.tsx:407, App.tsx:1719 …
+«Як надійшов» — inventory/Receive.tsx:720, inventory/Receive.tsx:819, inventory/Receive.tsx:843
+«Закупівля» — inventory/receiptTypes.ts:5
+«Закупівельна ціна за шт., грн» — inventory/Receive.tsx:866
+«Під реалізацію» — inventory/receiptTypes.ts:6, suppliers/Borrowed.tsx:52
+«Позичено» — catalog/modelTypes.ts:132, inventory/receiptTypes.ts:7, suppliers/Borrowed.tsx:52, suppliers/Borrowed.tsx:375
+«Домовлена ціна за шт., грн» — inventory/Receive.tsx:865
+«Примітка (накладна, постачальник)» — inventory/Receive.tsx:914
+«Готово» — cash/Closed.tsx:538, inventory/Receive.tsx:837, orders/NewOrder.tsx:563, orders/Send.tsx:109 …
+«Додати ще модель» — inventory/Receive.tsx:732, suppliers/NewReturn.tsx:629
+«У поставці» — inventory/Receive.tsx:736, inventory/Receive.tsx:737
+«Прибрати …» — catalog/Models.tsx:1595, inventory/Receive.tsx:740, inventory/Receive.tsx:763, inventory/Receive.tsx:768 …
+«Записати прихід · …» — inventory/Receive.tsx:393
+«Прийшло …» — inventory/Receive.tsx:458
+«Прийняти ще» — inventory/Receive.tsx:443
+«Знайшли товар, якого немає в списку» — inventory/Stocktake.tsx:1425, inventory/Stocktaking.tsx:353
+«Перерахунок» — inventory/adjustmentTypes.ts:14
+«Ціна продажу» — inventory/Model.tsx:106, inventory/Model.tsx:482, prices/SuggestedPrice.tsx:90, sales/PriceHint.tsx:39
+«Змінити ціну» — inventory/Model.tsx:499, prices/SuggestedPrice.tsx:105, prices/SuggestedPrice.tsx:412, sales/PriceHint.tsx:47
+«Для всіх магазинів» — prices/SuggestedPrice.tsx:420  [label only]
+«Лише «…»» — App.tsx:3339, prices/SuggestedPrice.tsx:421
+«Ця ціна діятиме лише в магазині «…»» — prices/SuggestedPrice.tsx:436
+«Зараз: …» — cash/Fix.tsx:343, prices/SuggestedPrice.tsx:440
+«Нова ціна, грн» — prices/SuggestedPrice.tsx:449  [label only]
+«Зберегти · …» — prices/SuggestedPrice.tsx:382
+«Прибрати ціну «…»» — prices/SuggestedPrice.tsx:475
+«Прибрати спільну ціну» — prices/SuggestedPrice.tsx:476
+«не задана» — inventory/Model.tsx:484, prices/SuggestedPrice.tsx:349, prices/SuggestedPrice.tsx:445, prices/SuggestedPrice.tsx:516
+«Виправити залишок» — inventory/Correction.tsx:232, inventory/Model.tsx:652
+«Фактично, шт.» — inventory/Correction.tsx:285, inventory/Stocktake.tsx:1858
+«Поки ви рахували, облік змінився…» — inventory/Correction.tsx:361, inventory/Stocktake.tsx:176
+«Пошкоджено» — inventory/adjustmentTypes.ts:15
+«Втрачено» — inventory/adjustmentTypes.ts:16
+«Списати, шт.» — inventory/Correction.tsx:287
+«Помилка обліку» — inventory/adjustmentTypes.ts:17
+«Інше» — inventory/adjustmentTypes.ts:18
+«Додати» — catalog/NewModel.tsx:419, catalog/NewModel.tsx:835, inventory/CatalogPicker.tsx:252, inventory/Correction.tsx:259 …
+«Списати» — credits/Debt.tsx:1159, credits/Debt.tsx:1193, damaged/Damaged.tsx:769, inventory/Correction.tsx:260 …
+«Скільки, шт.» — inventory/Correction.tsx:288, suppliers/Borrowed.tsx:597
+«Додати примітку» — inventory/Correction.tsx:332
+«Примітка» — cash/Move.tsx:239, damaged/Damaged.tsx:529, damaged/Damaged.tsx:824, damaged/Damaged.tsx:901 …
+«В обліку …» — inventory/Correction.tsx:150, inventory/Correction.tsx:272, inventory/Correction.tsx:363, inventory/Stocktake.tsx:1848
+«Записати · …» — inventory/Correction.tsx:162, inventory/Stocktake.tsx:1751
+«Є резерв замовлення» — inventory/Model.tsx:788
+«Почати інвентаризацію» — inventory/Stocktake.tsx:385, inventory/Stocktake.tsx:442, inventory/Stocktake.tsx:588
+«Почати» — inventory/Stocktake.tsx:385, inventory/Stocktake.tsx:442, inventory/Stocktake.tsx:582, inventory/Stocktake.tsx:588 …
+«Триває з …» — inventory/Stocktake.tsx:497
+«Продовжити» — inventory/Stocktake.tsx:515
+«Не пораховані …» — inventory/Stocktake.tsx:1295  [label only]
+«в обліку …» — cash/errors.ts:473, inventory/Correction.tsx:360, inventory/FoundGoods.tsx:103, inventory/FoundGoods.tsx:151 …
+«Збігається з обліком.» — App.tsx:3693, inventory/Stocktake.tsx:1879
+«У резерві замовлень: …» — inventory/Stocktake.tsx:1852
+«Пораховані …» — inventory/Stocktake.tsx:1299, inventory/Stocktake.tsx:1311, inventory/Stocktake.tsx:1363
+«Перерахувати» — inventory/Stocktake.tsx:1631, inventory/Stocktake.tsx:1636
+«Завершити» — inventory/Stocktake.tsx:1283, inventory/Stocktake.tsx:1926
+«Не перевірено позицій: …» — inventory/Stocktake.tsx:1177, inventory/Stocktake.tsx:1990
+«Так, завершити» — inventory/Stocktake.tsx:1920, inventory/Stocktake.tsx:1944, inventory/Stocktake.tsx:1947
+«Попередні» — backups/Backups.tsx:233, inventory/Stocktake.tsx:402, inventory/Stocktake.tsx:669, inventory/Stocktake.tsx:672
+«Показати розбіжності» — inventory/Stocktake.tsx:712
+«Чекають» — catalog/Catalog.tsx:55, damaged/Damaged.tsx:38, openings/Openings.tsx:1872
+«На перевірці» — damaged/Damaged.tsx:39
+«Підтверджений» — catalog/Catalog.tsx:575, damaged/Damaged.tsx:42
+«Взяти на перевірку» — damaged/Damaged.tsx:432, damaged/Damaged.tsx:732
+«Оглядає …» — damaged/Damaged.tsx:83
+«Вирішити» — damaged/Damaged.tsx:441
+«Повернути в продаж» — damaged/Damaged.tsx:745, damaged/Damaged.tsx:828
+«Так, повернути на «…»» — damaged/Damaged.tsx:640
+«Його продали з власного складу іншого магазину» — damaged/Damaged.tsx:834
+«Брак підтверджений» — damaged/Damaged.tsx:96, damaged/Damaged.tsx:755
+«Так, брак підтверджений» — damaged/Damaged.tsx:642
+«Що з товаром» — damaged/Damaged.tsx:898
+«Так, списати» — credits/Debt.tsx:1209, damaged/Damaged.tsx:644, suppliers/InvoiceActions.tsx:353
+«Чому списуємо» — credits/Debt.tsx:1228, damaged/Damaged.tsx:900, suppliers/InvoiceActions.tsx:352
+«Повернути постачальнику» — damaged/Damaged.tsx:780, suppliers/Borrowed.tsx:589, suppliers/NewReturn.tsx:358, suppliers/NewReturn.tsx:465
+«Так, повернути постачальнику» — damaged/Damaged.tsx:645
+«Перевірити ще раз» — damaged/Damaged.tsx:789
+«На цьому складі чекає список початкових залишків» — shared/api.ts:442
+«Магазин заблоковано власником» — shared/api.ts:469
+«Частина цих одиниць у резерві замовлення…» — sales/Sale.tsx:76, sales/Sale.tsx:2300
+128 quotes, 97 different, 0 on no line of code
