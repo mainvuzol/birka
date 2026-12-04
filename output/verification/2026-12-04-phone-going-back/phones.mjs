@@ -83,10 +83,12 @@ function locate(page, steps = [["css", "body"]]) {
 }
 
 async function open(phone) {
-  const hash = new URLSearchParams({
-    tgWebAppData: initData(phone.tg, phone.name),
-    tgWebAppVersion: "8.0",
-  });
+  // With a Telegram version the app is inside Telegram: a screen's one
+  // action goes to Telegram's MainButton, which a page here has none of.
+  // `version: null` (since the second-store screens' rehearsal, 2026-12-04)
+  // opens it as a browser does, each action on the page.
+  const hash = new URLSearchParams({ tgWebAppData: initData(phone.tg, phone.name) });
+  if (phone.version !== null) hash.set("tgWebAppVersion", phone.version ?? "8.0");
   // Away first: a new hash alone on the same page is not a load, and the
   // app reopened from the bot is a page loaded afresh.
   await phone.page.goto("about:blank");
@@ -97,7 +99,7 @@ async function open(phone) {
 }
 
 const ops = {
-  async new({ phone, tg, name }) {
+  async new({ phone, tg, name, version }) {
     const context = await browser.newContext({
       ...devices["Pixel 7"],
       locale: "uk-UA",
@@ -105,7 +107,7 @@ const ops = {
       ignoreHTTPSErrors: true,
     });
     const page = await context.newPage();
-    const p = { context, page, tg, name, calls: [], lose: null, console: [] };
+    const p = { context, page, tg, name, version, calls: [], lose: null, console: [] };
     page.on("response", (r) => {
       const u = new URL(r.url());
       if (u.pathname.startsWith("/api/"))

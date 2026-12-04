@@ -278,6 +278,15 @@ on the server, on an owner's word.
 - **The last owner of every store cannot be removed or turned off.** This is
   a safety guard of our own, not an owner rule. If the only such owner
   leaves, `seed_organization` on the server is the way back.
+- **A restore brings back the access of its night** (rehearsed 2026-12-04,
+  [report](amd64-build-rehearsal-2026-12-04-report.md)). Roles, removals,
+  sign-outs and store states are rows of the database: after going back
+  whole, a lost phone signed out since works again for as long as its
+  session lasts, a seller taken out since signs in again, a store blocked
+  since trades again. Nothing on a screen says so. The administrator lists
+  each change from the old database's audit log while it can be read, and
+  makes it again on the owner's word (backup runbook, "restoring for real",
+  step 8); from memory otherwise.
 
 ## Release gate — 2026-10-01
 
