@@ -709,7 +709,11 @@ See the [report](public-hardening-report.md) and
     pinned version, changed on purpose"); Caddy's tag already names a newer
     build than the pinned one;
   - going back to an older commit needs Docker Hub to still serve its
-    digests, which it does for official images but does not promise;
+    digests, which it does for official images but does not promise
+    (2026-12-04: every current pin served, each with amd64 and arm64, and
+    install steps 2-4 built from nothing with them on arm64; no pin has
+    moved since 2026-10-10, so no commit yet asks for an older digest,
+    [report](build-from-nothing-rehearsal-2026-12-04-report.md));
   - CI alone still takes some things fresh, none of which the server's
     image holds: `pip-audit` and its dependencies; the `setuptools` that
     builds the backend's own package for `pip install -e`; the backend

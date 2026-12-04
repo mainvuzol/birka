@@ -60,7 +60,11 @@ report names: no `sudo`, Caddy on a laptop's port with its own
 certificate, the app used through its API rather than its screens. The
 shops' existing stock came from two files, a page typed by hand and a file
 removed, then a paper sale of the first days
-([report](install-restore-rehearsal-2026-12-03-report.md)).
+([report](install-restore-rehearsal-2026-12-03-report.md)). Steps 2 to 4
+once more on 2026-12-04, step 1 by a clone of the checkout, on a Docker
+engine with nothing cached, every image and library fetched as a new
+server fetches them
+([report](build-from-nothing-rehearsal-2026-12-04-report.md)).
 
 ### 1. The code
 
@@ -182,7 +186,8 @@ that warehouse alone. Keep the first run's `--org-name` exactly
 organization by that name: another name makes a second one, with the owner
 in both, and then the owner cannot sign in at all. The stores keep their
 names, and the shared warehouse's stock and who works where stay as they
-were (rehearsal, 2026-12-03).
+were (rehearsal, 2026-12-03). The flag on the seed's first run makes all
+four warehouses at once (rehearsal, 2026-12-04).
 
 **A name is changed later on the owner's word**, as people are:
 
@@ -227,7 +232,26 @@ its list (step 9), the same `grant … --store SECOND`:
 A role given counts on the server at once: nobody signs in again
 (rehearsal, 2026-12-03, through the API). The app reads a person's stores
 when it opens, so someone given a store closes the app and opens it again
-from the bot. The screens were not tried.
+from the bot. Tried on the app's pages on 2026-12-04: reopened, the store
+given back is there.
+
+**Taken out of a store while their phone keeps a sale there** (rehearsal,
+2026-12-04, on the app's pages, a sale kept from `SECOND`'s own warehouse
+with no network): back on the network, the phone resends it, and:
+- out of their last store, they are turned off: «Доступ до магазину
+  закрито. Зверніться до власника.», and the phone keeps the sale;
+- out of one store of two, that store is no longer theirs: «Немає доступу
+  до цієї операції або складу. Зверніться до менеджера.», and the phone
+  keeps the sale. They work in the other store meanwhile;
+- still holding a role in every store, they lose only `SECOND`'s own
+  warehouse: «Продаж не записано: у вас більше немає доступу до цього
+  складу…». Nothing was recorded; the phone lets it go, and the paper goes
+  to the manager. A sale of theirs recorded there before is answered as
+  recorded when it is resent (tried through the API).
+
+A sale the phone keeps out of a store no longer theirs waits until the same
+`grant` gives the store back and the app is reopened: then it is recorded
+once.
 
 **A lost phone** (owner decision, 2026-10-03): on the owner's word, end
 every sign-in of that person. They keep their stores and roles, and open the
@@ -433,7 +457,10 @@ For each warehouse, in this order:
    `snapshot:import` in `SECOND` itself, and approved by whoever holds the
    owner's role there (Q5). The network's owner and managers do not reach
    it through their network-wide roles: the roles in `SECOND` it needs are
-   given in step 7.
+   given in step 7. Beyond its list, rehearsed there on 2026-12-04: a
+   stocktake, sales, transfers both ways, an order, returns through either
+   store, the drawer's close and the reports
+   ([report](second-store-deeper-rehearsal-2026-12-04-report.md)).
 7. **The paper sales.** Sales made on paper since the count are entered at
    the till only after the approval (Q2), with the mark «з паперу» (owner
    decisions, 2026-10-15 and 2026-10-16): «Вношу продаж з паперу» →
@@ -488,6 +515,13 @@ only «Відхилити список». Then:
 
 If the warehouse is paused too, the other store does not reach the list:
 open the warehouse first, or let the store trade again.
+
+Rehearsed through the API on 2026-12-04 for the shared warehouse, its
+store blocked: as written. The list page, a paused warehouse and an
+archived store were not tried. **A child store's own warehouse** is never
+reached through the other store, so while the child store is blocked
+nobody reaches its list, not even to reject it. Let the store trade again
+first (rehearsal, 2026-12-04, through the API).
 
 **The same, when that store may no longer receive goods there** (review,
 2026-10-09), its access row to the warehouse having been changed. Through
@@ -677,6 +711,13 @@ from it:
 - the downgrade and the code alone end with the readiness check, as an
   update does.
 
+**And on 2026-12-04, with real pages of the app** open beside the server:
+from main on 2026-10-16 (`7d6835db`, `0040`) to `0041`, back by the code
+alone and forward again ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
+What this section and "Going back" say of a page left open across `0041`
+held as written; nothing needed fixing. Pages left open across the earlier
+migrations were not tried.
+
 **The update that brings `0036` (the mark «продано під час збою»)** needs
 nothing more. A page left open sends no mark and shows the old texts; its
 kept sale refused on resend now settles too. Reopen the app after it, as
@@ -706,7 +747,9 @@ always. A page left open shows no stocktake until it is reopened.
 paper)** needs nothing more: it adds one column to sales, returns and debt
 payments, false on every row, and rewrites no table. A page left open sends
 an outage's mark as it always did and shows the old texts. Reopen the app
-after it, as always.
+after it, as always. (Rehearsed with the pages, 2026-12-04: a page of
+`0040`'s release left open resent its kept sale, recorded once, and typed an
+outage's paper sale and return; reopened, it was the new page.)
 
 ## Going back
 
@@ -767,6 +810,10 @@ after it, as always.
      зверніться до менеджера.», and the like for a return or a payment)
      and holds its other operations. Either way it waits until the server
      is upgraded again and the app reopened; its data must not be cleared.
+     (Rehearsed with the pages, 2026-12-04, going back to `0040`'s code: a
+     first days' sale, return and payment kept, each held so; fixed
+     forward and reopened, each settled once, the payment not recorded
+     twice.)
    - **Not across `0038` (customers' data) once a customer is erased:** by
      the owner, or by the hourly erasure as soon as any debt is past its
      term. The old code cannot read a debt with no name: «Борги» with
@@ -788,7 +835,9 @@ after it, as always.
    - `0038` refuses once any customer is erased: `0037` cannot hold a debt
      without one. Before that it is lossless (rehearsal, 2026-10-09).
    - `0039` refuses once any return or debt payment carries the mark «під
-     час збою»: `0038` cannot hold it, and the mark is never changed.
+     час збою»: `0038` cannot hold it, and the mark is never changed
+     (rehearsed, 2026-12-04: nothing changed; `0040`'s own step, run
+     first, rolled back with the rest).
    - `0040` refuses once any stocktake exists: `0039` cannot say which
      corrections were one stocktake. The corrections themselves stay.
    - `0041` refuses once any sale, return or debt payment carries the mark
@@ -870,6 +919,15 @@ pinned bases, installing each library only if its file matches a hash the
 lock holds. Going back to an earlier commit brings its pins back, and its
 images with them, as long as Docker Hub still serves those digests: it keeps
 official images' old digests, but promises nothing.
+
+**Built from nothing on 2026-12-04** ([report](build-from-nothing-rehearsal-2026-12-04-report.md)):
+steps 2-4 as written, step 1 by a clone of the checkout, on a Docker engine
+that had never pulled or built anything. Every pinned base came by its
+digest and every library by its lock's hash; about a minute on a laptop's
+connection, on arm64. The release of 2026-10-16 then built on the same
+engine with its own locks; its pins are today's, as no pin has moved since
+2026-10-10. That day Docker Hub served every pinned digest, each index with
+amd64 and arm64.
 
 **Not pinned:** the backup image's PostgreSQL client and `age` come from apt
 when it is built. The PostgreSQL project's repository keeps only its newest
