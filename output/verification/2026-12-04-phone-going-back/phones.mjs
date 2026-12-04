@@ -45,8 +45,14 @@ function initData(id, name) {
   return fields.toString();
 }
 
+// A name or text that starts with given words: {"starts": "…"}. The words
+// are matched as written, never read as a pattern. (Until 2026-12-04's
+// runs were done, this took a pattern, {"re": "^…"}; CodeQL refused a
+// pattern built from a request, so the words are now escaped.)
+const escaped = (words) => String(words).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 function value(v) {
-  return v && typeof v === "object" && "re" in v ? new RegExp(v.re, v.flags ?? "") : v;
+  return v && typeof v === "object" && "starts" in v ? new RegExp(`^${escaped(v.starts)}`) : v;
 }
 
 function options(o = {}) {
@@ -57,7 +63,8 @@ function options(o = {}) {
 
 // A locator from steps: ["role", role, {name, exact}], ["label", text, opts],
 // ["text", text, opts], ["css", selector], ["filter", {hasText}],
-// ["first"], ["last"], ["nth", n].
+// ["first"], ["last"], ["nth", n]. A name or text is a string, or
+// {"starts": "…"}.
 function locate(page, steps = [["css", "body"]]) {
   let at = page;
   for (const [kind, a, b] of steps) {
@@ -229,7 +236,9 @@ http
         if (!op) throw new Error(`no such op: ${command.op}`);
         answer = { ok: true, value: await op(command) };
       } catch (error) {
-        answer = { ok: false, error: String(error?.message ?? error).slice(0, 2000) };
+        // The error's message alone, never its stack.
+        const said = error instanceof Error ? error.message : "the op failed";
+        answer = { ok: false, error: said.slice(0, 2000) };
       }
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify(answer));

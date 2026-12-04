@@ -72,7 +72,7 @@ MARKO_TG = 700_000_408
 SEED, CHILD_FILE = second.SEED, second.CHILD_FILE
 grant, refusal, Place, stores_of, warehouses = second.grant, second.refusal, second.Place, second.stores_of, second.warehouses
 sold, answer_all, approve = second.sold, second.answer_all, second.approve
-Phones, Hand, role, label, text, css, rx = pages.Phones, pages.Hand, pages.role, pages.label, pages.text, pages.css, pages.re
+Phones, Hand, role, label, text, css, starts = pages.Phones, pages.Hand, pages.role, pages.label, pages.text, pages.css, pages.starts
 PAY = pages.PAY
 WORK = HOME / ".cache/birka-runtime/rehearsal-second-deeper-1204"
 pages.WORK = WORK  # the phones' own log goes beside this run's
@@ -551,7 +551,7 @@ def main() -> int:
             m_hand.into_store()
             m_hand.till()
             m_hand.tap(role("group", "Продаж, повернення або внесок"), role("button", "Продати"))
-            m_hand.tap(role("group", "Лоран шоколад шоколад"), role("button", rx("^M, вільно")))
+            m_hand.tap(role("group", "Лоран шоколад шоколад"), role("button", starts("M, вільно")))
             m_hand.settled(role("dialog", "Кошик"))
             m_hand.type_in("1900", role("dialog", "Кошик"), label("Ціна, грн"))
             m_hand.tap(role("dialog", "Кошик"), role("button", "Готово"))

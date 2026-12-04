@@ -99,8 +99,9 @@ def css(selector: str) -> list:
     return ["css", selector]
 
 
-def re(pattern: str) -> dict:
-    return {"re": pattern}
+def starts(words: str) -> dict:
+    """A name or text that starts with these words, matched as written."""
+    return {"starts": words}
 
 
 class Phones:
@@ -208,7 +209,7 @@ class Hand:
             self.tick(label("Вношу продаж з паперу"))
             self.type_in(paper_at, label("Час з паперу"))
             self.tick(label("Це було вчора"))
-        self.tap(role("group", model), role("button", re(f"^{size} · ")))
+        self.tap(role("group", model), role("button", starts(f"{size} · ")))
         self.type_in(price, label("Ціна, грн"))
         if offline:
             self.offline(on=True)
@@ -221,7 +222,7 @@ class Hand:
         self.type_in(paper_at, label("Час з паперу"))
         self.tick(label("Це було вчора"))
         self.type_in("1", label("Цілих"))
-        self.tap(role("button", re("^З паперу · Повернути покупцю")))
+        self.tap(role("button", starts("З паперу · Повернути покупцю")))
 
     # --- the new release's till (main) -------------------------------------
     def till(self) -> None:
@@ -248,7 +249,7 @@ class Hand:
         self.till()
         self.tap(role("group", "Продаж, повернення або внесок"), role("button", "Продати"))
         self.first_days("Вношу продаж з паперу", day, hour)
-        self.tap(role("group", model), role("button", re(f"^{size}, вільно")))
+        self.tap(role("group", model), role("button", starts(f"{size}, вільно")))
         self.settled(role("dialog", "Кошик"))
         self.type_in(price, role("dialog", "Кошик"), label("Ціна, грн"))
         self.tap(role("dialog", "Кошик"), role("button", "Готово"))
@@ -259,17 +260,17 @@ class Hand:
     def new_first_days_return(self, model_size: str, day: str, hour: str, *, offline: bool = False) -> None:
         self.till()
         self.tap(role("group", "Продаж, повернення або внесок"), role("button", "Повернути"))
-        self.tap(role("button", re(f"^Оформити повернення: {model_size},")))
+        self.tap(role("button", starts(f"Оформити повернення: {model_size},")))
         self.first_days("Вношу повернення з паперу", day, hour)
         self.tap(role("button", "Цілі: більше"))
         if offline:
             self.offline(on=True)
-        self.tap(role("button", re("^З паперу · Повернути покупцю")))
+        self.tap(role("button", starts("З паперу · Повернути покупцю")))
 
     def new_first_days_payment(self, debtor: str, amount: str, day: str, hour: str, *, lose: bool = False) -> None:
         self.till()
         self.tap(role("group", "Продаж, повернення або внесок"), role("button", "Внесок"))
-        self.tap(role("button", re(f"^Відкрити борг: {debtor}")))
+        self.tap(role("button", starts(f"Відкрити борг: {debtor}")))
         self.first_days("Вношу внесок з паперу", day, hour)
         for digit in amount:
             self.tap(role("group", "Внесок"), role("button", digit))
@@ -552,7 +553,7 @@ def main() -> int:
         log.check(oksana.see(text(f"Повернено з паперу · за папером {shown}, 16:00")),
                   f"a first days' return (Марсель 48): «Повернено з паперу · за папером {shown}, 16:00»")
         oksana.new_first_days_payment("Ірина Винна", "200", day, "16:30")
-        log.check(oksana.see(text(re(r"Внесок 200,00\sгрн з паперу записано"))),  # money: a no-break space
+        log.check(oksana.see(text("Внесок 200,00 грн з паперу записано")),  # its no-break space matched as a space
                   "a first days' payment (Ірина, 200): «Внесок 200,00 грн з паперу записано…»")
         first = ledger(server, "The ledger after the first days' sale, return and payment")
         log.check(first == plus(after_return, sales=(1, 0, 1), returns=(1, 0, 1), payments=(1, 0, 1)),
@@ -567,7 +568,7 @@ def main() -> int:
         owner_hand.open()
         owner_hand.into_store()
         owner_hand.new_first_days_payment("Ірина Винна", "300", day, "12:00", lose=True)
-        held_payment = owner_hand.see(role("heading", re("ще не підтверджено")))
+        held_payment = owner_hand.see(role("heading", "ще не підтверджено", exact=False))
         owner_hand.offline(on=True)
         oksana.new_first_days_return("Марсель чорний чорний · 50", day, "13:00", offline=True)
         held = {

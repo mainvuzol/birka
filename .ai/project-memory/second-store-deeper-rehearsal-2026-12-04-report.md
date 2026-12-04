@@ -16,6 +16,10 @@ Ukrainian page parts of three.
 Evidence: [the second run](../../output/verification/2026-12-04-second-store-deeper/rehearsal.md),
 with the first run and the script beside it.
 Branch: `docs/three-rehearsals-1204`.
+The phones' driver and this script's one size match were changed after the
+runs, for the PR's CodeQL check; both drivers find the same elements
+([check](../../output/verification/2026-12-04-phone-going-back/matchers.md)).
+The runs were not repeated.
 
 ## Why this was next
 

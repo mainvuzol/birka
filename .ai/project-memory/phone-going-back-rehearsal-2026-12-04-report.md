@@ -12,6 +12,15 @@ Evidence: [the fourth run](../../output/verification/2026-12-04-phone-going-back
 with the three runs before it, the script and the phones' driver beside it.
 Branch: `docs/three-rehearsals-1204`.
 
+**Changed after the runs** (2026-12-04, for the PR's CodeQL check): the
+driver no longer takes a pattern from its caller. A name that starts with
+given words is now `{"starts": "…"}`, escaped; the two loose matches are
+Playwright's own text match; an error is answered with its message alone.
+The runs used the driver before (`2db4c5c6`). Both drivers, side by side,
+find the same elements for every match the scripts make
+([check](../../output/verification/2026-12-04-phone-going-back/matchers.md),
+`check_matchers.py`). The runs were not repeated.
+
 ## Why this was next
 
 The user chose it on 2026-12-04, after PR #266, the first of three
