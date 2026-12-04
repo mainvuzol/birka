@@ -64,7 +64,9 @@ removed, then a paper sale of the first days
 once more on 2026-12-04, step 1 by a clone of the checkout, on a Docker
 engine with nothing cached, every image and library fetched as a new
 server fetches them
-([report](build-from-nothing-rehearsal-2026-12-04-report.md)).
+([report](build-from-nothing-rehearsal-2026-12-04-report.md)); the same
+day for `linux/amd64`, under emulation, with an update and going back
+after it ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 
 ### 1. The code
 
@@ -251,7 +253,18 @@ with no network): back on the network, the phone resends it, and:
 
 A sale the phone keeps out of a store no longer theirs waits until the same
 `grant` gives the store back and the app is reopened: then it is recorded
-once.
+once. A return and an order's step («Відправлено») kept there do the same,
+with the same words: tried on the app's pages, 2026-12-04
+([report](second-store-screens-rehearsal-2026-12-04-report.md)).
+
+**A role changed rather than taken away:** `grant` with another `--role` on
+the same store takes the old role away. A manager made a seller while their
+phone kept a stocktake's count: back on the network the count is refused,
+nothing recorded, and the phone lets it go: «Підрахунок не записано: у вас
+більше немає права проводити інвентаризацію. Зверніться до власника.» The
+stocktake they started stays open for whoever may still count there: the
+owner finished it with «Продовжити» on its tag (tried on the pages,
+2026-12-04).
 
 **A lost phone** (owner decision, 2026-10-03): on the owner's word, end
 every sign-in of that person. They keep their stores and roles, and open the
@@ -504,8 +517,9 @@ only from the store that started it.
 
 **The store that started the list stops trading** (owner, 2026-10-09).
 While it is blocked or archived, its list is not approved, nor filled or
-answered: the list page, seen through the other store, says so and offers
-only «Відхилити список». Then:
+answered: the list page, seen through the other store, says so, and of what
+changes the list offers only «Відхилити список»; its files can still be
+read («Файли списку»), to add them to a new list. Then:
 1. a manager of the other store, or the owner, opens the list in
    «Початкові залишки» through that store and rejects it, saying why. The
    warehouse is released at once;
@@ -517,8 +531,15 @@ If the warehouse is paused too, the other store does not reach the list:
 open the warehouse first, or let the store trade again.
 
 Rehearsed through the API on 2026-12-04 for the shared warehouse, its
-store blocked: as written. The list page, a paused warehouse and an
-archived store were not tried. **A child store's own warehouse** is never
+store blocked: as written. Again on the app's pages the same day
+([report](second-store-screens-rehearsal-2026-12-04-report.md)), with the
+store blocked and with it archived: the page through the other store says
+«Магазин «…», що почав цей список, не працює: список можна лише відхилити, а
+файли додати до нового списку.», and the list was rejected there. Nothing in
+the app pauses a warehouse: it is a change in the database
+(`stock_location.is_active`), the operator's. Paused that way, the list was
+on the starting store's page only, and with that store blocked too, on
+nobody's. **A child store's own warehouse** is never
 reached through the other store, so while the child store is blocked
 nobody reaches its list, not even to reject it. Let the store trade again
 first (rehearsal, 2026-12-04, through the API).
@@ -567,6 +588,7 @@ proves the till.
 | Is it up? | `docker compose ps` (the api says `healthy`), and `curl -fsS https://<domain>/api/v1/ready`. `backup-watch` asks the same every minute and the bot tells the owner and the administrators ([step 8a](#8a-being-told-when-something-fails)). |
 | The API's log | `docker compose logs --since 1h api`. Each service keeps at most 5 × 10 MB. A request is logged without its query string, so a debt search by name or phone never reaches it; it shows the seller's address. Every line of a request carries its `request_id`. |
 | A seller's «Номер запиту» | the first 8 characters of a `request_id`: `docker compose logs api \| grep <them>` finds the request and its error. |
+| A page left open past its session | A seller stays signed in 12 hours (owner, 2026-10-03). After that the page's next request says «Сесію завершено. Закрийте Бірку й відкрийте знову кнопкою в боті.», and «Незавершене збережено.» when the phone keeps an operation. Reopened from the bot's button, it signs in and sends what it kept, once. It never signs in again by itself (rehearsed with a session of 180 s, 2026-12-04). |
 | A broken screen | the app notes it in the API's log as `client.error`: which screen, which error, the version and the request's number, nothing about the person. `docker compose logs api \| grep client.error`. |
 | The watcher | `docker compose logs --since 1h backup-watch`. `backup_watch.server_trouble` is a trouble told; `checked_in` / `check_in_withheld` the outside check-in; `bot_token_refused` a bot token Telegram no longer accepts; `idempotency_purged` the hourly cleanup. |
 | Last night's backup | `docker compose run --rm backup-watch python -m scripts.backup_watch --status` (exit 0 only if OK). The owner sees the same in the app. |
@@ -655,7 +677,7 @@ again. An urgent security fix is the exception.
 ```sh
 cd /srv/birka/infra
 docker compose --profile ops run --rm ops                 # a backup now, before anything changes
-git -C /srv/birka fetch && git -C /srv/birka checkout <the new release commit>
+git -C /srv/birka fetch && git -C /srv/birka checkout <the new release commit>   # if this fails, stop here
 export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
 docker compose build && docker compose --profile ops build ops
 docker compose --profile ops run --rm --no-deps ops alembic upgrade head   # if this fails, stop here: see below
@@ -684,6 +706,15 @@ still matches the database. New code on a schema not brought up to date
 fails every request; `/api/v1/ready` would then answer `schema`, and the bot
 would tell the owner within 5 minutes. Read the error, and go back (below)
 if it cannot be fixed.
+
+**If `git fetch` or the checkout fails, stop there too.** Nothing has
+changed yet but the backup. If the rest is pasted anyway, it builds the
+release already running again, and `/api/v1/ready` answers as before: the
+update would look done. Rehearsed by chance on 2026-12-04, when the fetch
+could not reach its origin: the block built the old code again, and stopped
+only at the migration, because the database was ahead of that code
+([report](amd64-build-rehearsal-2026-12-04-report.md)). Fix the cause (the
+network, GitHub's access, the commit's name) and run the block again.
 
 Read the release's reports first. A migration that changes how stock or
 money is recorded says so, and says what its downgrade refuses.
@@ -717,6 +748,20 @@ alone and forward again ([report](phone-going-back-rehearsal-2026-12-04-report.m
 What this section and "Going back" say of a page left open across `0041`
 held as written; nothing needed fixing. Pages left open across the earlier
 migrations were not tried.
+
+**The block whole, its last line too, on 2026-12-04,** on a Docker engine of
+its own with nothing cached, every image `linux/amd64` under emulation:
+from `7d6835db` to main, then back whole and forward again
+([report](amd64-build-rehearsal-2026-12-04-report.md)). Every line held.
+On Docker 29's image store a rebuilt image replaces the old one, so
+`docker image prune` finds nothing to delete. The previous release's layers
+stay in the build cache, which `--filter until=720h` keeps for 30 days:
+going back whole rebuilt the previous release from it in seconds, with
+nothing pulled from Docker Hub. On an engine with the older image store the
+same line deletes the images an update leaves untagged. An install from
+nothing pulled 5 images from Docker Hub (three bases, PostgreSQL, Caddy),
+of the 100 an hour it allowed an anonymous address that day; the update
+and going back pulled none.
 
 **The update that brings `0036` (the mark «продано під час збою»)** needs
 nothing more. A page left open sends no mark and shows the old texts; its
@@ -864,6 +909,16 @@ outage's paper sale and return; reopened, it was the new page.)
      The whole downgrade is one transaction (`migrations/env.py`): when
      `0040` refused, after `0041`'s own step, `0041` and its column still
      stood (rehearsal, 2026-12-03).
+   - **With pages left open** (rehearsed 2026-12-04, `0041` down to `0040`
+     with three sellers' pages open,
+     [report](going-back-pages-rehearsal-2026-12-04-report.md)): a sale kept
+     on a phone, never sent or sent with its answer lost, is resent to the
+     old code and recorded once; a page of the new version sells on the old
+     code; a phone that opens the app gets the old page. A first days' sale
+     typed on a page of the new version is refused and kept, as going back
+     by the code alone says. After the next update it is recorded once, «з
+     паперу», when the app is reopened or on its «Перевірити результат
+     продажу»: a refused one is not resent by itself.
 3. **Everything: the backup taken before the update.**
    - Whatever was recorded since that backup is lost: minutes, if it was
      taken as above.
@@ -873,9 +928,10 @@ outage's paper sale and return; reopened, it was the new page.)
      owner's computer as restoring for real's steps 1–2 say, and
      `birka.dump` copied to `backups/`. **Before the database goes,** where
      the commands below say, list the customers erased on request since
-     the backup being restored: restoring for real's step 7, its first
-     query, with that backup's time. Once the database is removed, the
-     query finds nothing (rehearsal, 2026-12-03). Then:
+     the backup being restored, and the access changed since it:
+     restoring for real's step 7, its first query, and step 8's query,
+     each with that backup's time. Once the database is removed, the
+     queries find nothing (rehearsal, 2026-12-03). Then:
      ```sh
      cd /srv/birka/infra
      docker compose --profile ops run --rm ops       # the state being left, kept too
@@ -883,7 +939,7 @@ outage's paper sale and return; reopened, it was the new page.)
      export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
      docker compose build && docker compose --profile ops build ops
      docker compose stop api backup-watch            # nothing writes while the database goes back
-     # here, while the database can still be read: restoring for real's step 7, its first query
+     # here, while the database can still be read: restoring for real's step 7, its first query, and step 8's
      docker compose rm -sf db && docker volume rm birka_db_data   # the database, and every row since the backup
      docker compose up -d --wait db
      docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < backups/birka.dump
@@ -897,8 +953,22 @@ outage's paper sale and return; reopened, it was the new page.)
      the rest of restoring for real's step 7: the names of those listed,
      read on the restored database, and the owner erases each again (on a
      release before `0038` there is no erasing: the owner erases them after
-     the next update); cron and the owner's computer go on as before.
-     Delete `birka.dump`.
+     the next update); and its step 8: each access change listed, made
+     again on the owner's word. Cron and the owner's computer go on as
+     before. Delete `birka.dump`.
+   - **With pages left open** (rehearsed 2026-12-04, the backup the update
+     took, [report](going-back-pages-rehearsal-2026-12-04-report.md)): the
+     pages stay signed in. A sale kept on a phone is sent to the restored
+     server and recorded: one never sent, and one whose answer was lost
+     again, since the restore took it. A sale answered before going back is
+     gone with the rest; a page left open still shows its receipt, and
+     nothing on the phone says it is gone.
+   - **Access changed since the backup comes back with it** (rehearsed
+     2026-12-04, after an update's prune,
+     [report](amd64-build-rehearsal-2026-12-04-report.md)): a lost phone
+     signed out since works again, a seller taken out since signs in
+     again, a store blocked since trades again, until each is made again
+     (restoring for real's step 8).
 
 ## A pinned version, changed on purpose
 

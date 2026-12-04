@@ -215,7 +215,7 @@ set up and backed up, destroyed, and a new one restored from the owner's
 copy with these commands as written
 ([evidence](../../output/verification/2026-10-09-restore-rehearsal/rehearsal.md),
 [report](restore-rehearsal-report.md)). That rehearsal fixed step 4 and
-added step 8. Again on 2026-12-03, at `0041`, after a first install from
+added the step on backups on the new server (now step 9). Again on 2026-12-03, at `0041`, after a first install from
 the server runbook, with every container held and the app's own role; it
 found that step 3 did not say how the new server gets its code and build
 without the install's migration, and step 3 now says
@@ -292,7 +292,29 @@ passed restores with them.
    The owner finds each in «Покупці» by the name and presses «Стерти дані
    покупця» again. If the old database is gone, the owner repeats the ones
    they remember: from the newest night, at most a day of them.
-8. **Backups on the new server.** The restored database holds no night of
+8. **Access changed since that night** (rehearsed 2026-12-04,
+   [report](amd64-build-rehearsal-2026-12-04-report.md)). Who works where,
+   in which role, whose sign-ins were ended, and each store's state are
+   rows of the database, so the restore brings them back as they were that
+   night. A person given a role since has none again; one taken out or
+   made a seller since is back in the old role; a lost phone signed out
+   since (`scripts.people sign-out`) is signed in again for as long as its
+   session lasts; a store blocked since trades again. List them on the old server's database before it goes, in
+   the same `psql`:
+   ```sql
+   SELECT a.created_at, a.action, s.name AS store_changed, a.after
+   FROM audit_log a LEFT JOIN store s ON a.entity_type = 'store' AND s.id = a.entity_id
+   WHERE (a.action LIKE 'people.%' OR a.action LIKE 'store.%') AND a.created_at > '<the night restored>'
+   ORDER BY a.created_at;
+   ```
+   `after` names the person (`telegram_user_id`), the store's code and the
+   role, or the store's new state. On the restored server, make each again
+   on the owner's word, as the first time: the people with `scripts.people`
+   ([server runbook, step 7](server-runbook.md#7-the-people)), a store on
+   «Магазини». Make a sign-out first: until it is made again, the lost
+   phone works. If the old database is gone, the owner repeats the ones
+   they remember.
+9. **Backups on the new server.** The restored database holds no night of
    its own, so until one runs there the owner's section and the bot say the
    backups are not set up, or overdue, and nothing is copied. As in
    [setting it up](#setting-it-up), with the same key (`.env` already names
