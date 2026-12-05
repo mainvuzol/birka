@@ -661,6 +661,11 @@ type it in when the server answers
   next time the app is opened in that store, or at its button. The phone
   works in other stores meanwhile (owner, 2026-10-08;
   [risk register](known-risks.md#the-server-is-unreachable--2026-10-08)).
+  A store archived holds it the same way: each resend is refused with
+  «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
+  seller of that store alone sees «Магазин закрито, в архіві з …». Opened
+  again on «Магазини», each phone reopened there settled once (rehearsed
+  2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
 - **Expect the pair** if a close came between: a cash sale of the outage
   typed after that day's close shows +X on that close and −X on the next,
   each with its reason «Продаж під час збою».
@@ -918,7 +923,11 @@ outage's paper sale and return; reopened, it was the new page.)
      typed on a page of the new version is refused and kept, as going back
      by the code alone says. After the next update it is recorded once, «з
      паперу», when the app is reopened or on its «Перевірити результат
-     продажу»: a refused one is not resent by itself.
+     продажу»: a refused one is not resent by itself. Returns, debt
+     payments and stocktake counts kept the same way are resent to the old
+     code too, each recorded once or answered as recorded (rehearsed
+     2026-12-05, `0041` down to `0040`,
+     [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
 3. **Everything: the backup taken before the update.**
    - Whatever was recorded since that backup is lost: minutes, if it was
      taken as above.
@@ -944,6 +953,7 @@ outage's paper sale and return; reopened, it was the new page.)
      docker compose up -d --wait db
      docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < backups/birka.dump
      docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role   # a backup holds no rights
+     # here, before the API starts: step 8's people, the sign-out first (restoring for real's step 6)
      docker compose up -d
      curl -fsS --retry 30 --retry-delay 2 --retry-all-errors https://<domain>/api/v1/ready
      ```
@@ -954,7 +964,8 @@ outage's paper sale and return; reopened, it was the new page.)
      read on the restored database, and the owner erases each again (on a
      release before `0038` there is no erasing: the owner erases them after
      the next update); and its step 8: each access change listed, made
-     again on the owner's word. Cron and the owner's computer go on as
+     again on the owner's word, the people already before `up -d`, a
+     store's state now on «Магазини». Cron and the owner's computer go on as
      before. Delete `birka.dump`.
    - **With pages left open** (rehearsed 2026-12-04, the backup the update
      took, [report](going-back-pages-rehearsal-2026-12-04-report.md)): the
@@ -962,7 +973,20 @@ outage's paper sale and return; reopened, it was the new page.)
      server and recorded: one never sent, and one whose answer was lost
      again, since the restore took it. A sale answered before going back is
      gone with the rest; a page left open still shows its receipt, and
-     nothing on the phone says it is gone.
+     nothing on the phone says it is gone. Returns and debt payments kept
+     on what the backup holds are sent and recorded once the same way
+     (rehearsed 2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
+   - **Kept work on something made after the backup holds its phone**
+     (rehearsed 2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)):
+     a return of a sale made since, a payment on a debt made since, a count
+     in a stocktake begun since. That sale, debt or stocktake is gone with
+     the rest, so the server answers «not found» on every check, on the old
+     code and after the next update. The phone keeps the operation: «… ще
+     не підтверджено: сервер не зміг відповісти…», from the third check
+     with «Зверніться до менеджера: нехай перевірить, чи записано.». It
+     holds that store's screens on that phone, as a blocked store's does,
+     and nothing in the app lets it go (a question for the owner). Its
+     paper goes to a manager, like everything lost since the backup.
    - **Access changed since the backup comes back with it** (rehearsed
      2026-12-04, after an update's prune,
      [report](amd64-build-rehearsal-2026-12-04-report.md)): a lost phone

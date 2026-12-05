@@ -267,8 +267,15 @@ passed restores with them.
    docker compose --profile ops run --rm --no-deps ops alembic upgrade head
    docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role
    ```
-6. `docker compose up -d`, then sign in and open a stock view. Delete the
-   plaintext `birka.dump` once the shop is running.
+6. **Step 8's people first.** If step 8's list names a person (a phone
+   signed out, someone taken out, a role given or changed), make each of
+   those again now, on the owner's word, the sign-out first, with
+   `scripts.people` as step 8 says: it needs only the database. Started
+   before them, the restored server lets a phone signed out since read
+   «Покупці», with the names and phones of customers erased since (step
+   7), until the sign-out is made again (rehearsed 2026-12-05,
+   [report](restore-erasures-access-rehearsal-2026-12-05-report.md)). Then `docker compose up -d`, sign in and open a stock
+   view. Delete the plaintext `birka.dump` once the shop is running.
 7. **Customers erased since that night** (owner, 2026-10-09;
    [ADR-0015](../decisions/ADR-0015-customer-data-retention.md)). The
    `backup-watch` service erases again, within the hour of starting, every
@@ -310,10 +317,13 @@ passed restores with them.
    `after` names the person (`telegram_user_id`), the store's code and the
    role, or the store's new state. On the restored server, make each again
    on the owner's word, as the first time: the people with `scripts.people`
-   ([server runbook, step 7](server-runbook.md#7-the-people)), a store on
-   «Магазини». Make a sign-out first: until it is made again, the lost
-   phone works. If the old database is gone, the owner repeats the ones
-   they remember.
+   ([server runbook, step 7](server-runbook.md#7-the-people)) before step
+   6 starts the server, a store on «Магазини» once it runs. Make a
+   sign-out first: until it is made again, the lost phone works. If the
+   old database is gone, the owner repeats the ones they remember, the
+   people before step 6 too. Both together were rehearsed on 2026-12-05
+   ([report](restore-erasures-access-rehearsal-2026-12-05-report.md)): two customers erased and five access changes since
+   the night, each listed, each made again.
 9. **Backups on the new server.** The restored database holds no night of
    its own, so until one runs there the owner's section and the bot say the
    backups are not set up, or overdue, and nothing is copied. As in
@@ -330,3 +340,7 @@ passed restores with them.
    owner's computer beside the new ones, and go by date.
 
 Anything written after that night is lost: at most one day, by the policy.
+A phone that keeps a return, a debt payment or a stocktake count on
+something made after that night is held in that store, as after going back
+whole ([server runbook](server-runbook.md#going-back); rehearsed
+2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).

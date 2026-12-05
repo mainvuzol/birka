@@ -286,7 +286,11 @@ on the server, on an owner's word.
   since trades again. Nothing on a screen says so. The administrator lists
   each change from the old database's audit log while it can be read, and
   makes it again on the owner's word (backup runbook, "restoring for real",
-  step 8); from memory otherwise.
+  step 8); from memory otherwise. The people are made again before the
+  restored server starts (its step 6): started first, it let a phone
+  signed out since read «Покупці», with the names and phones of customers
+  erased since, until the sign-out (rehearsed 2026-12-05,
+  [report](restore-erasures-access-rehearsal-2026-12-05-report.md)).
 
 ## Release gate — 2026-10-01
 
@@ -980,6 +984,11 @@ the review of the built change raised.
   - The tests of a store blocked meanwhile (`test_refusals_record_nothing.py`,
     `test_sale_refusals_record_nothing.py`) hold a scope built before the
     block, so they prove only a block that lands while the command runs.
+  - A store archived holds the phone the same way (`STORE_NOT_TRADING`,
+    «Магазин закрито, він в архіві: операції в ньому не проводяться.»).
+    Opened again, each phone settled once: a return recorded, a sale whose
+    answer was lost answered as recorded (rehearsed 2026-12-05,
+    [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
 - **A right taken away while a phone keeps an operation that needs it holds
   that phone in that store only for a decision on a catalogue match**
   (owner, 2026-10-18 and 2026-10-21, for a return, a debt payment, a
@@ -1082,6 +1091,19 @@ the review of the built change raised.
   marked sale recorded by the new code whose answer was lost, resent to the
   old code, is refused before its lookup and stays kept until the server is
   upgraded again.
+- **Going back whole, or restoring for real, holds a phone that keeps an
+  operation on something made after the backup** (rehearsed 2026-12-05,
+  [report](kept-work-going-back-rehearsal-2026-12-05-report.md)): a return of a sale made since, a payment on a debt made
+  since, a count in a stocktake begun since. The sale, debt or stocktake
+  is refused «not found» before the command is looked up, with no
+  `recorded`, on the old code and on main. The journal keeps the attempt as
+  unknown and counts each «not found» towards a manager. Its words say
+  «сервер не зміг відповісти» although the server answered, and from the
+  third check add «Зверніться до менеджера: нехай перевірить, чи
+  записано.», but no screen lets the attempt go: it holds that store's
+  screens on that phone for good. Open: what the phone should do, for the
+  owner (the report proposes looking the command up first and answering
+  `recorded: false`).
 
 ## The JSON stock import — 2026-10-08
 
@@ -1323,7 +1345,9 @@ See the [report](customer-data-retention-report.md) and
   erasure runs again within the hour of the watcher starting. **An erasure
   on request does not:** the owner repeats it (backup runbook, "restoring
   for real"), from the old database's audit log while it can be read, from
-  memory otherwise. Nothing else records who asked.
+  memory otherwise. Nothing else records who asked. Until then the
+  restored server shows those names to whoever it lets in, so the people
+  are made again before it starts (rehearsed 2026-12-05, [report](restore-erasures-access-rehearsal-2026-12-05-report.md)).
 - **A command's fingerprint is a hash of the whole command, the customer's
   name and phone among them**: `sale.command_fingerprint`, the first
   payment's, and `order_command.fingerprint`; a write-off's fingerprint
