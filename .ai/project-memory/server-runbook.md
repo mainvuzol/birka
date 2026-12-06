@@ -993,7 +993,7 @@ outage's paper sale and return; reopened, it was the new page.)
      не підтверджено: сервер не зміг відповісти…», from the third check
      with «Зверніться до менеджера: нехай перевірить, чи записано.». It
      holds that store's screens on that phone, as a blocked store's does,
-     and nothing in the app lets it go (a question for the owner). Its
+     and nothing in the app lets it go (a question for the owner, owner pack № 93). Its
      paper goes to a manager, like everything lost since the backup.
    - **Access changed since the backup comes back with it** (rehearsed
      2026-12-04, after an update's prune,

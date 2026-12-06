@@ -306,7 +306,7 @@ passed restores with them.
    phone (rehearsed 2026-12-06,
    [report](restore-deeper-rehearsal-2026-12-06-report.md)). How a
    payment lost with the night is recorded again is the owner's to say
-   (a question in that report). If the old database is gone, the owner
+   ([owner pack](redesign/2026-11-19-owner-pack.md) № 94). If the old database is gone, the owner
    repeats the ones they remember: from the newest night, at most a day
    of them. Nothing on a screen marks them: once the server runs,
    «Покупці» shows each such name among the rest, for the owner to

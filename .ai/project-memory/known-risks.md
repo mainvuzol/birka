@@ -772,7 +772,7 @@ See the [report](failures-visible-report.md) and
 
 - **Nobody hears of a server that dies whole until the outside service is
   set up**, in the owner's name, and no administrator is named yet
-  (runbook, step 8a). Until then the bot tells the owner of what the
+  (runbook, step 8a; who is, owner pack № 95). Until then the bot tells the owner of what the
   watcher sees, and only the sellers notice a dead server. The owner
   decided on 2026-10-03 to give the rights when the app is published or
   tested, and will say when.
@@ -1108,7 +1108,7 @@ the review of the built change raised.
   third check add «Зверніться до менеджера: нехай перевірить, чи
   записано.», but no screen lets the attempt go: it holds that store's
   screens on that phone for good. Open: what the phone should do, for the
-  owner (the report proposes looking the command up first and answering
+  owner (owner pack № 93; the report proposes looking the command up first and answering
   `recorded: false`).
 
 ## The JSON stock import — 2026-10-08
@@ -1358,7 +1358,7 @@ See the [report](customer-data-retention-report.md) and
   payment lost with the night, and the erasure is refused until the
   payment is recorded again (rehearsed 2026-12-06,
   [report](restore-deeper-rehearsal-2026-12-06-report.md)). How it is
-  recorded again is a question for the owner.
+  recorded again is a question for the owner (owner pack № 94).
 - **A command's fingerprint is a hash of the whole command, the customer's
   name and phone among them**: `sale.command_fingerprint`, the first
   payment's, and `order_command.fingerprint`; a write-off's fingerprint
