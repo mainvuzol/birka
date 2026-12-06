@@ -963,10 +963,18 @@ outage's paper sale and return; reopened, it was the new page.)
      the rest of restoring for real's step 7: the names of those listed,
      read on the restored database, and the owner erases each again (on a
      release before `0038` there is no erasing: the owner erases them after
-     the next update); and its step 8: each access change listed, made
-     again on the owner's word, the people already before `up -d`, a
-     store's state now on «Магазини». Cron and the owner's computer go on as
-     before. Delete `birka.dump`.
+     the next update; a debt paid off since is open again, and refused
+     until its payment is recorded again, as step 7 says); and its step 8:
+     each access change listed, made again on the owner's word, the people
+     already before `up -d`, a store's state now on «Магазини». Cron and the
+     owner's computer go on as before. Delete `birka.dump`. **Rehearsed as
+     printed** on 2026-12-06, from `0041` back to `0040`'s code
+     ([report](restore-deeper-rehearsal-2026-12-06-report.md)): the block
+     read from this page and run in its three parts, steps 7's and 8's
+     queries at its first `# here`, step 8's people (the sign-out first,
+     with the previous release's `scripts.people`) at its second. From the
+     first answer the lost phone was refused, and the people were as the
+     owner had left them.
    - **With pages left open** (rehearsed 2026-12-04, the backup the update
      took, [report](going-back-pages-rehearsal-2026-12-04-report.md)): the
      pages stay signed in. A sale kept on a phone is sent to the restored

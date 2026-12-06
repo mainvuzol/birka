@@ -290,7 +290,13 @@ on the server, on an owner's word.
   restored server starts (its step 6): started first, it let a phone
   signed out since read «Покупці», with the names and phones of customers
   erased since, until the sign-out (rehearsed 2026-12-05,
-  [report](restore-erasures-access-rehearsal-2026-12-05-report.md)).
+  [report](restore-erasures-access-rehearsal-2026-12-05-report.md)). From
+  memory, `scripts.people list` and «Магазини» show what the night left,
+  for the owner to compare: a grant, a removal, a role and a store's state
+  forgotten each showed so. **A sign-out shows nowhere:** a lost phone the
+  owner forgets works again for as long as its session lasts (rehearsed
+  2026-12-06,
+  [report](restore-deeper-rehearsal-2026-12-06-report.md)).
 
 ## Release gate — 2026-10-01
 
@@ -1347,7 +1353,12 @@ See the [report](customer-data-retention-report.md) and
   for real"), from the old database's audit log while it can be read, from
   memory otherwise. Nothing else records who asked. Until then the
   restored server shows those names to whoever it lets in, so the people
-  are made again before it starts (rehearsed 2026-12-05, [report](restore-erasures-access-rehearsal-2026-12-05-report.md)).
+  are made again before it starts (rehearsed 2026-12-05, [report](restore-erasures-access-rehearsal-2026-12-05-report.md)). A customer erased since whose debt
+  was paid off since stays named longer: the debt is open again, its
+  payment lost with the night, and the erasure is refused until the
+  payment is recorded again (rehearsed 2026-12-06,
+  [report](restore-deeper-rehearsal-2026-12-06-report.md)). How it is
+  recorded again is a question for the owner.
 - **A command's fingerprint is a hash of the whole command, the customer's
   name and phone among them**: `sale.command_fingerprint`, the first
   payment's, and `order_command.fingerprint`; a write-off's fingerprint
