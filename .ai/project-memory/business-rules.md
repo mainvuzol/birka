@@ -1604,11 +1604,11 @@ How it is carried out, not decided by the owner
     number, of any script, but the file's price, a count with «шт» or a
     length («S-1 M-2 L-1 разом 5» and «46-2 48» are answered with a note).
     A number the file calls the price is excused on the parser's word, so
-    «46-2 48» with the price 48 shows its split (reading R-f, awaiting the
-    owner, below).
+    «46-2 48» with the price 48 shows its split (reading R-f, confirmed as
+    built by the owner on 2026-10-09, below).
 - **A list's lines over its whole life** are at most 10 000, removed files'
-  lines included, twice the 5 000 that count (reading R-b, awaiting the
-  owner, below).
+  lines included, twice the 5 000 that count (reading R-b, confirmed as
+  built by the owner on 2026-10-09, below).
 - **Lines typed by hand are removed as a file is,** with the answers given
   to them (reading R-c, confirmed as built by the owner on 2026-10-09, below).
 - **A file may leave the kind of its prices out;** the prices are then
@@ -4658,6 +4658,13 @@ no-break space.
   копійки» in text is the same green.
 - **Kept as the owner chose it:** «До відправлення» is a warning (В5 (а)),
   although the design approved on 2026-10-27 draws it `online`. To ask.
+  **Not so since 2026-11-01:** «Замовлення»'s thread (#162, chosen in chat
+  2026-11-01) draws «До відправлення» `online` — its knot in the string,
+  a row's eyelet and its sticker (`frontend/src/orders/Knots.tsx`,
+  `frontend/src/orders/Orders.tsx`) — and its record does not say that it
+  departs from В5 (а) of 2026-10-23. Found on 2026-12-07 and settled the
+  same day: the warning again, and the owner asked (below, «Chosen in
+  chat — 2026-12-07»).
 - **Decided here:**
   - a sticker with no meaning of its own is ink on the fold;
   - a chosen switch segment is the card with its edge, in ink, and the
@@ -5331,7 +5338,9 @@ changes; a sale is still recorded only by a way's button at «Клієнт
 - **The list (S16, P0-1), decided here:**
   - the string «До відправлення · Відправлено · Прибув на пошту · Клієнт
     забрав» is the filter, «До відправлення» chosen as it opens; the chosen
-    knot is a ring, the others filled in their colours; each count under
+    knot is a ring, the others filled in their colours («До відправлення»
+    `online`, not the owner's warning of В5 (а), until 2026-12-07: see
+    2026-10-28, «Kept as the owner chose it»); each count under
     its word, its line kept while it is not counted (the open ones are
     counted once all are read; «Клієнт забрав» never — the server does not
     count it);
@@ -12914,3 +12923,23 @@ correction from nought, and its sheet offers «Перерахунок», «По�
 the user chose «Перерахунок»**: the guide tells a manager to pick it. No
 screen, server rule or record changes; found during a stocktake they are
 counted, as before.
+
+## Chosen in chat — 2026-12-07 («До відправлення» in the owner's warning again; owner pack № 101)
+
+The clean-up of stale notes found that «Замовлення»'s thread (#162,
+2026-11-01) drew «До відправлення» in the design's `online` violet, though
+the owner had chosen the warning's yellow on 2026-10-23 (В5 (а)) and the
+record of 2026-10-28 kept it so, «To ask». **Asked here, the user chose to
+restore the owner's colour and to ask her**:
+- «До відправлення» is the warning's again wherever an order's place or
+  status is coloured: its knot in the string, a row's filled eyelet, its
+  sticker (the held parcel's glyph stays), and a step's eyelet on its card
+  while it waits to be sent (`frontend/src/orders/Knots.tsx`,
+  `frontend/src/orders/Orders.tsx`, `tone-warn` in `styles.css`);
+- the owner is asked whether the design's violet should replace it
+  ([owner pack](redesign/2026-11-19-owner-pack.md) № 101); until she
+  answers, her yellow.
+
+Not changed: «Сьогодні»'s tag for parcels to send («Зібрати й відправити»)
+keeps `online`. It is a kind of work, not an order's status, which is what
+В5 named; the owner's answer to № 101 says whether it follows.

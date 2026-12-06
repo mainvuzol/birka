@@ -1183,9 +1183,10 @@ person; the same day the owner answered the design's questions.
   - **a number the file calls the price is excused on the parser's word.**
     «46-2 48» with a `price` of `"48"`, «S-1 M-2 L-1 разом 5» with `"5"`,
     or «Лоран M-3 3» with `"3"` shows its split: a parser that cannot tell
-    the 48 from a price may well write it as the price. Reading R-f, awaiting
-    the owner: excusing the price only where the text marks it («грн»,
-    «₴», «ціна») would close it, at the cost of taps;
+    the 48 from a price may well write it as the price. Reading R-f,
+    confirmed as built by the owner on 2026-10-09 (business rules):
+    excusing the price only where the text marks it («грн», «₴», «ціна»)
+    would close it, at the cost of taps;
   - a size only the organization's catalogue knows, not a letter size
     («Лоран M-3 OS», «єдиний»), and a number written as a word («і ще два»)
     or in Latin letters («III»), are not seen beside a split;
@@ -1568,7 +1569,8 @@ See the [report](till-redesign-3-report.md).
 - **A paper sale returned from its own receipt is a paper return:** the
   switch is the store's, so the return carries «під час збою» and says the
   money was handed over then. For a typo in a paper sale this nets out in
-  the drawer; whether it is the reading wanted is a question for the owner.
+  the drawer; the owner chose it so on 2026-10-15 (business rules, «Owner
+  decision — 2026-10-15»).
 
 ## The sections and the till's reminder after an outage — 2026-10-16
 

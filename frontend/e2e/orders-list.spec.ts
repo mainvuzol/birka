@@ -547,11 +547,11 @@ test("the string of places is the filter: «До відправлення 3 · �
   await expect(ready.first().locator(".order-tag-meta")).toHaveText(
     `Нова пошта · ТТН ще немає · з\u00a0${short(toSend.created_at as string)}`,
   );
-  // Its eyelet filled in the waiting's colour, no sticker: the place says
-  // it.
-  await expect(
-    page.locator("article.order-tag.filled.tone-online"),
-  ).toHaveCount(3);
+  // Its eyelet filled in the warning's colour (the owner's В5 (а)), no
+  // sticker: the place says it.
+  await expect(page.locator("article.order-tag.filled.tone-warn")).toHaveCount(
+    3,
+  );
   await expect(page.locator(".order-tag .sticker")).toHaveCount(0);
   await expect(
     page.getByRole("list", { name: "До відправлення" }).getByRole("button", {
@@ -2393,13 +2393,14 @@ for (const [name, theme] of [
       page.getByRole("button", { name: "Нове замовлення" }),
     ])
       expect(await contrast(part)).toBeGreaterThanOrEqual(4.5);
-    // Each place in its colour (spec §4): to be sent, the waiting's.
+    // Each place in its colour (spec §4): to be sent, the warning's (the
+    // owner's В5 (а), 2026-10-23).
     expect(
       await knot(page, "До відправлення 3")
         .locator(".knot-dot")
         .evaluate((node) => {
           const probe = document.createElement("span");
-          probe.style.color = "var(--online)";
+          probe.style.color = "var(--warning)";
           document.body.append(probe);
           const want = getComputedStyle(probe).color;
           probe.remove();
