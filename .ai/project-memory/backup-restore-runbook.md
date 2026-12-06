@@ -297,8 +297,20 @@ passed restores with them.
    On leaving, `psql` may say it could not save its history: the
    database's container is read-only (ADR-0017), and nothing is lost.
    The owner finds each in «Покупці» by the name and presses «Стерти дані
-   покупця» again. If the old database is gone, the owner repeats the ones
-   they remember: from the newest night, at most a day of them.
+   покупця» again. **A debt paid off since that night is open again:** its
+   payment is lost with the rest of that day, so the press is refused
+   («Борг ще не закрито: дані покупця з нього не стирають…»), and the
+   name stays in «Покупці», for the owner and the store's sellers, until
+   that payment is recorded again. Recorded again, the debt closes, and
+   one press erases the customer from every closed debt under the same
+   phone (rehearsed 2026-12-06,
+   [report](restore-deeper-rehearsal-2026-12-06-report.md)). How a
+   payment lost with the night is recorded again is the owner's to say
+   (a question in that report). If the old database is gone, the owner
+   repeats the ones they remember: from the newest night, at most a day
+   of them. Nothing on a screen marks them: once the server runs,
+   «Покупці» shows each such name among the rest, for the owner to
+   recognise.
 8. **Access changed since that night** (rehearsed 2026-12-04,
    [report](amd64-build-rehearsal-2026-12-04-report.md)). Who works where,
    in which role, whose sign-ins were ended, and each store's state are
@@ -321,7 +333,16 @@ passed restores with them.
    6 starts the server, a store on «Магазини» once it runs. Make a
    sign-out first: until it is made again, the lost phone works. If the
    old database is gone, the owner repeats the ones they remember, the
-   people before step 6 too. Both together were rehearsed on 2026-12-05
+   people before step 6 too. Then, before step 6 too, read
+   `docker compose run --rm --no-deps api python -m scripts.people list`
+   to the owner, line by line: each person's role in each store as that
+   night left them, and who was taken out. Make again whatever is not as
+   it should be now. A sign-out has no line in it, so ask the owner
+   whether any phone was lost since that night. Once the server runs,
+   «Магазини» shows each store's state as that night left it (rehearsed
+   2026-12-06, [report](restore-deeper-rehearsal-2026-12-06-report.md):
+   a grant, a removal, a role and a store's state the owner did not
+   remember each showed so). Both together were rehearsed on 2026-12-05
    ([report](restore-erasures-access-rehearsal-2026-12-05-report.md)): two customers erased and five access changes since
    the night, each listed, each made again.
 9. **Backups on the new server.** The restored database holds no night of
