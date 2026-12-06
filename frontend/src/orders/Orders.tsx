@@ -119,7 +119,7 @@ export function titleOf(order: Order): string {
 /** Each status's eyelet on its row (spec §6.9): filled — it waits on you;
  * a ring — on the carrier and the customer; a knot — nothing is left. */
 const eyelets: Record<Status, { tone: string; shape: string }> = {
-  READY_TO_DISPATCH: { tone: "online", shape: "filled" },
+  READY_TO_DISPATCH: { tone: "warn", shape: "filled" },
   DISPATCHED: { tone: "transit", shape: "ring" },
   ARRIVED: { tone: "transit", shape: "ring" },
   COLLECTED: { tone: "paid", shape: "tied" },

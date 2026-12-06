@@ -22,12 +22,14 @@ export const placeWords: Record<Place, string> = {
   collected: "Клієнт забрав",
 };
 
-/** Each place's colour (spec §4): to be sent waits on you, the two in
- * transit on the carrier and the customer, collected is paid. */
-type Tone = "online" | "transit" | "paid" | "offline";
+/** Each place's colour (spec §4): to be sent the warning's yellow, as the
+ * owner chose on 2026-10-23 (В5 (а); the design draws it violet — owner
+ * pack № 101), the two in transit on the carrier and the customer,
+ * collected is paid. */
+type Tone = "warn" | "transit" | "paid" | "offline";
 
 const placeTones: Record<Place, Tone> = {
-  send: "online",
+  send: "warn",
   sent: "transit",
   post: "transit",
   collected: "paid",
@@ -216,7 +218,7 @@ export function KnotStringPlace({
 }
 
 const stickers: Record<Status, { tone: Tone; icon: IconName }> = {
-  READY_TO_DISPATCH: { tone: "online", icon: "held" },
+  READY_TO_DISPATCH: { tone: "warn", icon: "held" },
   DISPATCHED: { tone: "transit", icon: "sent" },
   ARRIVED: { tone: "transit", icon: "post-office" },
   COLLECTED: { tone: "paid", icon: "collected" },
@@ -232,9 +234,10 @@ export function toneOf(status: Status): Tone {
 
 /**
  * An order's status as a printed sticker (spec §6.18): its glyph and its
- * word, on its colour's ground — «До відправлення» the waiting's violet
- * (the design's, 2026-10-27, over the yellow of 2026-10-23's В5 (а)), the
- * two in transit blue, collected green, cancelled and come back grey.
+ * word, on its colour's ground — «До відправлення» the warning's yellow,
+ * as the owner chose on 2026-10-23 (В5 (а); the design's violet waits on
+ * owner pack № 101), its glyph still the held parcel's, the two in transit
+ * blue, collected green, cancelled and come back grey.
  */
 export function StatusSticker({ status }: { status: Status }): JSX.Element {
   const { tone, icon } = stickers[status];

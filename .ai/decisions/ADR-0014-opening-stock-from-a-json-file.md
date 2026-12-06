@@ -399,8 +399,8 @@ these hold:
    «46-2 48» with a `price` of `"48"`, or «S-1 M-2 L-1 разом 5» with `"5"`,
    shows its split. Excusing the price only where the text marks it («грн»,
    «₴», «ціна») would close it at the cost of taps on lines such as «Лоран
-   S-1 M-2 L-1 1850»; that is the owner's to weigh, a reading awaiting the
-   owner (business rules, R-f). The risk register names all four.
+   S-1 M-2 L-1 1850»; the owner weighed it and confirmed the rule as built on
+   2026-10-09 (business rules, R-f). The risk register names all four.
 
 When it holds, the row keeps `shown_split`. With two or more sizes it is
 `UNKNOWN_DISTRIBUTION` with the sum as its total; with one size it stays as

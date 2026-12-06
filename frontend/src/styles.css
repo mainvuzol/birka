@@ -4593,8 +4593,8 @@ span.cash-difference > .difference-sign {
     overflow-wrap: anywhere;
   }
 }
-.knot.tone-online {
-  --tone: var(--online);
+.knot.tone-warn {
+  --tone: var(--warning);
 }
 .knot.tone-transit {
   --tone: var(--transit);
@@ -4748,8 +4748,8 @@ span.cash-difference > .difference-sign {
 .order-tag {
   --tone: var(--ink);
 }
-.order-tag.tone-online {
-  --tone: var(--online);
+.order-tag.tone-warn {
+  --tone: var(--warning);
 }
 .order-tag.tone-transit {
   --tone: var(--transit);
@@ -4997,8 +4997,8 @@ span.cash-difference > .difference-sign {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.step-done.tone-online {
-  --tone: var(--online);
+.step-done.tone-warn {
+  --tone: var(--warning);
 }
 .step-done.tone-transit {
   --tone: var(--transit);

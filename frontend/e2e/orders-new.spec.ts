@@ -457,6 +457,9 @@ async function reserved(
 ): Promise<void> {
   const stub = page.locator(".order-done .stub-recorded");
   await expect(stub.locator(".sticker")).toHaveText("До відправлення");
+  // In the warning's colour, as the owner chose on 2026-10-23 (В5 (а);
+  // owner pack № 101).
+  await expect(stub.locator(".sticker")).toHaveClass(/\btone-warn\b/);
   await expect(stub.locator(".stub-line").last()).toHaveText(
     `Зарезервовано: ${String(units)} шт. Чекає відправлення.`,
   );
