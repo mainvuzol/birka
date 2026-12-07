@@ -122,14 +122,17 @@ nothing in the app pauses a warehouse.
   rehearsal did.
 - **The expected cash of the child's sales in the drawer:** the drawer is
   closed once a day, its day starting at 06:00 Kyiv time; only the first
-  count was made.
+  count was made. Rehearsed across a real 06:00 on 2026-12-07
+  ([report](drawer-over-days-rehearsal-2026-12-07-report.md)).
 - **Telegram's MainButton:** the pages were opened without a Telegram
   version, each screen's one action on the page.
 - **A warehouse paused from the app:** nothing pauses one but a change in
   the database.
 - **A store emptied by its own work:** the goods were sold, and the order
   returned, through the API.
-- **A store archived while a phone keeps an operation there.**
+- **A store archived while a phone keeps an operation there.** Rehearsed
+  on 2026-12-05
+  ([report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
 
 ## CI
 
