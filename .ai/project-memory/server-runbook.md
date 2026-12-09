@@ -356,7 +356,7 @@ What each message means, for whoever looks after the server:
 | The bot says | Look at |
 |---|---|
 | the app's server does not answer | `docker compose ps` and `docker compose logs --since 15m api`: a setting the API refuses to start with is named in its last lines |
-| the database does not answer | `docker compose ps db`, `docker compose logs --since 15m db`, and the disk (`df -h /`). If `docker compose logs --since 15m api` says `InvalidPasswordError` or `InsufficientPrivilegeError` beside `database.unreachable`, the database answers but refuses the API's role: missing, as after a restore, or without its rights, or with a password not the one in `.env`. Then `docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role` |
+| the database does not answer | `docker compose ps db`, `docker compose logs --since 15m db`, and the disk (`df -h /`). If `docker compose logs --since 15m api` says `InvalidPasswordError` or `InsufficientPrivilegeError` beside `database.unreachable`, the database answers but refuses the API's role: missing, as after a restore, or without its rights, or with a password not the one in `.env`. Then `docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role`. No `db` line in `docker compose ps` and no `birka_db_data` in `docker volume ls`: the database is gone with its disk — [going back, 3](#going-back), on the same server, the database lost |
 | the database is not updated for this version | the migration was not run, or failed: [a new version](#a-new-version) |
 | the disk is running out | `docker system df`, then `docker image prune -f && docker builder prune -f --filter until=720h`; the backups directory; a night that kept failing keeps every copy (backup runbook) |
 | nobody can sign in, maybe the clock | `timedatectl`: `System clock synchronized: yes` |
@@ -648,7 +648,10 @@ type it in when the server answers
 - **Open the app on every phone that holds a kept operation.** It checks it
   by itself once the store is chosen: «… підтверджено» (a return:
   «Повернення записано один раз»), or «… не записано», and only then is its paper
-  line typed. A phone left closed keeps it. A
+  line typed. A return to a supplier is the exception (and, by the code, a
+  supplier's invoice): the app opens on «Постачальникам» with its banner,
+  and it is checked only at its button, «Перевірити результат повернення»
+  (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)). A phone left closed keeps it. A
   lost phone's lines go to a manager, who checks its sales and returns in
   «Звіт» and its debt payments in «Покупці» («Борги» until 2026-11-01)
   before typing them: «Звіт» shows debt payments only as one sum, and each
@@ -666,6 +669,13 @@ type it in when the server answers
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened
   again on «Магазини», each phone reopened there settled once (rehearsed
   2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
+  Archiving is refused while the store's own warehouse holds goods or an
+  order is open; the owner's sheet names each under «Що лишилось у
+  магазині» («Власний склад «…» · N шт.», «Відкриті замовлення · N»). It
+  reads the server, not the phones: a cancel kept unsent leaves its order
+  open until the phone sends it, and a delivery into the store's own
+  warehouse kept across the archive lands once the store is opened again
+  (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
 - **Expect the pair** if a close came between: a cash sale of the outage
   typed after that day's close shows +X on that close and −X on the next,
   each with its reason «Продаж під час збою».
@@ -975,6 +985,21 @@ outage's paper sale and return; reopened, it was the new page.)
      with the previous release's `scripts.people`) at its second. From the
      first answer the lost phone was refused, and the people were as the
      owner had left them.
+   - **The database lost on the same server** (its disk failed; rehearsed
+     2026-12-07, [report](restore-gaps-rehearsal-2026-12-07-report.md)).
+     `docker compose ps` has no `db` line while the API stays `healthy`,
+     readiness says `database`, and `docker volume ls` has no
+     `birka_db_data`. Go back whole from the owner's newest night by the
+     block above, with two changes. Leave out its first line: `ops` would
+     start a new, empty database and back it up — a night of 0 rows whose
+     drill fails, written to `backups/`, collected by the owner's computer
+     as the newest, and skipped by restoring for real's step 1 only because
+     its drill failed. At its first `# here` there is nothing to list: the
+     owner repeats what they remember, and the people's list is read to
+     them before `up -d`, as restoring for real's steps 7 and 8 say for the
+     old database gone. The rest holds as printed. Of restoring for real's
+     step 9, only the first night and `--status` apply: `NOT_SET_UP` until
+     a night runs here, then `OK`.
    - **With pages left open** (rehearsed 2026-12-04, the backup the update
      took, [report](going-back-pages-rehearsal-2026-12-04-report.md)): the
      pages stay signed in. A sale kept on a phone is sent to the restored
@@ -984,17 +1009,27 @@ outage's paper sale and return; reopened, it was the new page.)
      nothing on the phone says it is gone. Returns and debt payments kept
      on what the backup holds are sent and recorded once the same way
      (rehearsed 2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
+     Deliveries, stock corrections, an order's «Відправлено», returns to a
+     supplier and the drawer's first count kept on what the backup holds go
+     the same way, across the downgrade too; a return to a supplier only at
+     its button (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
    - **Kept work on something made after the backup holds its phone**
      (rehearsed 2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)):
      a return of a sale made since, a payment on a debt made since, a count
-     in a stocktake begun since. That sale, debt or stocktake is gone with
+     in a stocktake begun since, an order's step on an order made since
+     (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)). That sale, debt, stocktake or order is gone with
      the rest, so the server answers «not found» on every check, on the old
      code and after the next update. The phone keeps the operation: «… ще
      не підтверджено: сервер не зміг відповісти…», from the third check
      with «Зверніться до менеджера: нехай перевірить, чи записано.». It
      holds that store's screens on that phone, as a blocked store's does,
      and nothing in the app lets it go (a question for the owner, owner pack № 93). Its
-     paper goes to a manager, like everything lost since the backup.
+     paper goes to a manager, like everything lost since the backup. Two
+     kinds are let go instead (rehearsed 2026-12-07): a delivery of a model
+     made since is answered «not recorded», and the phone says «Приймання не
+     записано…»; a return to a supplier made since, or of a model made
+     since, holds on the old code like the others, and after the next update
+     is let go at its button. Their paper goes to a manager the same way.
    - **Access changed since the backup comes back with it** (rehearsed
      2026-12-04, after an update's prune,
      [report](amd64-build-rehearsal-2026-12-04-report.md)): a lost phone

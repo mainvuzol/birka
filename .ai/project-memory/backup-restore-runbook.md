@@ -304,8 +304,14 @@ passed restores with them.
    that payment is recorded again. Recorded again, the debt closes, and
    one press erases the customer from every closed debt under the same
    phone (rehearsed 2026-12-06,
-   [report](restore-deeper-rehearsal-2026-12-06-report.md)). How a
-   payment lost with the night is recorded again is the owner's to say
+   [report](restore-deeper-rehearsal-2026-12-06-report.md)). A debt
+   returned since that night is open again the same way: the return is
+   lost with it, and is recorded again as a return at the till, which also
+   puts the goods back on the rail in the ledger and hands the cash part
+   back in that day's drawer; then one press erases the customer
+   (rehearsed 2026-12-07,
+   [report](restore-gaps-rehearsal-2026-12-07-report.md)). How a payment
+   or a return lost with the night is recorded again is the owner's to say
    ([owner pack](redesign/2026-11-19-owner-pack.md) № 94). If the old database is gone, the owner
    repeats the ones they remember: from the newest night, at most a day
    of them. Nothing on a screen marks them: once the server runs,
@@ -331,14 +337,30 @@ passed restores with them.
    on the owner's word, as the first time: the people with `scripts.people`
    ([server runbook, step 7](server-runbook.md#7-the-people)) before step
    6 starts the server, a store on «Магазини» once it runs. Make a
-   sign-out first: until it is made again, the lost phone works. If the
+   sign-out first: until it is made again, the lost phone works. Make
+   each `people.signed_out` line again, one by one: a sign-out made again
+   ends only the phones signed in before the one it repeats, so a person
+   signed out twice since that night needs two (rehearsed 2026-12-07,
+   [report](restore-gaps-rehearsal-2026-12-07-report.md): made once, the
+   second lost phone worked). Then, still before step 6, check them in the
+   same `psql`:
+   ```sql
+   SELECT telegram_user_id, session_epoch FROM app_user WHERE telegram_user_id IN (<each one signed out>);
+   ```
+   Each is at least the `session_epoch` its last `people.signed_out` line
+   names; one lower is a sign-out not made again. Made after step 6, a
+   sign-out still refuses the lost phone from its next request, but what
+   that phone did meanwhile stays under its person's name (rehearsed
+   2026-12-07: it read «Покупці» and sold). If the
    old database is gone, the owner repeats the ones they remember, the
    people before step 6 too. Then, before step 6 too, read
    `docker compose run --rm --no-deps api python -m scripts.people list`
    to the owner, line by line: each person's role in each store as that
    night left them, and who was taken out. Make again whatever is not as
    it should be now. A sign-out has no line in it, so ask the owner
-   whether any phone was lost since that night. Once the server runs,
+   whether any phone was lost since that night, and how many times for
+   each person: sign them out that many times, and once more when unsure —
+   the phone they hold only signs in again. Once the server runs,
    «Магазини» shows each store's state as that night left it (rehearsed
    2026-12-06, [report](restore-deeper-rehearsal-2026-12-06-report.md):
    a grant, a removal, a role and a store's state the owner did not
@@ -361,7 +383,9 @@ passed restores with them.
    owner's computer beside the new ones, and go by date.
 
 Anything written after that night is lost: at most one day, by the policy.
-A phone that keeps a return, a debt payment or a stocktake count on
-something made after that night is held in that store, as after going back
-whole ([server runbook](server-runbook.md#going-back); rehearsed
-2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
+A phone that keeps a return, a debt payment, a stocktake count or an
+order's step on something made after that night is held in that store, as
+after going back whole ([server runbook](server-runbook.md#going-back);
+rehearsed 2026-12-05 and 2026-12-07,
+[report](kept-work-going-back-rehearsal-2026-12-05-report.md),
+[report](kept-work-rest-rehearsal-2026-12-07-report.md)); one that keeps a delivery on it is let go as not recorded.

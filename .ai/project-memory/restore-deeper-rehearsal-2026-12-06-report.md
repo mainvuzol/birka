@@ -129,11 +129,15 @@ mark like «з паперу» should be used, is the owner's to say.
 
 - **A customer erased since whose debt was returned, not paid,** since the
   night: the same shape (open again until recorded again), not run.
+  Rehearsed on 2026-12-07: open again until the return is made again
+  ([report](restore-gaps-rehearsal-2026-12-07-report.md)).
 - **A forgotten sign-out, run:** the list's lines were read, and the lost
   phone working again after a restore was rehearsed on 2026-12-04; the two
-  together were not run.
+  together were not run. Rehearsed on 2026-12-07
+  ([report](restore-gaps-rehearsal-2026-12-07-report.md)).
 - **The old database gone on the same server** (going back whole after a
-  failed disk): only a new server was restored.
+  failed disk): only a new server was restored. Rehearsed on 2026-12-07
+  ([report](restore-gaps-rehearsal-2026-12-07-report.md)).
 - **Pages:** the phones were the API through Caddy, as in the restore
   rehearsals before.
 - **A real server, a real phone in Telegram:** release checklist, row 20.
