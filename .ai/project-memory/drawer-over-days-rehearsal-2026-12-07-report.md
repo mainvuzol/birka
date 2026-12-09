@@ -91,6 +91,10 @@ awake on battery only while the lid is open; `-s` holds it only on power.
 - **Telegram's MainButton:** the pages were opened without a Telegram
   version.
 
+The first four were rehearsed on 2026-12-09, the kept close and the day
+with no close as the phones showed them
+([report](drawer-gaps-rehearsal-2026-12-09-report.md)).
+
 ## CI
 
 Only documents changed, and the script beside its evidence: no code,

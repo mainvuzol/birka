@@ -296,7 +296,23 @@ on the server, on an owner's word.
   forgotten each showed so. **A sign-out shows nowhere:** a lost phone the
   owner forgets works again for as long as its session lasts (rehearsed
   2026-12-06,
-  [report](restore-deeper-rehearsal-2026-12-06-report.md)).
+  [report](restore-deeper-rehearsal-2026-12-06-report.md)). **A sign-out
+  made again ends only the phones signed in before the one it repeats:**
+  a person signed out twice since the night needs two, and from memory one
+  is easily made (rehearsed 2026-12-07,
+  [report](restore-gaps-rehearsal-2026-12-07-report.md): the second lost
+  phone worked until a second). Forgotten while the old database could be
+  read, the kept listing shows it: its `session_epoch` above the person's
+  on the restored server. Whether a sign-out made after a restore should
+  reach past every sign-in made since is the app's to weigh: the API ends
+  a sign-in whose number is below the person's
+  (`backend/app/api/deps.py`), and a restore puts the night's number back.
+- **Going back whole on the same server after its database's disk failed**
+  backs up an empty database if the block's first line is run: a night of
+  0 rows in `backups/` and on the owner's computer, the newest of all, its
+  drill failed; a later restore must not take it. The server runbook's
+  going back, 3, leaves that line out for this case (rehearsed 2026-12-07,
+  [report](restore-gaps-rehearsal-2026-12-07-report.md)).
 
 ## Release gate — 2026-10-01
 
@@ -1100,8 +1116,9 @@ the review of the built change raised.
 - **Going back whole, or restoring for real, holds a phone that keeps an
   operation on something made after the backup** (rehearsed 2026-12-05,
   [report](kept-work-going-back-rehearsal-2026-12-05-report.md)): a return of a sale made since, a payment on a debt made
-  since, a count in a stocktake begun since. The sale, debt or stocktake
-  is refused «not found» before the command is looked up, with no
+  since, a count in a stocktake begun since, an order's step on an order
+  made since (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)). The sale, debt, stocktake or
+  order is refused «not found» before the command is looked up, with no
   `recorded`, on the old code and on main. The journal keeps the attempt as
   unknown and counts each «not found» towards a manager. Its words say
   «сервер не зміг відповісти» although the server answered, and from the
@@ -1110,6 +1127,14 @@ the review of the built change raised.
   screens on that phone for good. Open: what the phone should do, for the
   owner (owner pack № 93; the report proposes looking the command up first and answering
   `recorded: false`).
+- **A kept write let go as not recorded says «Спробуйте ще раз»**
+  (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)): a delivery of a model gone with the backup,
+  «Приймання не записано. Не вдалося виконати операцію. Спробуйте ще
+  раз.», and on main a return to a supplier gone with it, «Не вдалося
+  виконати операцію. Спробуйте ще раз.» alone. The owner ruled that out
+  for a write (В-П1 (б), 2026-11-11): trying again would make a new
+  delivery or return of goods the server no longer has. The words are
+  open, with owner pack № 93.
 
 ## The JSON stock import — 2026-10-08
 
@@ -1358,8 +1383,12 @@ See the [report](customer-data-retention-report.md) and
   was paid off since stays named longer: the debt is open again, its
   payment lost with the night, and the erasure is refused until the
   payment is recorded again (rehearsed 2026-12-06,
-  [report](restore-deeper-rehearsal-2026-12-06-report.md)). How it is
-  recorded again is a question for the owner (owner pack № 94).
+  [report](restore-deeper-rehearsal-2026-12-06-report.md)). A debt
+  returned since is the same: open again until the return is recorded
+  again at the till (rehearsed 2026-12-07,
+  [report](restore-gaps-rehearsal-2026-12-07-report.md)). How a payment or
+  a return lost with the night is recorded again is a question for the
+  owner (owner pack № 94).
 - **A command's fingerprint is a hash of the whole command, the customer's
   name and phone among them**: `sale.command_fingerprint`, the first
   payment's, and `order_command.fingerprint`; a write-off's fingerprint

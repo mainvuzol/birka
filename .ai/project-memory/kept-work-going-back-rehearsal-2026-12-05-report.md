@@ -148,9 +148,12 @@ for good.
   downgrade loses nothing, so there is nothing such.
 - **An order's step, a delivery, a stock correction, a return to a
   supplier or a drawer close** kept across going back: returns, payments
-  and counts only, as asked.
+  and counts only, as asked. Rehearsed on 2026-12-07 (a first count for
+  the drawer)
+  ([report](kept-work-rest-rehearsal-2026-12-07-report.md)).
 - **A store archived with goods of its own,** or with an open order: the
-  refusal of the archive was tried on 2026-12-04.
+  refusal of the archive was tried on 2026-12-04. Rehearsed on 2026-12-07
+  ([report](kept-work-rest-rehearsal-2026-12-07-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
