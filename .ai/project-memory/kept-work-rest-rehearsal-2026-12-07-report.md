@@ -23,7 +23,6 @@ built for these. Its words, though, end with «Спробуйте ще раз»,
 owner ruled out for a write (В-П1 (б)).
 
 Evidence: [the run](../../output/verification/2026-12-07-kept-work-rest/rehearsal.md),
-its [log](../../output/verification/2026-12-07-kept-work-rest/run.log),
 two earlier runs that failed on the script's own slips
 ([first](../../output/verification/2026-12-07-kept-work-rest/first-run.md),
 [second](../../output/verification/2026-12-07-kept-work-rest/second-run.md)),
