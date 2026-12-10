@@ -87,6 +87,16 @@ The owner decided:
   - Turning someone off raises it, so a later grant does not revive old
     tokens. Removing them from one store does not, unless it was their
     last: the owner kept the other stores working.
+  - **Since 2026-12-10 ending sign-ins raises it to at least the seconds
+    since 2026-01-01 by the server's clock**, not only by one (main after
+    `55ab96c`). A restore
+    puts the night's number back while the phones signed in since keep
+    their newer ones; raised by one, a sign-out made again ended only the
+    phones from before the first sign-out since the night
+    ([rehearsed 2026-12-07](../project-memory/restore-gaps-rehearsal-2026-12-07-report.md)).
+    Now one ends them all. A clock set back still raises it by one, and the
+    clock is load-bearing already: Telegram's launch data is checked
+    against it. The column stays an integer: the seconds fit it until 2094.
 - **The app sends its launch data once.** It keeps the token and reads
   `/me` with it; only with no token yet does it sign in again. This ends
   the one-hour throw-out, and keeps a signed-out app from signing itself

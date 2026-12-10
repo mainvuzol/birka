@@ -296,17 +296,23 @@ on the server, on an owner's word.
   forgotten each showed so. **A sign-out shows nowhere:** a lost phone the
   owner forgets works again for as long as its session lasts (rehearsed
   2026-12-06,
-  [report](restore-deeper-rehearsal-2026-12-06-report.md)). **A sign-out
-  made again ends only the phones signed in before the one it repeats:**
-  a person signed out twice since the night needs two, and from memory one
-  is easily made (rehearsed 2026-12-07,
+  [report](restore-deeper-rehearsal-2026-12-06-report.md)). **Until
+  2026-12-10 a sign-out made again ended only the phones signed in before
+  the one it repeats:** a person signed out twice since the night needed
+  two, and from memory one is easily made (rehearsed 2026-12-07,
   [report](restore-gaps-rehearsal-2026-12-07-report.md): the second lost
   phone worked until a second). Forgotten while the old database could be
   read, the kept listing shows it: its `session_epoch` above the person's
-  on the restored server. Whether a sign-out made after a restore should
-  reach past every sign-in made since is the app's to weigh: the API ends
-  a sign-in whose number is below the person's
-  (`backend/app/api/deps.py`), and a restore puts the night's number back.
+  on the restored server. **Since 2026-12-10 one sign-out made again
+  reaches every sign-in made since:** ending sign-ins raises the person's
+  number to at least the seconds since 2026-01-01 by the server's clock
+  (`backend/app/modules/identity/people.py`; ADR-0010 §3), so it passes
+  every number handed out since the night. On the code of a release from
+  before it (main up to `55ab96c`), as going back whole may run, each line
+  still needs making again, and the risk stands as rehearsed. A server
+  clock set far back would raise it by one only; the same clock already
+  decides whether Telegram's launch data is fresh, so sign-ins would fail
+  first.
 - **Going back whole on the same server after its database's disk failed**
   backs up an empty database if the block's first line is run: a night of
   0 rows in `backups/` and on the owner's computer, the newest of all, its
