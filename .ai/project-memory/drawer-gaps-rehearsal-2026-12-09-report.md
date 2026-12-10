@@ -88,8 +88,8 @@ None in the app or the documents. What the runs show:
   the same rule `SECOND` cannot close again on the evening of 09.12
   (`ALREADY_CLOSED_TODAY`), and that day's trade would go into the next
   close. The run did not reach that evening. Whether a count kept across
-  06:00 should keep the day it was taken in is the owner's reading. It has
-  not been asked.
+  06:00 should keep the day it was taken in is the owner's reading, asked
+  as [owner pack](redesign/2026-11-19-owner-pack.md) № 102 on 2026-12-09.
 - **A count over ten minutes old is refused, and its day goes into the
   evening's close.** These are ADR-0013 §9's words, as built.
 - **The bot's word comes within the minute when the reason is written, and
@@ -116,10 +116,11 @@ other two gaps ran as their own pair the same evening.
 
 - **The figures of a count kept across 06:00, through the API**, and that
   store's own close on the evening after it. The first run's page text
-  showed them; its reads did not run.
+  showed them; its reads did not run. Rehearsed on 2026-12-10
+  ([report](drawer-kept-across-six-rehearsal-2026-12-10-report.md)).
 - **A day with no close in the bot's message** («Не закрито: …» in the
   text sent to the owner): seen on Ліна's page in the first run, not in a
-  message.
+  message. Rehearsed on 2026-12-10, the same report.
 - **A difference under 1 грн**, which the bot does not report (G41).
 - **Telegram itself:** the stand-in answers as Telegram does for
   `getMe` and `sendMessage`, nothing more.

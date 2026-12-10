@@ -337,9 +337,13 @@ passed restores with them.
    on the owner's word, as the first time: the people with `scripts.people`
    ([server runbook, step 7](server-runbook.md#7-the-people)) before step
    6 starts the server, a store on «Магазини» once it runs. Make a
-   sign-out first: until it is made again, the lost phone works. Make
-   each `people.signed_out` line again, one by one: a sign-out made again
-   ends only the phones signed in before the one it repeats, so a person
+   sign-out first: until it is made again, the lost phone works. One
+   sign-out made again for each person a `people.signed_out` line names
+   ends every sign-in of theirs made before it, those made since that night
+   too (since 2026-12-10). The code of a release from before it (main up
+   to `55ab96c`), as going back whole may run, raises the number by one
+   only: there a sign-out made again ends only the phones signed in before
+   the one it repeats, so make each line again, one by one: a person
    signed out twice since that night needs two (rehearsed 2026-12-07,
    [report](restore-gaps-rehearsal-2026-12-07-report.md): made once, the
    second lost phone worked). Then, still before step 6, check them in the
@@ -358,10 +362,11 @@ passed restores with them.
    to the owner, line by line: each person's role in each store as that
    night left them, and who was taken out. Make again whatever is not as
    it should be now. A sign-out has no line in it, so ask the owner
-   whether any phone was lost since that night, and how many times for
-   each person: sign them out that many times, and once more when unsure —
-   the phone they hold only signs in again. Once the server runs,
-   «Магазини» shows each store's state as that night left it (rehearsed
+   whether any phone was lost since that night, and sign each such person
+   out once, and when unsure too — the phone they hold only signs in
+   again. On a release from before 2026-12-10, ask how many times for each
+   person, and sign them out that many times, and once more when unsure.
+   Once the server runs, «Магазини» shows each store's state as that night left it (rehearsed
    2026-12-06, [report](restore-deeper-rehearsal-2026-12-06-report.md):
    a grant, a removal, a role and a store's state the owner did not
    remember each showed so). Both together were rehearsed on 2026-12-05

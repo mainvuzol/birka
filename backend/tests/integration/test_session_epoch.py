@@ -10,6 +10,9 @@ real PostgreSQL, with tokens issued by a real sign-in.
 - A token issued before the epoch existed counts as 0, so deploying it signs
   nobody out.
 - A token whose organization is no longer the person's is refused.
+- After a restore puts the night's epoch back, one sign-out made again ends
+  every sign-in made before it, those made since the night too
+  (restore-gaps-rehearsal-2026-12-07-report.md).
 
 All data is synthetic.
 """
@@ -24,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import jwt
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.api.deps import session_dependency
@@ -132,7 +135,7 @@ async def test_out_of_one_store_signed_in_as_before_out_of_the_last_not(shop: Sh
 
     assert await shop.remove(seller, "SECOND")
     refused(await me(maker, token), "NO_ACCESS")
-    assert await epoch(maker, seller) == 1
+    assert await epoch(maker, seller) > 0
     await shop.grant(seller, "SECOND", "SELLER")
     refused(await me(maker, token), "SESSION_EXPIRED")
 
@@ -185,3 +188,54 @@ async def test_a_token_of_another_organization_is_refused(shop: Shop, maker) -> 
 
     refused(answer, "AUTHENTICATION_FAILED")
     assert answer.json()["message"] == "Session no longer matches the user's organization"
+
+
+async def test_one_sign_out_after_a_restore_ends_every_sign_in_made_since(
+    shop: Shop, maker
+) -> None:
+    """Ніна was signed out twice since the night: phone A from before the
+    first sign-out, phone B from between the two, phone C after. The restore
+    puts the night's epoch back, and all three work. The owner remembers one
+    lost phone, and one sign-out is made again: it ends all three, and the
+    next sign-in works. Raised by one, it ended A only (rehearsed
+    2026-12-07)."""
+    nina = telegram_id()
+    await shop.grant(nina, "MAIN", "SELLER")
+    night = await epoch(maker, nina)
+    phone_a, _, _ = await sign_in(maker, nina)
+    first = datetime(2026, 12, 7, 10, 0, tzinfo=UTC)
+    await shop.sign_out(nina, now=first)
+    phone_b, _, _ = await sign_in(maker, nina)
+    await shop.sign_out(nina, now=first + timedelta(hours=2))
+    phone_c, _, _ = await sign_in(maker, nina)
+    refused(await me(maker, phone_a), "SESSION_EXPIRED")
+    refused(await me(maker, phone_b), "SESSION_EXPIRED")
+
+    # The restore: the night's database, with the night's epoch.
+    async with maker.begin() as session:
+        await session.execute(
+            update(AppUser).where(AppUser.telegram_user_id == nina).values(session_epoch=night)
+        )
+    for phone in (phone_a, phone_b, phone_c):
+        assert (await me(maker, phone)).status_code == 200
+
+    await shop.sign_out(nina, now=first + timedelta(days=1))
+    for phone in (phone_a, phone_b, phone_c):
+        refused(await me(maker, phone), "SESSION_EXPIRED")
+    again, _, _ = await sign_in(maker, nina)
+    assert (await me(maker, again)).status_code == 200
+
+
+async def test_a_sign_out_raises_the_epoch_when_the_clock_is_behind_it(shop: Shop, maker) -> None:
+    """A clock set back, or two sign-outs in one second: still up by one, and
+    a token from before it is refused."""
+    seller = telegram_id()
+    await shop.grant(seller, "MAIN", "SELLER")
+    await shop.sign_out(seller, now=datetime(2026, 12, 7, 10, 0, tzinfo=UTC))
+    raised = await epoch(maker, seller)
+    assert raised is not None
+    token, _, _ = await sign_in(maker, seller)
+
+    await shop.sign_out(seller, now=datetime(2026, 3, 1, tzinfo=UTC))
+    assert await epoch(maker, seller) == raised + 1
+    refused(await me(maker, token), "SESSION_EXPIRED")

@@ -25,6 +25,15 @@ And on 2026-10-03 (business-rules.md, "before the public domain"):
   their sign-ins too, so a later grant lets them sign in again and does not
   bring back a token issued before.
 
+Ending sign-ins raises the person's session epoch to at least the seconds
+since 2026-01-01 by the server's clock, not only by one. A restore puts the
+night's number back while the phones signed in since keep their newer ones,
+so one sign-out made again after it must pass every number handed out since
+the night (rehearsed 2026-12-07, restore-gaps-rehearsal-2026-12-07-report.md:
+raised by one, it ended only the phones from before the first sign-out since).
+The server's clock is load-bearing already: Telegram's launch data is checked
+against it at every sign-in.
+
 A change is never deleted: a membership is turned off, and turned on again by
 the next grant. Changes are rare, so all of one organization's are serialized
 under one lock. That is what lets the one guard of our own hold under
@@ -38,8 +47,9 @@ import hashlib
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import (
@@ -259,20 +269,42 @@ async def _active_memberships(
     return found
 
 
-async def _end_sign_ins(session: AsyncSession, user: AppUser) -> tuple[int, int]:
+# The epoch a sign-out reaches at least counts seconds from here: it fits the
+# column's 32 bits until 2094.
+_EPOCH_CLOCK_FROM = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _epoch_by_the_clock(now: datetime | None) -> int:
+    return int(((now or datetime.now(tz=UTC)) - _EPOCH_CLOCK_FROM).total_seconds())
+
+
+async def _end_sign_ins(
+    session: AsyncSession, user: AppUser, *, now: datetime | None = None
+) -> tuple[int, int]:
     """Raise the person's session epoch: every token they hold is refused from
-    its next request, in every store (`identity/session.py`). One statement,
-    so two changes at once both count. Returns the epoch before and after."""
+    its next request, in every store (`identity/session.py`). It goes up by
+    one at least, and to the seconds since 2026-01-01 by the server's clock
+    if that is more (the module docstring says why): a clock set back still
+    raises it. The row is locked first, so two changes at once both count
+    and the number before is the one this change raised. Returns the epoch
+    before and after."""
+    before: int = (
+        await session.execute(
+            select(AppUser.session_epoch).where(AppUser.id == user.id).with_for_update()
+        )
+    ).scalar_one()
     after: int = (
         await session.execute(
             update(AppUser)
             .where(AppUser.id == user.id)
-            .values(session_epoch=AppUser.session_epoch + 1)
+            .values(
+                session_epoch=func.greatest(AppUser.session_epoch + 1, _epoch_by_the_clock(now))
+            )
             .returning(AppUser.session_epoch)
             .execution_options(synchronize_session="fetch")
         )
     ).scalar_one()
-    return after - 1, after
+    return before, after
 
 
 async def grant(
@@ -462,15 +494,22 @@ async def deactivate(session: AsyncSession, *, approved_by: int, telegram_user_i
     return len(ended)
 
 
-async def sign_out(session: AsyncSession, *, approved_by: int, telegram_user_id: int) -> int:
+async def sign_out(
+    session: AsyncSession,
+    *,
+    approved_by: int,
+    telegram_user_id: int,
+    now: datetime | None = None,
+) -> int:
     """End every sign-in of a person, and keep their access.
 
     For a lost phone (owner decision, 2026-10-03): each token the person holds
     is refused from its next request, and they sign in again from the new
     phone with the access they had. It reaches every store they work in at
     once, so it is approved as taking them out of all of them would be: all
-    or nothing, refused whole if any of it is beyond the approver. Returns
-    how many roles they keep.
+    or nothing, refused whole if any of it is beyond the approver. Made again
+    after a restore, it ends every sign-in made before it, those made since
+    the night restored too. Returns how many roles they keep.
     """
     scope = await authorize(session, approved_by)
     user = await _person(session, telegram_user_id)
@@ -485,7 +524,7 @@ async def sign_out(session: AsyncSession, *, approved_by: int, telegram_user_id:
         )
     for _, _, permissions, store in kept:
         _require_authority(scope, store, permissions)
-    before, after = await _end_sign_ins(session, user)
+    before, after = await _end_sign_ins(session, user, now=now)
     await audit.record(
         session,
         organization_id=scope.organization_id,

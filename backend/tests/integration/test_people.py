@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -79,10 +80,12 @@ class Shop:
                 session, approved_by=by or self.owner, telegram_user_id=telegram_user_id
             )
 
-    async def sign_out(self, telegram_user_id: int, *, by: int | None = None) -> int:
+    async def sign_out(
+        self, telegram_user_id: int, *, by: int | None = None, now: datetime | None = None
+    ) -> int:
         async with self.maker.begin() as session:
             return await people.sign_out(
-                session, approved_by=by or self.owner, telegram_user_id=telegram_user_id
+                session, approved_by=by or self.owner, telegram_user_id=telegram_user_id, now=now
             )
 
     async def epoch(self, telegram_user_id: int) -> int | None:
@@ -420,19 +423,25 @@ async def test_sign_ins_are_ended_on_an_owners_word_and_access_is_kept(shop: Sho
     await shop.grant(seller, "MAIN", "SELLER")
     await shop.grant(seller, None, "MANAGER")
 
-    assert await shop.sign_out(seller) == 2
-    assert await shop.sign_out(seller) == 2
+    # Twice in one second by the clock: the second still raises it, by one.
+    moment = datetime(2026, 12, 7, 10, 0, tzinfo=UTC)
+    assert await shop.sign_out(seller, now=moment) == 2
+    assert await shop.sign_out(seller, now=moment) == 2
 
-    assert await shop.epoch(seller) == 2
+    by_the_clock = int((moment - datetime(2026, 1, 1, tzinfo=UTC)).total_seconds())
+    assert await shop.epoch(seller) == by_the_clock + 1
     assert set(await shop.stores_of(seller)) == {"MAIN", "SECOND"}
     first, second = await shop.audit("people.signed_out")
     assert first.actor_user_id == await shop.user_id(shop.owner)
     assert (first.entity_type, first.entity_id) == ("app_user", await shop.user_id(seller))
     assert (first.before, first.after) == (
         {"session_epoch": 0},
-        {"telegram_user_id": seller, "session_epoch": 1},
+        {"telegram_user_id": seller, "session_epoch": by_the_clock},
     )
-    assert second.after["session_epoch"] == 2
+    assert (second.before, second.after["session_epoch"]) == (
+        {"session_epoch": by_the_clock},
+        by_the_clock + 1,
+    )
     # Their memberships are untouched: nothing was granted or removed.
     assert await shop.audit("people.removed") == []
 
@@ -460,7 +469,8 @@ async def test_ending_sign_ins_is_approved_as_removing_the_person(shop: Shop) ->
         await shop.sign_out(manager, by=child_owner)
     assert await shop.sign_out(hers, by=child_owner) == 1
 
-    assert (await shop.epoch(hers), await shop.epoch(both), await shop.epoch(manager)) == (1, 0, 0)
+    assert await shop.epoch(hers) > 0
+    assert (await shop.epoch(both), await shop.epoch(manager)) == (0, 0)
     assert len(await shop.audit("people.signed_out")) == 1
 
 
@@ -489,10 +499,11 @@ async def test_turning_off_ends_sign_ins_once_and_leaving_one_store_does_not(sho
     await shop.remove(seller, "MAIN")
     assert await shop.epoch(seller) == 0
     assert await shop.deactivate(seller) == 1
-    assert await shop.epoch(seller) == 1
+    ended = await shop.epoch(seller)
+    assert ended is not None and ended > 0
     # Already off: nothing changes.
     assert await shop.deactivate(seller) == 0
-    assert await shop.epoch(seller) == 1
+    assert await shop.epoch(seller) == ended
 
 
 def run_people(*args: str) -> subprocess.CompletedProcess[str]:
@@ -525,6 +536,7 @@ async def test_the_server_command(shop: Shop) -> None:
         "--all-stores", "--role", "SELLER",
     )  # fmt: skip
     signed_out = run_people("sign-out", "--approved-by", owner, "--telegram-user-id", str(seller))
+    after_sign_out = await shop.epoch(seller)
     not_signed_out = run_people(
         "sign-out", "--approved-by", str(seller), "--telegram-user-id", owner
     )
@@ -551,7 +563,8 @@ async def test_the_server_command(shop: Shop) -> None:
     assert turned_off.stdout == f"deactivated: {seller}, 0 role(s) ended\n"
     assert not await _has_access(shop, seller)
     # Signed out once, and once more as they left their last store.
-    assert await shop.epoch(seller) == 2
+    assert after_sign_out is not None and after_sign_out > 0
+    assert await shop.epoch(seller) > after_sign_out
 
 
 async def _people(maker) -> list[people.Person]:
