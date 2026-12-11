@@ -85,9 +85,10 @@ None in the app's code. What the run shows:
 ## Not rehearsed
 
 - **Paying or setting off an archived store's open invoice** to a supplier,
-  and its debts to customers.
+  and its debts to customers. Paying it rehearsed on 2026-12-11, through
+  the main store ([report](archived-store-money-rehearsal-2026-12-11-report.md)).
 - **Goods under consignment** («Під реалізацію»): the same lot rules as
-  borrowed goods, not run.
+  borrowed goods, not run. Rehearsed on 2026-12-11, the same report.
 - **Pages:** «Позичене», the stocktake and «Магазини» were not seen on
   phones.
 - **The stocktake's message sent:** no Telegram here; it was read queued.

@@ -86,7 +86,9 @@ token: «phone N» is the Nth sign-in of Ніна, a seller of `MAIN`.
 ## Not rehearsed
 
 - **The `UPDATE` before the API starts**, as step 8 now places it: run here
-  with the server up. The database is the same either way.
+  with the server up. The database is the same either way. Rehearsed on
+  2026-12-11 as printed, for two people
+  ([report](sign-out-update-placed-rehearsal-2026-12-11-report.md)).
 - **Pages:** the phones were the API through Caddy, as in the restore
   rehearsals before.
 - **A real server, a real phone in Telegram:** release checklist, row 20.
