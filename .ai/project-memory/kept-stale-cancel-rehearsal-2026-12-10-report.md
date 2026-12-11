@@ -95,7 +95,8 @@ None in the app or the documents. What the runs show:
 ## Not rehearsed
 
 - **The other order steps** across going back: «Прибув на пошту», «Клієнт
-  забрав» and «Повернено на склад».
+  забрав» and «Повернено на склад». The first two rehearsed on 2026-12-11
+  ([report](kept-order-steps-rehearsal-2026-12-11-report.md)).
 - **A count past ten minutes of an ordinary close**, not the first: the
   same refusal and words in the code.
 - **Going back by the downgrade**, or to an older release.

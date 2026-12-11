@@ -75,8 +75,10 @@ None. What the run shows:
 
 - **A difference of exactly 1 грн**, the first one that asks a reason
   and is reported; under it, the code's `>=` and the tests decide.
+  Rehearsed on 2026-12-11
+  ([report](drawer-one-grn-rehearsal-2026-12-11-report.md)).
 - **A surplus under 1 грн:** a shortage was run; the code takes the
-  difference's absolute value.
+  difference's absolute value. Rehearsed on 2026-12-11, the same report.
 - **Telegram itself and its MainButton:** the stand-in, and pages opened
   without a Telegram version, as before.
 
