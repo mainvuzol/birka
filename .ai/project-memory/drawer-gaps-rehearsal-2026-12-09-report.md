@@ -122,6 +122,8 @@ other two gaps ran as their own pair the same evening.
   text sent to the owner): seen on Ліна's page in the first run, not in a
   message. Rehearsed on 2026-12-10, the same report.
 - **A difference under 1 грн**, which the bot does not report (G41).
+  Rehearsed 10.12 to 11.12
+  ([report](drawer-next-close-rehearsal-2026-12-11-report.md)).
 - **Telegram itself:** the stand-in answers as Telegram does for
   `getMe` and `sendMessage`, nothing more.
 - **Telegram's MainButton:** the pages were opened without a Telegram
