@@ -340,14 +340,25 @@ passed restores with them.
    sign-out first: until it is made again, the lost phone works. One
    sign-out made again for each person a `people.signed_out` line names
    ends every sign-in of theirs made before it, those made since that night
-   too (since 2026-12-10). The code of a release from before it (main up
-   to `55ab96c`), as going back whole may run, raises the number by one
-   only: there a sign-out made again ends only the phones signed in before
-   the one it repeats, so make each line again, one by one: a person
-   signed out twice since that night needs two (rehearsed 2026-12-07,
-   [report](restore-gaps-rehearsal-2026-12-07-report.md): made once, the
-   second lost phone worked). Then, still before step 6, check them in the
-   same `psql`:
+   too (since 2026-12-10). **The code of a release up to `55ab96c`**, as
+   going back whole from the first update past it runs, raises the number
+   by one only. There, a sign-out made again ends only the phones signed
+   in before the one it repeats (rehearsed 2026-12-07,
+   [report](restore-gaps-rehearsal-2026-12-07-report.md)); and a phone
+   signed in after a sign-out made on the newer code holds a number of the
+   clock's seconds, which no sign-out of that code reaches before the
+   phone's sign-in runs out, 12 hours after it was made (rehearsed
+   2026-12-10, [report](sign-out-after-restore-rehearsal-2026-12-10-report.md):
+   each line made again, one by one, and four lost phones worked). On that
+   code, make each person's sign-out in the same `psql` instead, once: it
+   raises the number as the newer code does, and ends every sign-in of
+   theirs (rehearsed the same day, with the server running: every phone
+   refused, and she signed in again at once):
+   ```sql
+   UPDATE app_user SET session_epoch = greatest(session_epoch + 1, floor(extract(epoch FROM now() - timestamptz '2026-01-01 00:00:00+00'))::int)
+   WHERE telegram_user_id IN (<each one signed out>);
+   ```
+   Then, still before step 6, check them in the same `psql`:
    ```sql
    SELECT telegram_user_id, session_epoch FROM app_user WHERE telegram_user_id IN (<each one signed out>);
    ```
@@ -364,10 +375,9 @@ passed restores with them.
    it should be now. A sign-out has no line in it, so ask the owner
    whether any phone was lost since that night, and sign each such person
    out once, and when unsure too — the phone they hold only signs in
-   again. On a release from before 2026-12-10, ask how many times for each
-   person, and sign them out that many times, and once more when unsure.
-   Once the server runs, «Магазини» shows each store's state as that night left it (rehearsed
-   2026-12-06, [report](restore-deeper-rehearsal-2026-12-06-report.md):
+   again. On the code of a release up to `55ab96c`, make it by the
+   `UPDATE` above. Once the server runs, «Магазини» shows each store's
+   state as that night left it (rehearsed 2026-12-06, [report](restore-deeper-rehearsal-2026-12-06-report.md):
    a grant, a removal, a role and a store's state the owner did not
    remember each showed so). Both together were rehearsed on 2026-12-05
    ([report](restore-erasures-access-rehearsal-2026-12-05-report.md)): two customers erased and five access changes since

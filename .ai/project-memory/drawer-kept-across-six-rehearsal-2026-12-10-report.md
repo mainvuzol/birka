@@ -106,7 +106,10 @@ None in the app or the documents. What the run shows:
 
 - **The close of the next business day (11.12)**, holding the trade of
   10.12 sold after the kept count's close. It would take another night.
+  Rehearsed after an ordinary close, 10.12 to 11.12
+  ([report](drawer-next-close-rehearsal-2026-12-11-report.md)).
 - **A difference under 1 грн**, which the bot does not report (G41).
+  Rehearsed the same night, the same report.
 - **Telegram itself:** the stand-in answers as Telegram does for
   `getMe` and `sendMessage`, nothing more.
 - **Telegram's MainButton:** the pages were opened without a Telegram

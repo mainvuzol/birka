@@ -307,10 +307,16 @@ on the server, on an owner's word.
   reaches every sign-in made since:** ending sign-ins raises the person's
   number to at least the seconds since 2026-01-01 by the server's clock
   (`backend/app/modules/identity/people.py`; ADR-0010 §3), so it passes
-  every number handed out since the night. On the code of a release from
-  before it (main up to `55ab96c`), as going back whole may run, each line
-  still needs making again, and the risk stands as rehearsed. A server
-  clock set far back would raise it by one only; the same clock already
+  every number handed out since the night (rehearsed 2026-12-10,
+  [report](sign-out-after-restore-rehearsal-2026-12-10-report.md)).
+  **Going back whole to the code of a release up to `55ab96c`** from the
+  first update past it, that code's sign-out raises by one only, and a
+  phone signed in after a sign-out made on the newer code holds a number
+  no such sign-out reaches: made again line by line, four lost phones
+  worked (rehearsed 2026-12-10). Restoring's step 8 makes the sign-out
+  there in `psql`, raising the number as the newer code does; forgotten,
+  such a phone works until its sign-in runs out, 12 hours after it was
+  made. A server clock set far back would raise it by one only; the same clock already
   decides whether Telegram's launch data is fresh, so sign-ins would fail
   first.
 - **Going back whole on the same server after its database's disk failed**

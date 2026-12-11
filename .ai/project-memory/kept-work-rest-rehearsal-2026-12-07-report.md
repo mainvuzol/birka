@@ -194,16 +194,22 @@ Nothing new to ask; № 93 grows:
 - **A count kept past ten minutes** (`COUNT_IS_STALE`, `STALE_AFTER =
   600` in both releases). The two kept counts went back 71 s and 98 s
   after «Так, закрити», and a real going back takes longer than that.
+  Rehearsed on 2026-12-10, across going back whole
+  ([report](kept-stale-cancel-rehearsal-2026-12-10-report.md)).
 - **A stock correction on a model made since the backup,** an ordinary
   day's close, an expense or a supplier's invoice kept across going back.
 - **Order steps other than «Відправлено»** across going back:
-  «Скасувати замовлення» was tried only across the archive.
+  «Скасувати замовлення» was tried only across the archive. Rehearsed
+  across going back whole on 2026-12-10, the same report.
 - **Whether a kept order step holds the till on the page:** read in the
   code only.
 - **Restoring for real onto a new server:** going back whole on the same
   server only.
 - **A store archived with a stocktake open,** borrowed goods, a transfer
-  on its way or open debts: only goods of its own and an open order.
+  on its way or open debts: only goods of its own and an open order. A
+  stocktake open and borrowed goods sold, not marked sold, rehearsed on
+  2026-12-10 ([report](archive-mid-work-rehearsal-2026-12-10-report.md));
+  a transfer is never on its way in this release.
 - **Opening every phone before going back,** and a phone in Telegram, as
   on 2026-12-05.
 

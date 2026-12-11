@@ -97,6 +97,10 @@ The owner decided:
     Now one ends them all. A clock set back still raises it by one, and the
     clock is load-bearing already: Telegram's launch data is checked
     against it. The column stays an integer: the seconds fit it until 2094.
+    Going back whole to a release up to `55ab96c`, that code raises by one
+    and does not reach a number of the clock's seconds: restoring's step 8
+    makes the sign-out there in `psql`, as this code would
+    ([rehearsed 2026-12-10](../project-memory/sign-out-after-restore-rehearsal-2026-12-10-report.md)).
 - **The app sends its launch data once.** It keeps the token and reads
   `/me` with it; only with no token yet does it sign in again. This ends
   the one-hour throw-out, and keeps a signed-out app from signing itself

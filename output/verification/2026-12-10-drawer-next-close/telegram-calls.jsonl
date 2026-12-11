@@ -1,0 +1,2 @@
+{"at": 1796927366.1885395, "method": "getMe", "chat_id": null, "text": null, "disable_notification": null}
+{"at": 1796965209.883671, "method": "sendMessage", "chat_id": "700000401", "text": "⚠️ Резервне копіювання ще не налаштоване: на сервері немає жодної копії бази. Якщо сервер зламається, дані магазину буде втрачено.", "disable_notification": "true"}
