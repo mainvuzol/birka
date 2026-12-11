@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
@@ -62,9 +63,8 @@ def code_at(monkeypatch: pytest.MonkeyPatch, *, head: str, known: set[str]) -> N
     monkeypatch.setattr(internal, "code_schema", lambda: schema)
 
 
-async def ask(
-    maker: async_sessionmaker[AsyncSession], path: str, method: str = "GET"
-) -> httpx.Response:
+def app_for(maker: async_sessionmaker[AsyncSession]) -> FastAPI:
+    """The API, its sessions made by `maker`."""
     app = create_app(SETTINGS)
 
     async def sessions() -> AsyncIterator[AsyncSession]:
@@ -72,10 +72,37 @@ async def ask(
             yield session
 
     app.dependency_overrides[session_dependency] = sessions
+    return app
+
+
+async def send(app: FastAPI, path: str, method: str = "GET") -> httpx.Response:
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
         return await client.request(method, path)
+
+
+async def ask(
+    maker: async_sessionmaker[AsyncSession], path: str, method: str = "GET"
+) -> httpx.Response:
+    """One request to an API made for it."""
+    return await send(app_for(maker), path, method)
+
+
+async def warmed(maker: async_sessionmaker[AsyncSession]) -> FastAPI:
+    """An API that has already answered once, for a test that times an answer.
+
+    FastAPI sets up every route on an app's first request: about 50 ms on a
+    laptop, up to 1.5 s with its CPUs overloaded. On CI it was most of the
+    3.15 s and 3.23 s that a check limited to 0.5 s took (6 and 11 December
+    2026); giving up, cancelling the statement and closing its connection
+    take a few milliseconds. Timed on a new app, that set-up, not the check,
+    decides the answer's time. A server process makes its app once, so only
+    its first request pays it. The warm-up is `/api/v1/health`, which does
+    not touch the database."""
+    app = app_for(maker)
+    await send(app, "/api/v1/health")
+    return app
 
 
 async def test_ready_when_the_database_is_at_the_codes_head(
@@ -128,10 +155,10 @@ async def test_not_ready_when_the_database_does_not_answer(
     """Nothing listens there; the status still answers, and says so."""
     nowhere = new_engine("postgresql+asyncpg://birka_review@127.0.0.1:1/birka_test_api")
     try:
-        unreachable = async_sessionmaker(nowhere, expire_on_commit=False)
+        app = await warmed(async_sessionmaker(nowhere, expire_on_commit=False))
         started = time.monotonic()
-        ready = await ask(unreachable, "/api/v1/ready")
-        status = await ask(unreachable, "/internal/status")
+        ready = await send(app, "/api/v1/ready")
+        status = await send(app, "/internal/status")
         elapsed = time.monotonic() - started
     finally:
         await nowhere.dispose()
@@ -153,17 +180,19 @@ async def test_a_database_that_does_not_answer_in_time_is_not_ready(
     current = await database_revision(engine)
     code_at(monkeypatch, head=current, known=set())
     monkeypatch.setattr(internal, "READY_WITHIN_SECONDS", 0.5)
+    app = await warmed(maker)
 
     async with engine.connect() as holder:
         await holder.execute(text("LOCK TABLE alembic_version IN ACCESS EXCLUSIVE MODE"))
         started = time.monotonic()
-        held = await asyncio.wait_for(ask(maker, "/api/v1/ready"), timeout=10)
+        held = await asyncio.wait_for(send(app, "/api/v1/ready"), timeout=10)
         elapsed = time.monotonic() - started
         await holder.rollback()
 
     assert (held.status_code, held.json()) == (503, {"status": "not_ready", "reason": "database"})
     assert elapsed < 3
-    answered = await asyncio.wait_for(ask(maker, "/api/v1/ready"), timeout=5)
+    # The same app: the connection it gave up on does not spoil its next answer.
+    answered = await asyncio.wait_for(send(app, "/api/v1/ready"), timeout=5)
     assert (answered.status_code, answered.json()) == (200, {"status": "ready"})
     # And the database is not left with the check's statement still waiting.
     async with engine.connect() as connection:
