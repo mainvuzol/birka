@@ -198,6 +198,9 @@ Nothing new to ask; № 93 grows:
   ([report](kept-stale-cancel-rehearsal-2026-12-10-report.md)).
 - **A stock correction on a model made since the backup,** an ordinary
   day's close, an expense or a supplier's invoice kept across going back.
+  The correction and an expense rehearsed on 2026-12-12
+  ([report](kept-correction-expense-rehearsal-2026-12-12-report.md)); the
+  day's close and the invoice not.
 - **Order steps other than «Відправлено»** across going back:
   «Скасувати замовлення» was tried only across the archive. Rehearsed
   across going back whole on 2026-12-10, the same report.
