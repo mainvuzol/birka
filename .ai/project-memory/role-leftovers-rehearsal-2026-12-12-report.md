@@ -75,7 +75,9 @@ None. What the run shows:
   that morning. The words for a right lost, «… у вас більше немає права
   проводити інвентаризацію…», are written for a kept count only
   (`countErrorText`). Written down for the next review of the words, not
-  asked as a question.
+  asked as a question. Asked later that evening as owner pack № 104,
+  together with «Зверніться до менеджера» said to the owner after three
+  checks ([report](kept-set-off-write-off-rehearsal-2026-12-12-report.md)).
 - **A delivery kept by someone taken out of the store waits, and is
   recorded once when the store is given back**, as a sale, a return and an
   order's step did (2026-12-04, and the step that morning).

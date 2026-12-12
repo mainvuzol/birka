@@ -67,7 +67,9 @@ None. What the run shows:
 ## Not rehearsed
 
 - **A manager's kept work at a blocked store** (a delivery, a correction):
-  the same refusal before any lookup; not run.
+  the same refusal before any lookup; not run. Run later that evening:
+  each held and sent once when SECOND traded again
+  ([report](blocked-delivery-correction-rehearsal-2026-12-12-report.md)).
 - **An order of the blocked store's own warehouse taken through the other
   store**: SECOND's own warehouse is private to it; nothing to run.
 - **A phone in Telegram:** Chromium pages, as before.
