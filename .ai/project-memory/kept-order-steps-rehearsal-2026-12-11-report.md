@@ -73,10 +73,12 @@ None. What the run shows:
 ## Not rehearsed
 
 - **«Повернено на склад»** («Прийняти повернення», with its reason)
-  across going back: the pair after this one.
+  across going back: the pair after this one. Rehearsed on 2026-12-12
+  ([report](kept-returns-rehearsal-2026-12-12-report.md)).
 - **«Клієнт забрав» paid at the counter or in parts:** cash, card or a
   debt would also reach the drawer or «Покупці»; «Накладений платіж» was
-  run.
+  run. Cash and in parts rehearsed on 2026-12-12
+  ([report](kept-collect-paid-rehearsal-2026-12-12-report.md)).
 - **A step kept on an order the night does not hold yet:** owner pack
   № 93, rehearsed on 2026-12-07.
 - **A phone in Telegram:** Chromium pages, as before.
