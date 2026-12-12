@@ -678,6 +678,9 @@ type it in when the server answers
   the return; the blocked store, chosen at that door, opens on the same
   plate as its own people's, with «Змінити магазин» back to it
   ([report](blocked-order-step-rehearsal-2026-12-12-report.md)).
+  A delivery and a stock correction kept there went the same way, each
+  sent once when the store traded again
+  ([report](blocked-delivery-correction-rehearsal-2026-12-12-report.md)).
   A store archived holds it the same way: each resend is refused with
   «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened
@@ -1067,7 +1070,10 @@ outage's paper sale and return; reopened, it was the new page.)
      invoice on a supplier made since, with «Не вдалося виконати операцію.
      Спробуйте ще раз.» alone ([report](kept-invoices-rehearsal-2026-12-12-report.md)),
      a part paid at once or not, nothing said of the money paid
-     ([report](two-more-leftovers-rehearsal-2026-12-12-report.md));
+     ([report](two-more-leftovers-rehearsal-2026-12-12-report.md)); a
+     set-off of a return made since, on an invoice the backup holds, with
+     the same words alone, nothing said of the return or the sum
+     ([report](kept-set-off-later-return-rehearsal-2026-12-12-report.md));
      a day's close counted after a close made since, «Касу вже закрито о …
      Ваш підрахунок не записано.», naming the night's close by its time
      alone, and counted again

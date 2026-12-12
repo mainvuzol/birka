@@ -80,7 +80,9 @@ None that needed fixing. What the run shows:
 - **Words, for the next review of them (not a question):** «Зверніться до
   менеджера» is said to the owner too. The payments' and «Розмін» runs
   heard it said to a manager (`keptUnconfirmed`, from three misses, whatever
-  the role).
+  the role). Asked later that evening as owner pack № 104, with the words
+  heard on a page left open after a role change
+  ([role leftovers](role-leftovers-rehearsal-2026-12-12-report.md)).
 
 ## The two runs before
 
@@ -95,8 +97,13 @@ None that needed fixing. What the run shows:
 
 - **A set-off on an invoice the night holds, of a return made since:** its
   refusal for the unknown return comes after the command's lookup
-  (`nothing_recorded`), so the phone would let it go; not run.
-- **The owner's own «Сьогодні» while her write-off waits:** not read.
+  (`nothing_recorded`), so the phone would let it go; not run. Run later
+  that evening: let go with «Не вдалося виконати операцію. Спробуйте ще
+  раз.» alone, nothing said of the return or the sum
+  ([report](kept-set-off-later-return-rehearsal-2026-12-12-report.md)).
+- **The owner's own «Сьогодні» while her write-off waits:** not read. Read
+  later that evening: unavailable, with «Продаж» and «Замовлення», as a
+  manager's are ([report](kept-set-off-later-return-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
