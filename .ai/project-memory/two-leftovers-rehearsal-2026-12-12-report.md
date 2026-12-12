@@ -79,7 +79,9 @@ None. What the run shows:
 - **An invoice with a part paid at once, on a supplier made since the
   night:** it would be let go as one with nothing paid was
   ([report](kept-invoices-rehearsal-2026-12-12-report.md)); not run, nor
-  what its words say of the money paid.
+  what its words say of the money paid. Run later that evening: let go with
+  the same words alone, nothing said of the money paid
+  ([report](two-more-leftovers-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

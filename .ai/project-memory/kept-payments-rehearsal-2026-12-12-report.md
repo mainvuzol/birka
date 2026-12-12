@@ -85,9 +85,12 @@ None new. What the run shows:
 ## Not rehearsed
 
 - **A set-off or a write-off** kept on an invoice made since: not run;
-  each looks the invoice up first, as a payment does (`_locked`).
+  each looks the invoice up first, as a payment does (`_locked`). Run later
+  that evening: each waits on its phone
+  ([report](kept-set-off-write-off-rehearsal-2026-12-12-report.md)).
 - **The sections read elsewhere** while the payment waits (on «Сьогодні»):
-  not read.
+  not read. Read while a set-off waited, from «Гроші»: a manager's
+  «Сьогодні», «Продаж» and «Замовлення» unavailable (the same report).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
