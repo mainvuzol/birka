@@ -74,7 +74,9 @@ None. What the run shows:
 ## Not rehearsed
 
 - **A return of an order with goods from two warehouses:** each line goes
-  back to its own; one warehouse was run.
+  back to its own; one warehouse was run. Run later that evening: each line
+  back where it was sent from, once
+  ([report](two-more-leftovers-rehearsal-2026-12-12-report.md)).
 - **A return kept on an order the night does not hold yet:** as owner pack
   № 93 for the other steps (2026-12-07).
 - **A phone in Telegram:** Chromium pages, as before.

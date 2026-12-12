@@ -82,8 +82,10 @@ None new. What the run shows:
 
 - **An expense named for a past close, typed after a close that going back
   loses:** the movement names that lost close too (`after_close_id`), so
-  the server would refuse it as it refused the «Розмін»; not run.
-- **A past close named that going back loses:** not run.
+  the server would refuse it as it refused the «Розмін»; not run. Run later
+  that evening: it waits ([report](kept-lost-close-expense-rehearsal-2026-12-12-report.md)).
+- **A past close named that going back loses:** not run. Run later that
+  evening: it waits too (the same report).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
