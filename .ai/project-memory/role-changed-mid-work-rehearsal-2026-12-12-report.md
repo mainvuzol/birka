@@ -116,9 +116,12 @@ the run shows:
 
 - **«Завершити» pressed by Ліна as a seller** on the page left open: the
   server would refuse it; not tried. On 2026-12-04 the owner finished such
-  a stocktake with «Продовжити» on its tag.
+  a stocktake with «Продовжити» on its tag. Pressed that afternoon: refused,
+  the stocktake open ([report](role-leftovers-rehearsal-2026-12-12-report.md)).
 - **A delivery** kept while its person is taken out: a sale, a return and
-  an order step were (2026-12-04; the step again here).
+  an order step were (2026-12-04; the step again here). Rehearsed that
+  afternoon: it waits, and is recorded once when the store is given back
+  ([report](role-leftovers-rehearsal-2026-12-12-report.md)).
 - **A count of the drawer kept across a role change:** a seller keeps the
   right to close, so nothing would change.
 - **A phone in Telegram:** Chromium pages, as before.
