@@ -90,9 +90,12 @@ None. What the run shows:
 
 ## Not rehearsed
 
-- **A kept order's step at a blocked store:** not run.
+- **A kept order's step at a blocked store:** not run. Run later that
+  evening: held, then sent once
+  ([report](blocked-order-step-rehearsal-2026-12-12-report.md)).
 - **The blocked store chosen at Марко's door:** its plate was not opened
-  from there.
+  from there. Opened later that evening: the same plate, with «Змінити
+  магазин» (the same report).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
