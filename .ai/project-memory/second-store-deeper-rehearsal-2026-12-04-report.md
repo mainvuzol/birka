@@ -133,10 +133,17 @@ notes were added:
 - **The drawer's expected sum** for a day with the child's sales: the
   first close is an opening count, and the next needs another business day.
 - **A return, an order's step, a delivery or a count kept on a phone**
-  while its person is taken out: only a sale.
+  while its person is taken out: only a sale. A return and an order's step
+  were rehearsed on the pages the same day
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)); the step
+  again on 2026-12-12
+  ([report](role-changed-mid-work-rehearsal-2026-12-12-report.md)).
 - **An archived store:** only blocked and active again.
 - **A role in `SECOND` changed** rather than taken away: for example, a
-  manager made a seller while a count waits.
+  manager made a seller while a count waits. Rehearsed on the pages the
+  same day ([report](second-store-screens-rehearsal-2026-12-04-report.md))
+  and again on 2026-12-12
+  ([report](role-changed-mid-work-rehearsal-2026-12-12-report.md)).
 - **The order's later steps** from the child's warehouse: dispatch,
   collection, return.
 

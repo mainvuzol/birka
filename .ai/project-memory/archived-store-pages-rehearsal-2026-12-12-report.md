@@ -79,7 +79,8 @@ What else the run shows:
 - **«Постачальники»** of the main store: not opened; the invoices were
   reached from «Гроші».
 - **A blocked store** (`BLOCKED`, not archived): its plate says
-  «заблоковано»; not run.
+  «заблоковано»; not run. Rehearsed on 2026-12-12
+  ([report](blocked-store-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

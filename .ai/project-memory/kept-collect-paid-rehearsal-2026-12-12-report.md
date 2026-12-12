@@ -73,12 +73,14 @@ None. What the run shows:
 
 ## Not rehearsed
 
-- **«Картка», «Переказ» and «Оплачено переказом заздалегідь»:** they reach
-  neither the drawer nor «Покупці»; not run.
+- **«Картка», «Переказ» and «Оплачено переказом заздалегідь»** (the
+  sheet's «Переказ наперед»): they reach neither the drawer nor «Покупці»;
+  not run. Rehearsed on 2026-12-12, on the network
+  ([report](collect-other-ways-rehearsal-2026-12-12-report.md)).
 - **Parts paid by card now:** the debt would be the same, the drawer
-  untouched; not run.
+  untouched; not run. Rehearsed on 2026-12-12, the same report.
 - **A collection in parts for a buyer who already owes:** her debts would
-  add up; one debt was run.
+  add up; one debt was run. Rehearsed on 2026-12-12, the same report.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

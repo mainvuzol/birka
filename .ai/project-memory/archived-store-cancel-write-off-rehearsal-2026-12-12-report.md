@@ -67,7 +67,8 @@ None. What the run shows:
 - **A set-off** against goods returned to the supplier: a store that does
   not trade returns nothing.
 - **A payment cancelled through a blocked store** (`BLOCKED`, not
-  archived): the same rule, not run.
+  archived): the same rule, not run. Rehearsed on 2026-12-12
+  ([report](blocked-store-rehearsal-2026-12-12-report.md)).
 - **Pages:** this pair went through the API; the main store's «Накладні»
   of the stores that do not trade were seen on a phone the same night
   ([report](archived-store-pages-rehearsal-2026-12-12-report.md)).
