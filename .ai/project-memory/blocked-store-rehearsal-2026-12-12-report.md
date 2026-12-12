@@ -78,9 +78,12 @@ None. What the run shows:
 ## Not rehearsed
 
 - **The cancel on a phone:** Лариса's card offers «Скасувати» on Ліна's
-  payment; it was cancelled through the API.
+  payment; it was cancelled through the API. Pressed on her phone that
+  afternoon ([report](blocked-store-people-rehearsal-2026-12-12-report.md)).
 - **A blocked store's own people:** what Ліна's and Тетяна's phones show in
-  SECOND while it is blocked was not opened.
+  SECOND while it is blocked was not opened. Opened that afternoon, with a
+  sale kept across the block
+  ([report](blocked-store-people-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

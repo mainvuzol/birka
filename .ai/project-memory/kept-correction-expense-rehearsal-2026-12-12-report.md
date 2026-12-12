@@ -79,11 +79,17 @@ None in the app. What the run shows:
 
 - **A supplier's invoice kept across going back:** the expense was run in
   its place. A supplier's kept operations are checked by their button alone
-  (G11).
+  (G11). Rehearsed that afternoon: one on a supplier the night holds is
+  recorded once; one on a supplier made since is let go, with the generic
+  words alone ([report](kept-invoices-rehearsal-2026-12-12-report.md)).
 - **An expense typed after a close the night does not hold:** its
-  `after_close_id` would name a close that is gone.
+  `after_close_id` would name a close that is gone. Rehearsed that
+  afternoon: it waits, as № 93's (а)
+  ([report](kept-expense-close-rehearsal-2026-12-12-report.md)).
 - **An ordinary day's close kept across going back:** only first counts and
-  stale counts were.
+  stale counts were. Rehearsed that afternoon, after a close going back
+  loses: let go («Касу вже закрито о …»), and closed again
+  ([report](kept-expense-close-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

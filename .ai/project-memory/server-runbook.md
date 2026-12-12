@@ -664,6 +664,12 @@ type it in when the server answers
   next time the app is opened in that store, or at its button. The phone
   works in other stores meanwhile (owner, 2026-10-08;
   [risk register](known-risks.md#the-server-is-unreachable--2026-10-08)).
+  Rehearsed on the app's pages on 2026-12-12 with a sale kept at a blocked
+  store: the resend was refused with «Магазин заблоковано власником:
+  операції в ньому зупинено.» and kept. Opened again, the app of each of the
+  store's own people showed only «Магазин заблоковано власником з …». Once
+  the store traded again, the app opened there recorded the sale once
+  ([report](blocked-store-people-rehearsal-2026-12-12-report.md)).
   A store archived holds it the same way: each resend is refused with
   «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened
