@@ -98,7 +98,9 @@ None in the app or the documents. What the runs show:
   забрав» and «Повернено на склад». The first two rehearsed on 2026-12-11
   ([report](kept-order-steps-rehearsal-2026-12-11-report.md)).
 - **A count past ten minutes of an ordinary close**, not the first: the
-  same refusal and words in the code.
+  same refusal and words in the code. Rehearsed on 2026-12-13, kept across
+  a block: the same refusal and words, and counted again it was recorded
+  ([report](blocked-counts-rehearsal-2026-12-13-report.md)).
 - **Going back by the downgrade**, or to an older release.
 - **A phone in Telegram:** Chromium pages, as before.
 

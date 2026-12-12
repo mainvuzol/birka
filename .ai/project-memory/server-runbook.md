@@ -681,6 +681,15 @@ type it in when the server answers
   A delivery and a stock correction kept there went the same way, each
   sent once when the store traded again
   ([report](blocked-delivery-correction-rehearsal-2026-12-12-report.md)).
+  So did a stocktake's count. A drawer's close kept there is held while the
+  store is blocked, but a block of more than ten minutes makes it too late:
+  once the store trades again it is refused, nothing recorded, and the page
+  says «Підрахунок не записано — він дійшов надто пізно. Перерахуйте касу
+  ще раз і закрийте.»; counted again on that screen, it is recorded
+  ([report](blocked-counts-rehearsal-2026-12-13-report.md)). An expense
+  from the drawer and a buyer's payment of a debt kept there went as the
+  sale did, each sent once when the store traded again
+  ([report](blocked-money-rehearsal-2026-12-13-report.md)).
   A store archived holds it the same way: each resend is refused with
   «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened

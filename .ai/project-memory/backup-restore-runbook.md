@@ -404,3 +404,9 @@ after going back whole ([server runbook](server-runbook.md#going-back);
 rehearsed 2026-12-05 and 2026-12-07,
 [report](kept-work-going-back-rehearsal-2026-12-05-report.md),
 [report](kept-work-rest-rehearsal-2026-12-07-report.md)); one that keeps a delivery on it is let go as not recorded.
+Onto a new server it goes the same way (rehearsed 2026-12-13,
+[report](kept-new-server-rehearsal-2026-12-13-report.md)): a sale recorded
+after the night whose answer the phone lost was sent again and recorded
+once there, and a payment the phone never sent went once. With the old
+`.env`, as step 3 says, a phone signed in before the night is not asked to
+sign in again.

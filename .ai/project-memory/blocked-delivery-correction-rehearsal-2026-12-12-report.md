@@ -69,7 +69,10 @@ None. What the run shows:
 
 ## Not rehearsed
 
-- **A stocktake's count kept at a blocked store:** not run.
+- **A stocktake's count kept at a blocked store:** not run. Run past
+  midnight: held, then recorded once; a drawer's close kept there with it
+  was held, then too late
+  ([report](blocked-counts-rehearsal-2026-12-13-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
