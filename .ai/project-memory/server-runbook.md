@@ -669,7 +669,11 @@ type it in when the server answers
   операції в ньому зупинено.» and kept. Opened again, the app of each of the
   store's own people showed only «Магазин заблоковано власником з …». Once
   the store traded again, the app opened there recorded the sale once
-  ([report](blocked-store-people-rehearsal-2026-12-12-report.md)).
+  ([report](blocked-store-people-rehearsal-2026-12-12-report.md)). A return
+  kept there went the same way. A seller of both stores, with a sale kept
+  there, found the blocked store named at the app's door «Заблоковано
+  власником з …»; the other store opened whole, and his delivery there was
+  recorded meanwhile ([report](blocked-store-more-rehearsal-2026-12-12-report.md)).
   A store archived holds it the same way: each resend is refused with
   «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened
@@ -1019,11 +1023,23 @@ outage's paper sale and return; reopened, it was the new page.)
      supplier and the drawer's first count kept on what the backup holds go
      the same way, across the downgrade too; a return to a supplier only at
      its button (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
+     So did, rehearsed 2026-12-12: a payment on a supplier's invoice, at its
+     button ([report](kept-payments-rehearsal-2026-12-12-report.md)); an
+     expense named for a past close
+     ([report](kept-change-past-close-rehearsal-2026-12-12-report.md)); a
+     supplier's invoice with a part paid at once, at its button, recorded
+     with that part ([report](two-leftovers-rehearsal-2026-12-12-report.md)).
    - **Kept work on something made after the backup holds its phone**
      (rehearsed 2026-12-05, [report](kept-work-going-back-rehearsal-2026-12-05-report.md)):
      a return of a sale made since, a payment on a debt made since, a count
      in a stocktake begun since, an order's step on an order made since
-     (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)). That sale, debt, stocktake or order is gone with
+     (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)),
+     cash taken out or put in («Розмін») after a close made since, a
+     payment on a supplier's invoice made since (rehearsed 2026-12-12:
+     [expense](kept-expense-close-rehearsal-2026-12-12-report.md),
+     [«Розмін»](kept-change-past-close-rehearsal-2026-12-12-report.md),
+     [payment](kept-payments-rehearsal-2026-12-12-report.md)). That sale,
+     debt, stocktake, order, close or invoice is gone with
      the rest, so the server answers «not found» on every check, on the old
      code and after the next update. The phone keeps the operation: «… ще
      не підтверджено: сервер не зміг відповісти…», from the third check
@@ -1035,7 +1051,16 @@ outage's paper sale and return; reopened, it was the new page.)
      made since is answered «not recorded», and the phone says «Приймання не
      записано…»; a return to a supplier made since, or of a model made
      since, holds on the old code like the others, and after the next update
-     is let go at its button. Their paper goes to a manager the same way.
+     is let go at its button. So are, rehearsed 2026-12-12: a stock
+     correction of a model made since, «Коригування не записано…»
+     ([report](kept-correction-expense-rehearsal-2026-12-12-report.md)); an
+     invoice on a supplier made since, with «Не вдалося виконати операцію.
+     Спробуйте ще раз.» alone ([report](kept-invoices-rehearsal-2026-12-12-report.md));
+     a day's close counted after a close made since, «Касу вже закрито о …
+     Ваш підрахунок не записано.», naming the night's close by its time
+     alone, and counted again
+     ([report](kept-expense-close-rehearsal-2026-12-12-report.md)). Their
+     paper goes to a manager the same way.
    - **Access changed since the backup comes back with it** (rehearsed
      2026-12-04, after an update's prune,
      [report](amd64-build-rehearsal-2026-12-04-report.md)): a lost phone

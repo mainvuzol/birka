@@ -82,7 +82,9 @@ None. What the run shows:
 
 ## Not rehearsed
 
-- **«Завершити» after the app is opened again as a seller:** not run.
+- **«Завершити» after the app is opened again as a seller:** not run. Run
+  that evening: the app has no way to the stocktake for her then
+  ([report](two-leftovers-rehearsal-2026-12-12-report.md)).
 - **A count of the drawer kept across a role change:** a seller keeps the
   right to close, so nothing would change (as the morning's report said).
 - **A phone in Telegram:** Chromium pages, as before.
