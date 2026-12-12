@@ -76,9 +76,12 @@ going back.
 ## Not rehearsed
 
 - **A payment, set-off or write-off** kept on an invoice made since the
-  night: not run.
+  night: not run. A payment, that evening: it waits on its phone
+  ([report](kept-payments-rehearsal-2026-12-12-report.md)).
 - **An invoice kept with something paid at once** (`paid_now`): only
-  nothing paid was run.
+  nothing paid was run. Run that evening on a supplier the night holds:
+  recorded once, with its part paid
+  ([report](two-leftovers-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

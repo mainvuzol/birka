@@ -99,9 +99,12 @@ refusals; nothing else.
 ## Not rehearsed
 
 - **Another kind of the drawer kept the same way:** change put in
-  («Розмін») takes the expense's path; not run.
+  («Розмін») takes the expense's path; not run. Rehearsed that evening: it
+  waits, as the expense does
+  ([report](kept-change-past-close-rehearsal-2026-12-12-report.md)).
 - **A manager's expense** of a past close (`for_close_id`) kept across going
-  back.
+  back. Rehearsed that evening on a close the night holds: recorded once
+  against it ([report](kept-change-past-close-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

@@ -86,9 +86,11 @@ None. What the run shows:
 
 - **Someone of a blocked store who also has another store:** their app
   would open the other one; not run here (Марко, taken out on 2026-12-04, is
-  the nearest).
+  the nearest). Run that evening: the door names the store blocked, and the
+  other opens whole ([report](blocked-store-more-rehearsal-2026-12-12-report.md)).
 - **A kept operation other than a sale** while the store is blocked (a
-  return, an order's step): not run.
+  return, an order's step): not run. A return, that evening: held, then
+  recorded once ([report](blocked-store-more-rehearsal-2026-12-12-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
