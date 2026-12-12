@@ -207,7 +207,9 @@ Nothing new to ask; № 93 grows:
 - **Whether a kept order step holds the till on the page:** read in the
   code only.
 - **Restoring for real onto a new server:** going back whole on the same
-  server only.
+  server only. Rehearsed on 2026-12-13: a sale whose answer was lost after
+  the night and a payment never sent each went once to the new server, no
+  sign-in asked ([report](kept-new-server-rehearsal-2026-12-13-report.md)).
 - **A store archived with a stocktake open,** borrowed goods, a transfer
   on its way or open debts: only goods of its own and an open order. A
   stocktake open and borrowed goods sold, not marked sold, rehearsed on
