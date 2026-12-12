@@ -63,10 +63,13 @@ None in the app or the documents. What the run shows:
 
 - **Pages:** «Позичене», «Постачальники» and «Магазини» were not seen on
   phones; the main store's view of others' invoices was read through the
-  API.
+  API. Seen on phones on 2026-12-12, all but «Постачальники»
+  ([report](archived-store-pages-rehearsal-2026-12-12-report.md)).
 - **A payment cancelled while the store that owes is archived**
   (`EntryCancelRequest.store_id`): not tried.
 - **A write-off of an archived store's invoice** by the owner: not tried.
+  Both rehearsed on 2026-12-12
+  ([report](archived-store-cancel-write-off-rehearsal-2026-12-12-report.md)).
 
 ## CI
 
