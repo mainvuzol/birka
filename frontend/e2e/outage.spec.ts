@@ -1720,6 +1720,84 @@ test("6. a sale typed from paper carries the mark, says who sold and from where,
   ).toEqual({ sold_by_user_id: ids.colleague, sold_at: null });
 });
 
+test("6a. who sold, refused as no longer one of the store's: «З паперу» reads who may be named again and stops offering her, the basket kept, and pressed again nobody named is sent (rehearsal 2026-12-13)", async ({
+  page,
+}) => {
+  const server = await serve(page);
+  // Taken out of the store after the till read who may be named.
+  let left = false;
+  let reads = 0;
+  await on(page, `/stores/${ids.store}/sellers`, async (route) => {
+    reads += 1;
+    await route.fulfill({
+      json: {
+        sellers: [
+          ...(left
+            ? []
+            : [{ user_id: ids.colleague, display_name: colleague }]),
+          { user_id: ids.user, display_name: person },
+        ],
+      },
+    });
+  });
+  server.sale = async (route, body) => {
+    const mark = body.outage as { sold_by_user_id: string };
+    await route.fulfill({
+      status: 422,
+      json: {
+        code: "VALIDATION_ERROR",
+        message: "Whoever is named as having sold may not sell in this store",
+        details: {
+          reason: "OUTAGE_SELLER_UNKNOWN",
+          sold_by_user_id: mark.sold_by_user_id,
+        },
+      },
+    });
+  };
+  await openTill(page);
+  await fromPaper(page, undefined, false, colleague);
+  await expectSeries(page, "Сервер не відповідав", `Продавець: ${colleague}`);
+  await basket(page);
+  left = true;
+  const before = reads;
+  await pay(page, "З паперу · Готівка").click();
+  await expect(
+    page.getByText(
+      "Цієї людини немає серед продавців магазину. Оберіть іншу або залиште «не вказано». Кошик збережено — нічого не продано.",
+    ),
+  ).toBeVisible();
+  // Read again once: she is gone from the series' row, the line over the
+  // ways and the sheet; until the app was opened again she stayed offered.
+  await expect.poll(() => reads).toBe(before + 1);
+  await expectSeries(page, "Сервер не відповідав", "Продавець: не вказано");
+  await expect(
+    page.getByText("Продавець: не вказано · склад: Спільний", { exact: true }),
+  ).toBeVisible();
+  const sheet = await paperSheet(page);
+  const who = sheet.getByRole("group", { name: "Хто продав" });
+  await expect(
+    who.getByRole("radio", { name: colleague, exact: true }),
+  ).toHaveCount(0);
+  await expect(who.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await expect(
+    who.getByRole("radio", { name: person, exact: true }),
+  ).toBeVisible();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+
+  // Pressed again: nobody named is sent, and the sale is recorded.
+  server.sale = async (route, body) => {
+    await route.fulfill({ status: 201, json: receiptOf(body) });
+  };
+  await pay(page, "З паперу · Готівка").click();
+  await expect(
+    page.getByRole("heading", { name: "Продаж записано" }),
+  ).toBeVisible();
+  expect(server.sales).toHaveLength(2);
+  expect(
+    (JSON.parse(server.sales[1]?.body ?? "{}") as SaleBody).outage,
+  ).toEqual({ sold_by_user_id: null, sold_at: null });
+});
+
 test("6b. the series ends when the switch is unticked, and when the store is left", async ({
   page,
 }) => {

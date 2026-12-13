@@ -464,6 +464,7 @@ export function Debt({
       buzz("error");
       setCommandId(crypto.randomUUID());
       tell(pressRefusalText(outcome.error, "payment", body.payment_method));
+      paperMark.refused(outcome.error);
       // Refused because the debt moved on — another payment, a return: show
       // it as it is now, and the refusal brought over the dock again, as an
       // invoice's payment does: what is owed may take another line (review

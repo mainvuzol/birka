@@ -278,8 +278,9 @@ said not to charge the terminal again, by transfer to check against the
 paper; who the paper named went with the record beside who typed it, for a
 return too; a person who had left since was refused, and the sheet of the
 till, of a return and of a payment offered her until the app was opened
-again, a small finding for development; opened again, a return's and a
-payment's read the list anew. **A finding, restoring for real:** a person
+again, a small finding for development, fixed since
+(`fix/paper-people-refresh-1213`: each reads the list again on that
+refusal); opened again, a return's and a payment's read the list anew. **A finding, restoring for real:** a person
 first given a role after the night is made again by step 8 under a new row,
 and a sale, a return, a debt's payment or the drawer's count her phone kept
 from after the night was neither shown nor sent, though the phone had said

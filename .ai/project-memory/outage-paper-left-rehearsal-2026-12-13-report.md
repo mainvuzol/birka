@@ -71,7 +71,10 @@ The pages' consoles logged no errors but the refusal's own answer.
   under a wrong name; a seller who picks the same name again is refused
   again. A fix for development, not a rule: read the list again on that
   refusal, as for any answer that says the list changed. Not adopted;
-  recorded in [known risks](known-risks.md).
+  recorded in [known risks](known-risks.md). **Fixed afterwards** on
+  `fix/paper-people-refresh-1213`: the till, a return and a payment read
+  the list again on that refusal; checked in `e2e/outage.spec.ts` and
+  `e2e/outage-mark-debts-returns.spec.ts`.
 
 What else the run shows:
 - **A person who has left cannot be named on a paper typed after she

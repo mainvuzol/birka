@@ -781,6 +781,7 @@ function ReturnForm({
       buzz("error");
       setRefusal(outcome.error);
       setCommandId(crypto.randomUUID());
+      mark.refused(outcome.error);
     }
   }
 

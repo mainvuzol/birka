@@ -13,8 +13,10 @@ import {
   section,
 } from "./fixtures";
 import type { Page, Request } from "@playwright/test";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 /**
  * Returns and debt payments typed from paper (owner decision, 2026-10-10;
@@ -40,6 +42,7 @@ const fixture = JSON.parse(
     "utf8",
   ),
 ) as Fixture;
+const backend = fileURLToPath(new URL("../../backend", import.meta.url));
 
 /** «Покупці» › the customer found by name › their card's «Внесок»: the
  * till's S21 on their one debt. */
@@ -580,4 +583,150 @@ test("the first days' paper: a return and a payment typed from it are «з па�
       .filter({ hasText: model })
       .filter({ hasText: "Повернення" }),
   ).toContainText(`${mark} · внесено: Ліда`);
+});
+
+/** A seller of «Центр» of the journey's own, added on the server by the
+ * real command on the network owner's word; `gone` takes her out of the
+ * store again, as the technical administrator would. */
+function seller(name: string): { gone: () => void } {
+  const telegramId = String(randomInt(2 ** 40, 2 ** 47));
+  const people = (...args: string[]): void => {
+    execFileSync(
+      process.env.BIRKA_E2E_PYTHON ?? "python",
+      [
+        "-m",
+        "scripts.people",
+        ...args,
+        "--approved-by",
+        fixture.network_owner_telegram_user_id,
+        "--telegram-user-id",
+        telegramId,
+        "--store",
+        "CENTRE",
+      ],
+      { cwd: backend, encoding: "utf8" },
+    );
+  };
+  // The network's seller role, as the seed composed it (`E2E-SELLER`).
+  people("grant", "--role", "E2E-SELLER", "--name", name);
+  return {
+    gone: () => {
+      people("remove");
+    },
+  };
+}
+
+test("a return typed from paper naming a person taken out of the store since the sheet read its list is refused, and «З паперу» reads who may be named again and stops offering her; pressed again, nobody named, it is recorded (rehearsal 2026-12-13)", async ({
+  page,
+}) => {
+  const { model } = await soldAtCentre(page);
+  const named = `Ніна ${randomUUID().slice(0, 6)}`;
+  const nina = seller(named);
+  const sent = bodiesOf(page, "/refunds");
+
+  await openAs(page, fixture.network_centre_cashier_telegram_user_id, "Ліда");
+  await section(page, "Повернення");
+  await page.getByLabel("Що повертають?").fill(model);
+  await page.getByLabel("Що повертають?").press("Enter");
+  await page
+    .getByRole("article")
+    .filter({ hasText: model })
+    .getByRole("button", { name: "Оформити повернення" })
+    .click();
+  await fromPaper(page, "Вношу повернення з паперу", false, named);
+  await expectSeries(page, "Сервер не відповідав", `Хто прийняв: ${named}`);
+  await returnUnits(page, { intact: 1 });
+  nina.gone();
+  const readAgain = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname.endsWith("/sellers") &&
+      response.url().includes("for=refund"),
+  );
+  const press = page.getByRole("button", {
+    name: "З паперу · Повернути покупцю 2 500,00 грн готівкою",
+  });
+  await press.click();
+  await expect(
+    page.getByText(
+      /^Ця людина не може приймати це в цьому магазині\. Оберіть іншу або залиште «не вказано»\./,
+    ),
+  ).toBeVisible();
+  await readAgain;
+  await expectSeries(page, "Сервер не відповідав", "Хто прийняв: не вказано");
+  const sheet = await paperSheet(page);
+  const people = sheet.getByRole("group", { name: "Хто прийняв" });
+  await expect(
+    people.getByRole("radio", { name: named, exact: true }),
+  ).toHaveCount(0);
+  await expect(people.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+
+  await press.click();
+  await expect(
+    page
+      .locator("section.return-result")
+      .getByRole("heading", { name: "Повернення записано" }),
+  ).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect((sent[0]?.outage as { by_user_id: unknown }).by_user_id).toEqual(
+    expect.any(String),
+  );
+  expect((sent[1]?.outage as { by_user_id: unknown }).by_user_id).toBeNull();
+});
+
+test("a debt's payment typed from paper naming a person taken out of the store since the sheet read its list is refused, and «З паперу» reads who may be named again and stops offering her; pressed again, nobody named, it is recorded (rehearsal 2026-12-13)", async ({
+  page,
+}) => {
+  const name = `Пішла ${randomUUID().slice(0, 6)}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
+  await soldAtCentre(page, { customer_name: name, customer_phone: phone });
+  const named = `Віра ${randomUUID().slice(0, 6)}`;
+  const vira = seller(named);
+  const sent = bodiesOf(page, "/payments");
+
+  await openAs(page, fixture.network_centre_cashier_telegram_user_id, "Ліда");
+  await payOnCard(page, name);
+  await fromPaper(page, "Вношу внесок з паперу", false, named);
+  await expectSeries(page, "Сервер не відповідав", `Хто прийняв: ${named}`);
+  await keyIn(page, "300");
+  const panel = page.getByRole("group", { name: "Внесок", exact: true });
+  await expect(panel.locator(".pay-seller")).toHaveText(
+    `Хто прийняв: ${named}`,
+  );
+  vira.gone();
+  const readAgain = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname.endsWith("/sellers") &&
+      response.url().includes("for=credit"),
+  );
+  await panel.getByRole("button", { name: "З паперу · Готівка" }).click();
+  await expect(
+    page.getByText(
+      /^Ця людина не може приймати це в цьому магазині\. Оберіть іншу або залиште «не вказано»\./,
+    ),
+  ).toBeVisible();
+  await readAgain;
+  await expectSeries(page, "Сервер не відповідав", "Хто прийняв: не вказано");
+  await expect(panel.locator(".pay-seller")).toHaveText(
+    "Хто прийняв: не вказано",
+  );
+  const sheet = await paperSheet(page);
+  const people = sheet.getByRole("group", { name: "Хто прийняв" });
+  await expect(
+    people.getByRole("radio", { name: named, exact: true }),
+  ).toHaveCount(0);
+  await expect(people.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+
+  await panel.getByRole("button", { name: "З паперу · Готівка" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Внесок записано" }),
+  ).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect((sent[0]?.outage as { by_user_id: unknown }).by_user_id).toEqual(
+    expect.any(String),
+  );
+  expect((sent[1]?.outage as { by_user_id: unknown }).by_user_id).toBeNull();
 });

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { JSX, RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { api } from "@/shared/api";
+import { ApiError, api } from "@/shared/api";
 import { Banner } from "@/shared/Banner";
 import { Icon } from "@/shared/Icon";
 import { Sheet } from "@/shared/Sheet";
@@ -138,6 +138,21 @@ export function paperRefusal(reason: unknown, days?: unknown): string | null {
     default:
       return null;
   }
+}
+
+/**
+ * The person named on the paper refused: no longer one of the store's
+ * people who may be named — taken out of it, say, since the list was read.
+ * The list the sheet offers is then read again, as it is on opening the app
+ * (rehearsal 2026-12-13): the server's check and the list are one function
+ * (ADR-0013 §5.3, G4), so the sheet stops offering her, and only someone
+ * the list shows is ever sent.
+ */
+export function namedRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.details.reason === "OUTAGE_SELLER_UNKNOWN"
+  );
 }
 
 /**
@@ -559,6 +574,11 @@ export function usePaperMark(
         at: paperAt(firstDays, day, time, yesterday),
         ...(firstDays === true ? { first_days: true as const } : {}),
       };
+    },
+    /** A refusal of the one named: who may be named is read again
+     * (`namedRefused`). */
+    refused(error: unknown): void {
+      if (namedRefused(error)) void people.refetch();
     },
     /** After each one sent: the next line of paper has its own time. */
     forgetTime(): void {
