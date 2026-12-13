@@ -689,7 +689,25 @@ type it in when the server answers
   ([report](blocked-counts-rehearsal-2026-12-13-report.md)). An expense
   from the drawer and a buyer's payment of a debt kept there went as the
   sale did, each sent once when the store traded again
-  ([report](blocked-money-rehearsal-2026-12-13-report.md)).
+  ([report](blocked-money-rehearsal-2026-12-13-report.md)). So did
+  «Розмін», cash put into the drawer
+  ([report](blocked-elsewhere-rehearsal-2026-12-13-report.md)). A close
+  held through a block shorter than ten minutes is recorded once the store
+  trades; past 06:00 by the phone's clock the page says instead «… Закрийте
+  касу, як завжди, увечері: цей день увійде в те закриття.»
+  ([report](blocked-drawer-hours-rehearsal-2026-12-13-report.md)). While a
+  store is blocked, its buyers pay at another store's till: «Внесок», the
+  whole phone, «Шукати за цим номером», the debt under «Магазини, що не
+  працюють». The money is that store's drawer's; the debt stays the blocked
+  store's, its history naming the store that took it
+  ([report](elsewhere-lands-rehearsal-2026-12-13-report.md)); by card, the
+  card is shown beside that store's drawer and counted in its «Звіт»
+  ([report](elsewhere-card-report-rehearsal-2026-12-13-report.md)). Its
+  way is changed at that store's «Каса», the blocked store's state
+  aside, and the corrected money lands there too
+  ([report](elsewhere-way-fix-rehearsal-2026-12-13-report.md)); found
+  after that store's close, the owner's fix explains that close
+  ([report](elsewhere-close-explained-rehearsal-2026-12-13-report.md)).
   A store archived holds it the same way: each resend is refused with
   «Магазин закрито, він в архіві: операції в ньому не проводяться.», and a
   seller of that store alone sees «Магазин закрито, в архіві з …». Opened
@@ -704,10 +722,26 @@ type it in when the server answers
   (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
 - **Expect the pair** if a close came between: a cash sale of the outage
   typed after that day's close shows +X on that close and −X on the next,
-  each with its reason «Продаж під час збою».
+  each with its reason «Продаж під час збою». A return or a debt payment
+  typed so leaves it the other way round, −X then +X, each «Повернення чи
+  внесок під час збою». Each reason is one tap under «Чому не збігається?»
+  (rehearsed 2026-12-13 with a real outage:
+  [a sale](outage-paper-close-rehearsal-2026-12-13-report.md),
+  [a return and a payment](outage-return-payment-close-rehearsal-2026-12-13-report.md)).
+  A card or a transfer typed so leaves the cash alone, so nothing is
+  asked; the pair is then by eye: that close's «Картка» lacks what the
+  terminal's slip of that day has, and the next close's has what its
+  day's slip lacks (the transfer the same, against the account; rehearsed
+  2026-12-13, [report](outage-paper-card-close-rehearsal-2026-12-13-report.md);
+  a card sale's return and a payment by card the same,
+  [report](outage-paper-card-back-rehearsal-2026-12-13-report.md)).
 - **A sale typed from paper is dated the day it is typed,** with its mark
   «продано під час збою» in the receipt, the sales list and «Звіт». A past
-  day's report does not change.
+  day's report does not change (rehearsed 2026-12-13: a paper of 20:00 the
+  evening before, typed after midnight,
+  [report](outage-earlier-day-rehearsal-2026-12-13-report.md); a return and
+  a debt's payment the same way,
+  [report](outage-earlier-return-card-rehearsal-2026-12-13-report.md)).
 
 ## A new version
 
@@ -1209,9 +1243,14 @@ wanted, it is the laptop's and CI's.
 - **A secret leaked:**
   - the session secret: put a new `BIRKA_SESSION_SECRET` in `.env` and
     `docker compose up -d api`. Everyone is signed out and opens the app
-    again;
+    again; what a phone kept goes once it does (rehearsed 2026-12-13 on a
+    restore with a new `.env`,
+    [report](restore-new-env-rehearsal-2026-12-13-report.md));
   - the bot token: revoke it in @BotFather, put the new one in `.env`, and
-    `docker compose up -d api backup-watch` (both hold it).
+    `docker compose up -d api backup-watch` (both hold it). Nobody is
+    signed out: the phones go on, and only a sign-in needs the new token
+    (rehearsed 2026-12-13,
+    [report](bot-token-reissued-rehearsal-2026-12-13-report.md)).
 - **People are added on the server** (`scripts.people`). Whoever can run it
   can name any owner, so access to the server is access to the shop.
 

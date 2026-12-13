@@ -60,7 +60,11 @@ data, and the copy is still the best one there is.
 **Not in any backup:**
 - `.env` (`POSTGRES_PASSWORD`, the bot token, the session secret). Keep it in
   the password manager too. A lost session secret only signs everybody out; a
-  lost bot token is reissued by @BotFather.
+  lost bot token is reissued by @BotFather, and signs nobody out
+  ([report](bot-token-reissued-rehearsal-2026-12-13-report.md)). Restoring
+  with every secret made anew, a phone's kept work went once it was opened
+  again from the bot (rehearsed 2026-12-13,
+  [report](restore-new-env-rehearsal-2026-12-13-report.md)).
 - Caddy's certificates, which it reissues.
 
 ## How the owner hears of it
@@ -336,7 +340,18 @@ passed restores with them.
    role, or the store's new state. On the restored server, make each again
    on the owner's word, as the first time: the people with `scripts.people`
    ([server runbook, step 7](server-runbook.md#7-the-people)) before step
-   6 starts the server, a store on «Магазини» once it runs. Make a
+   6 starts the server, a store on «Магазини» once it runs. A person first
+   given a role since that night is made again under a new row: what their
+   phone kept from after the night is kept under the old one, and once they
+   sign in anew it is neither shown nor sent. It is lost with the rest of
+   the day, though the phone had said «Незавершене збережено.» (rehearsed
+   2026-12-13 for a sale,
+   [report](restore-first-sign-in-rehearsal-2026-12-13-report.md), and for a
+   debt's payment, [report](restore-kept-payment-rehearsal-2026-12-13-report.md),
+   and for a return and the drawer's count, [report](restore-kept-return-count-rehearsal-2026-12-13-report.md);
+   the owner's question № 105). Someone given a role before that night
+   keeps their row, whenever they first signed in, and their phone sends
+   what it kept. Make a
    sign-out first: until it is made again, the lost phone works. One
    sign-out made again for each person a `people.signed_out` line names
    ends every sign-in of theirs made before it, those made since that night

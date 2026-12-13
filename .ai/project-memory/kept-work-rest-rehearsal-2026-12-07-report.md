@@ -205,7 +205,9 @@ Nothing new to ask; № 93 grows:
   «Скасувати замовлення» was tried only across the archive. Rehearsed
   across going back whole on 2026-12-10, the same report.
 - **Whether a kept order step holds the till on the page:** read in the
-  code only.
+  code only. Rehearsed on 2026-12-13: «Продаж», «Замовлення» and «Каса»
+  unavailable while it waited, free once it was sent
+  ([report](kept-step-holds-till-rehearsal-2026-12-13-report.md)).
 - **Restoring for real onto a new server:** going back whole on the same
   server only. Rehearsed on 2026-12-13: a sale whose answer was lost after
   the night and a payment never sent each went once to the new server, no

@@ -128,7 +128,8 @@ notes were added:
   transfers, the order, the returns and the drawer went through the API,
   as the app's screens call it. Only the till's sales were tapped on the
   pages. The list page of a blocked store, with its «Відхилити список», was
-  not opened.
+  not opened. Opened on the pages the same day
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 - **A paused warehouse** under a waiting list.
 - **The drawer's expected sum** for a day with the child's sales: the
   first close is an opening count, and the next needs another business day.
@@ -145,7 +146,8 @@ notes were added:
   and again on 2026-12-12
   ([report](role-changed-mid-work-rehearsal-2026-12-12-report.md)).
 - **The order's later steps** from the child's warehouse: dispatch,
-  collection, return.
+  collection, return. Rehearsed on the pages the same day
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 
 ## CI
 

@@ -90,11 +90,16 @@ None. What the run shows:
 ## Not rehearsed
 
 - **A phone first signed in after the night:** not run; both pages here
-  signed in before it.
+  signed in before it. Run later that night: for a person given a role
+  before the night it holds; for one given a role after it, the kept sale
+  is lost ([report](restore-first-sign-in-rehearsal-2026-12-13-report.md);
+  the owner's question № 105).
 - **Step 9, backups on the new server:** rehearsed on 2026-12-03
   ([report](install-restore-rehearsal-2026-12-03-report.md)); not run here.
 - **A new `.env`** (the password manager's copy lost): not run; the runbook
-  does not offer it.
+  does not offer it. Run later that night: everybody signed out, a kept
+  payment sent once on opening again
+  ([report](restore-new-env-rehearsal-2026-12-13-report.md)).
 - **A real second machine and a domain moved by DNS:** the new server took
   the old one's ports on the same laptop.
 - **A phone in Telegram:** Chromium pages, as before.

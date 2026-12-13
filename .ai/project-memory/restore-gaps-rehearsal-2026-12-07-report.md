@@ -193,7 +193,9 @@ unsure.
 
 - **A close of the drawer between the lost return and its typing again:**
   the 500 handed back on the lost day and typed again later, across a
-  close, was not counted.
+  close, was not counted. The drawer's side, without a restore, rehearsed
+  on 2026-12-13: a return typed after the close is −X on it and +X on the
+  next ([report](outage-return-payment-close-rehearsal-2026-12-13-report.md)).
 - **A failed disk that leaves the database's container restarting** over a
   broken data directory: here the container went with its volume.
 - **The server's whole disk lost**, `backups/` and the code with it: that is

@@ -86,9 +86,10 @@ None. What the run shows:
 
 - **Олена's debt paid in MAIN while SECOND is blocked** (owner decisions
   2026-10-01: a debt is paid in any store that trades while the one that
-  sold does not): not run.
+  sold does not): not run. Rehearsed later that night, with the «Розмін»
+  below ([report](blocked-elsewhere-rehearsal-2026-12-13-report.md)).
 - **«Розмін» or money put into the drawer** kept there: the same movement,
-  another way; not run.
+  another way; not run. Rehearsed later that night, the same report.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

@@ -177,7 +177,10 @@ own branch ([report](managers-guide-screens-2026-12-03-report.md)).
   - a child store's own warehouse (`--with-child-warehouse`) and its list
     (step 9, Q5).
 - **The paper sale's day and money:** that it is dated the day it is
-  entered, and its money is in the drawer, was not read back.
+  entered, and its money is in the drawer, was not read back. Read on
+  2026-12-13, with a real outage and the pair it leaves across a close
+  ([report](outage-paper-close-rehearsal-2026-12-13-report.md)); there the
+  paper's time and the typing fell on the same business day.
 - **`psql` typed into:** restoring's step 7 says `psql` may complain it
   cannot save its history; the queries were sent from a script.
 - **A real count:** a parser's real files on a phone (release checklist,
