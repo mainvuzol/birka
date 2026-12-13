@@ -679,7 +679,7 @@ test("a debt's payment typed from paper naming a person taken out of the store s
   page,
 }) => {
   const name = `Пішла ${randomUUID().slice(0, 6)}`;
-  const phone = `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
   await soldAtCentre(page, { customer_name: name, customer_phone: phone });
   const named = `Віра ${randomUUID().slice(0, 6)}`;
   const vira = seller(named);
