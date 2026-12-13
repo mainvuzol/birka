@@ -88,6 +88,8 @@ None. What the run shows:
 - **These ways kept across going back:** the kept path is the same for
   every way; cash and parts were rehearsed across it the same night.
 - **The buyer's two debts paid off together** in «Покупці»: not run.
+  Run on 2026-12-13: one after the other from her card, «На який борг
+  вносить?» first, then the one left; she went under «Сплачені» ([report](two-debts-card-rehearsal-2026-12-13-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

@@ -75,7 +75,8 @@ None. What the run shows:
 ## Not rehearsed
 
 - **The open stocktake finished by another manager of SECOND** after the
-  change: not run here (the owner did it on 2026-12-04).
+  change: not run here (the owner did it on 2026-12-04). Run on
+  2026-12-13: offered to her, continued and finished ([report](stocktake-other-manager-rehearsal-2026-12-13-report.md)).
 - **An invoice with a part paid at once, on a supplier made since the
   night:** it would be let go as one with nothing paid was
   ([report](kept-invoices-rehearsal-2026-12-12-report.md)); not run, nor

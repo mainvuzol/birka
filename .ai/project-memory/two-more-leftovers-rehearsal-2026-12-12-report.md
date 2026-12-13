@@ -88,7 +88,7 @@ status from the database.
 ## Not rehearsed
 
 - **The stocktake left open after the role change, finished by another
-  manager of SECOND:** left, as above.
+  manager of SECOND:** left, as above. Run on 2026-12-13 ([report](stocktake-other-manager-rehearsal-2026-12-13-report.md)).
 - **A return of part of such an order:** a return takes the whole order
   back; nothing to run.
 - **A phone in Telegram:** Chromium pages, as before.

@@ -104,9 +104,10 @@ None. What the runs show:
 
 - **A block that outlasts 06:00:** the count is then of another drawer's
   day, and the page says to close as usual in the evening (`cash/errors.ts`);
-  not run.
+  not run. Rehearsed later that night, a phone's clock moved past 06:00
+  ([report](blocked-drawer-hours-rehearsal-2026-12-13-report.md)).
 - **A block shorter than ten minutes:** the close would go through once the
-  store trades; not run.
+  store trades; not run. Rehearsed later that night, the same report.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

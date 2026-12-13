@@ -319,6 +319,21 @@ on the server, on an owner's word.
   made. A server clock set far back would raise it by one only; the same clock already
   decides whether Telegram's launch data is fresh, so sign-ins would fail
   first.
+- **Restoring for real loses what the phone of a person first given a role
+  since the night kept** (rehearsed 2026-12-13,
+  [report](restore-first-sign-in-rehearsal-2026-12-13-report.md); a debt's
+  payment the same way,
+  [report](restore-kept-payment-rehearsal-2026-12-13-report.md); a return
+  and the drawer's count too, [report](restore-kept-return-count-rehearsal-2026-12-13-report.md)). Step 8
+  makes the person again under a new row; their phone keeps its operations
+  under the old row's id, which is no longer theirs once they sign in anew:
+  refused first with «Сесію завершено… Незавершене збережено.», then
+  neither shown nor sent. Rare: a role given, work kept and the server lost,
+  all the same day. A person given a role before the night is not touched.
+  The owner's question № 105: as now, or made again under the old row read
+  from the old database (a reading sent the sale once,
+  [report](restore-same-id-rehearsal-2026-12-13-report.md)), or the phone
+  taking back what the same Telegram person kept.
 - **Going back whole on the same server after its database's disk failed**
   backs up an empty database if the block's first line is run: a night of
   0 rows in `backups/` and on the owner's computer, the newest of all, its
@@ -973,6 +988,19 @@ the review of the built change raised.
   permanent: the database refuses any change to it. The pay buttons read
   «З паперу · …» with the seller and the warehouse, so a forgotten switch is
   seen before the press (owner, 2026-10-07).
+- **A person named on paper who has left since the till read its list**
+  is refused, nothing recorded: «Цієї людини немає серед продавців
+  магазину. Оберіть іншу або залиште «не вказано».». The till's sheet
+  still offers her until the app is opened again: it reads the list once,
+  when the paper switch turns on, and not after that refusal (rehearsed
+  2026-12-13, [report](outage-paper-left-rehearsal-2026-12-13-report.md);
+  a return's and a debt payment's sheet the same,
+  [report](outage-paper-left-more-rehearsal-2026-12-13-report.md); opened
+  again, a return's list was read anew,
+  [report](outage-paper-left-reopen-rehearsal-2026-12-13-report.md);
+  and a payment's, [report](outage-paper-left-payment-rehearsal-2026-12-13-report.md)).
+  Picked again, she is refused again. A fix for development, not
+  adopted: read the list again on that refusal.
 - **A paper sale typed without the switch** is an ordinary sale. On a
   shortfall it gets «Товар на місці», which records a found unit that was
   never there, against the owner's rule that goods gone are fixed by a
