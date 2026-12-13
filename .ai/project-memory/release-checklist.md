@@ -280,7 +280,8 @@ return too; a person who had left since was refused, and the sheet of the
 till, of a return and of a payment offered her until the app was opened
 again, a small finding for development, fixed since
 (`fix/paper-people-refresh-1213`: each reads the list again on that
-refusal); opened again, a return's and a payment's read the list anew. **A finding, restoring for real:** a person
+refusal; `fix/kept-paper-refusal-1213`: so does a kept one's check refused
+so); opened again, a return's and a payment's read the list anew. **A finding, restoring for real:** a person
 first given a role after the night is made again by step 8 under a new row,
 and a sale, a return, a debt's payment or the drawer's count her phone kept
 from after the night was neither shown nor sent, though the phone had said

@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { JSX, RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { UseQueryResult } from "@tanstack/react-query";
+import type {
+  QueryClient,
+  QueryKey,
+  UseQueryResult,
+} from "@tanstack/react-query";
 import { ApiError, api } from "@/shared/api";
 import { Banner } from "@/shared/Banner";
 import { Icon } from "@/shared/Icon";
@@ -153,6 +157,37 @@ export function namedRefused(error: unknown): boolean {
     error instanceof ApiError &&
     error.details.reason === "OUTAGE_SELLER_UNKNOWN"
   );
+}
+
+/** Who may be named as having sold, as the till reads it. */
+export function sellersKey(journalKey: string, storeId: string): QueryKey {
+  return ["sale-sellers", journalKey, storeId];
+}
+
+/** Who may be named as having taken a return or a payment. */
+export function peopleKey(
+  namedFor: "refund" | "credit",
+  journalKey: string,
+  storeId: string,
+): QueryKey {
+  return ["paper-people", namedFor, journalKey, storeId];
+}
+
+/**
+ * A kept paper sale, return or payment refused on its check for the one it
+ * names (`namedRefused`): the list its screen offers is read again at once,
+ * as a refusal of a press reads it (`refused`). Until then a payment's
+ * screen, which the refusal leaves as it was, kept offering her, and a
+ * return's form was read only when opened again (2026-12-13). The till,
+ * rebuilt by the refusal, reads its own as it opens all the same.
+ */
+export function readNamedAgain(
+  cache: QueryClient,
+  key: QueryKey,
+  error: unknown,
+): void {
+  if (namedRefused(error))
+    void cache.invalidateQueries({ queryKey: key, exact: true });
 }
 
 /**
@@ -525,7 +560,7 @@ export function usePaperMark(
   // Who may be named: read only while the switch is on. Only someone this
   // list shows is ever sent, as at the till.
   const people = useQuery({
-    queryKey: ["paper-people", namedFor, journalKey, store.id],
+    queryKey: peopleKey(namedFor, journalKey, store.id),
     queryFn: () =>
       api<{ sellers: { user_id: string; display_name: string }[] }>(
         `/stores/${store.id}/sellers?for=${namedFor}`,

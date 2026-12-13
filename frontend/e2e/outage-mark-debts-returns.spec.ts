@@ -730,3 +730,156 @@ test("a debt's payment typed from paper naming a person taken out of the store s
   );
   expect((sent[1]?.outage as { by_user_id: unknown }).by_user_id).toBeNull();
 });
+
+/** The first sending's answer is the server's own failure: nothing is
+ * recorded, the attempt is kept on the phone, and the server is not down,
+ * so it is checked only when its button is pressed. */
+async function failOnce(page: Page, path: string): Promise<void> {
+  await page.route(
+    `**/api/v1/${path}`,
+    async (route) => {
+      await route.fulfill({
+        status: 500,
+        json: {
+          code: "INTERNAL_ERROR",
+          message: "Internal error",
+          details: {},
+        },
+      });
+    },
+    { times: 1 },
+  );
+}
+
+test("a return typed from paper, kept on the phone and refused on its check for a person taken out of the store meanwhile: who may be named is read again at once, and «З паперу» no longer offers her; typed again, nobody named, it is recorded (2026-12-13)", async ({
+  page,
+}) => {
+  const { model } = await soldAtCentre(page);
+  const named = `Оксана ${randomUUID().slice(0, 6)}`;
+  const oksana = seller(named);
+  const sent = bodiesOf(page, "/refunds");
+
+  await openAs(page, fixture.network_centre_cashier_telegram_user_id, "Ліда");
+  await section(page, "Повернення");
+  const open = async (): Promise<void> => {
+    await page.getByLabel("Що повертають?").fill(model);
+    await page.getByLabel("Що повертають?").press("Enter");
+    await page
+      .getByRole("article")
+      .filter({ hasText: model })
+      .getByRole("button", { name: "Оформити повернення" })
+      .click();
+  };
+  await open();
+  await fromPaper(page, "Вношу повернення з паперу", false, named);
+  await returnUnits(page, { intact: 1 });
+  const press = page.getByRole("button", {
+    name: "З паперу · Повернути покупцю 2 500,00 грн готівкою",
+  });
+  await failOnce(page, "sales/*/refunds");
+  await press.click();
+  await expect(
+    page.getByRole("heading", { name: "Повернення ще не підтверджено" }),
+  ).toBeVisible();
+  oksana.gone();
+  const readAgain = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname.endsWith("/sellers") &&
+      response.url().includes("for=refund"),
+  );
+  await page
+    .getByRole("button", { name: "Перевірити результат повернення" })
+    .click();
+  await expect(
+    page.getByText(
+      /^Повернення не записано\. Ця людина не може приймати це в цьому магазині\. Оберіть іншу або залиште «не вказано»\./,
+    ),
+  ).toBeVisible();
+  // Read again as the refusal is said, before the return is typed again.
+  await readAgain;
+
+  await open();
+  await expectSeries(page, "Сервер не відповідав", "Хто прийняв: не вказано");
+  const sheet = await paperSheet(page);
+  const people = sheet.getByRole("group", { name: "Хто прийняв" });
+  await expect(
+    people.getByRole("radio", { name: named, exact: true }),
+  ).toHaveCount(0);
+  await expect(people.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+  await returnUnits(page, { intact: 1 });
+  await press.click();
+  await expect(
+    page
+      .locator("section.return-result")
+      .getByRole("heading", { name: "Повернення записано" }),
+  ).toBeVisible();
+  // The kept attempt sent twice as it was, then the new one naming nobody.
+  expect(sent).toHaveLength(3);
+  expect(sent[1]?.command_id).toBe(sent[0]?.command_id);
+  expect((sent[1]?.outage as { by_user_id: unknown }).by_user_id).toEqual(
+    expect.any(String),
+  );
+  expect((sent[2]?.outage as { by_user_id: unknown }).by_user_id).toBeNull();
+});
+
+test("a debt's payment typed from paper, kept on the phone and refused on its check for a person taken out of the store meanwhile: who may be named is read again at once, and «З паперу» no longer offers her; pressed again, nobody named, it is recorded (2026-12-13)", async ({
+  page,
+}) => {
+  const name = `Чекала ${randomUUID().slice(0, 6)}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
+  await soldAtCentre(page, { customer_name: name, customer_phone: phone });
+  const named = `Олеся ${randomUUID().slice(0, 6)}`;
+  const olesia = seller(named);
+  const sent = bodiesOf(page, "/payments");
+
+  await openAs(page, fixture.network_centre_cashier_telegram_user_id, "Ліда");
+  await payOnCard(page, name);
+  await fromPaper(page, "Вношу внесок з паперу", false, named);
+  await keyIn(page, "300");
+  const panel = page.getByRole("group", { name: "Внесок", exact: true });
+  await failOnce(page, "credits/*/payments");
+  await panel.getByRole("button", { name: "З паперу · Готівка" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Внесок ще не підтверджено" }),
+  ).toBeVisible();
+  olesia.gone();
+  const readAgain = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname.endsWith("/sellers") &&
+      response.url().includes("for=credit"),
+  );
+  await page
+    .getByRole("button", { name: "Перевірити результат внеску" })
+    .click();
+  await expect(
+    page.getByText(
+      /^Внесок не записано\. Ця людина не може приймати це в цьому магазині\. Оберіть іншу або залиште «не вказано»\./,
+    ),
+  ).toBeVisible();
+  await readAgain;
+  await expectSeries(page, "Сервер не відповідав", "Хто прийняв: не вказано");
+  await expect(panel.locator(".pay-seller")).toHaveText(
+    "Хто прийняв: не вказано",
+  );
+  const sheet = await paperSheet(page);
+  const people = sheet.getByRole("group", { name: "Хто прийняв" });
+  await expect(
+    people.getByRole("radio", { name: named, exact: true }),
+  ).toHaveCount(0);
+  await expect(people.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+
+  await panel.getByRole("button", { name: "З паперу · Готівка" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Внесок записано" }),
+  ).toBeVisible();
+  expect(sent).toHaveLength(3);
+  expect(sent[1]?.command_id).toBe(sent[0]?.command_id);
+  expect((sent[1]?.outage as { by_user_id: unknown }).by_user_id).toEqual(
+    expect.any(String),
+  );
+  expect((sent[2]?.outage as { by_user_id: unknown }).by_user_id).toBeNull();
+});
