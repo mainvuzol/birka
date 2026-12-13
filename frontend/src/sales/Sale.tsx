@@ -53,6 +53,7 @@ import {
   namedRefused,
   paperAt,
   paperWhenProblem,
+  sellersKey,
   tooOldText,
 } from "./paperMark";
 import { FromCatalog } from "./FromCatalog";
@@ -446,7 +447,7 @@ export function Sale({
   // Who may be named as having sold: read only while the switch is on
   // (ADR-0013 §5.7). Only someone this list shows is ever sent.
   const sellers = useQuery({
-    queryKey: ["sale-sellers", journalKey, store.id],
+    queryKey: sellersKey(journalKey, store.id),
     queryFn: () =>
       api<{ sellers: { user_id: string; display_name: string }[] }>(
         `/stores/${store.id}/sellers`,

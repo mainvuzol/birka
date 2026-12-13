@@ -126,6 +126,7 @@ import {
 import type { SaleAttempt } from "@/sales/commands";
 import { clearPaper, setPaper, usePaper } from "@/sales/paper";
 import { forgetBasket, useBasketGoods } from "@/sales/basket";
+import { peopleKey, readNamedAgain, sellersKey } from "@/sales/paperMark";
 import type { PaperView } from "@/sales/paperMark";
 import { markText, paidDuringOutage } from "@/sales/types";
 import { Receive } from "@/inventory/Receive";
@@ -1868,6 +1869,9 @@ function Workspace({
         // the seller's again, and the refusal says why and what to do.
         setRefusedShelf(attempt.emptyShelf ? outcome.error : null);
         useSaleCommand.setState({ error: outcome.error });
+        // Who sold, refused: who may be named is read again
+        // (`readNamedAgain`).
+        readNamedAgain(cache, sellersKey(saleKey, store.id), outcome.error);
         setSaleEpoch((epoch) => epoch + 1);
         if (canSellNow.current) setTab("sale");
       }
@@ -1995,6 +1999,13 @@ function Workspace({
         // vanishing (ADR-0012, B12).
         useReturnCommand.setState({ error: outcome.error });
         setReturnsEpoch((epoch) => epoch + 1);
+        // Who took it, refused: who may be named is read again, before the
+        // return is typed again (`readNamedAgain`).
+        readNamedAgain(
+          cache,
+          peopleKey("refund", returnKey, store.id),
+          outcome.error,
+        );
       }
     });
   }
@@ -2044,6 +2055,13 @@ function Workspace({
           });
         });
         useCreditCommand.setState({ error: outcome.error });
+        // Who took it, refused: who may be named is read again, the debt's
+        // screen staying as it was (`readNamedAgain`).
+        readNamedAgain(
+          cache,
+          peopleKey("credit", creditKey, store.id),
+          outcome.error,
+        );
       }
     });
   }

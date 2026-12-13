@@ -1005,9 +1005,13 @@ the review of the built change raised.
   named again (`namedRefused`, `frontend/src/sales/paperMark.tsx`), so she
   is no longer offered, the series' row and the line over the ways say «не
   вказано», and pressed again nobody named is sent unless another is
-  picked. Not covered: a kept paper sale, return or payment refused so on
-  its resend says the same words (`@/cash/errors`), but the list is not
-  read again then.
+  picked. A kept paper sale, return or payment refused so on its check
+  says the same words (`@/cash/errors`); until later that day a payment's
+  sheet then still offered her, and a return's form read the list only
+  when opened again. **Fixed on 2026-12-13** (`fix/kept-paper-refusal-1213`):
+  that refusal reads the list its screen offers again too
+  (`readNamedAgain`); the till, rebuilt by it, already read its own as it
+  opened.
 - **A paper sale typed without the switch** is an ordinary sale. On a
   shortfall it gets «Товар на місці», which records a found unit that was
   never there, against the owner's rule that goods gone are fixed by a

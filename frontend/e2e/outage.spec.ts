@@ -1798,6 +1798,93 @@ test("6a. who sold, refused as no longer one of the store's: «З паперу»
   ).toEqual({ sold_by_user_id: null, sold_at: null });
 });
 
+test("6a, kept. who sold, refused on a kept sale's check as no longer one of the store's: who may be named is read again, and the till left empty no longer offers her; sold again, nobody named is sent (2026-12-13)", async ({
+  page,
+}) => {
+  const server = await serve(page);
+  let left = false;
+  let reads = 0;
+  await on(page, `/stores/${ids.store}/sellers`, async (route) => {
+    reads += 1;
+    await route.fulfill({
+      json: {
+        sellers: [
+          ...(left
+            ? []
+            : [{ user_id: ids.colleague, display_name: colleague }]),
+          { user_id: ids.user, display_name: person },
+        ],
+      },
+    });
+  });
+  // The first answer is the server's own failure: kept on the phone, the
+  // server not down, so it is checked only on its button.
+  server.sale = async (route) => {
+    await route.fulfill({
+      status: 500,
+      json: { code: "INTERNAL_ERROR", message: "Internal error", details: {} },
+    });
+  };
+  await openTill(page);
+  await fromPaper(page, undefined, false, colleague);
+  await basket(page);
+  await pay(page, "З паперу · Готівка").click();
+  await expect(
+    page.getByRole("heading", { name: "Продаж ще не підтверджено" }),
+  ).toBeVisible();
+  left = true;
+  server.sale = async (route, body) => {
+    const mark = body.outage as { sold_by_user_id: string };
+    await route.fulfill({
+      status: 422,
+      json: {
+        code: "VALIDATION_ERROR",
+        message: "Whoever is named as having sold may not sell in this store",
+        details: {
+          reason: "OUTAGE_SELLER_UNKNOWN",
+          sold_by_user_id: mark.sold_by_user_id,
+          recorded: false,
+        },
+      },
+    });
+  };
+  const before = reads;
+  await page
+    .getByRole("button", { name: "Перевірити результат продажу" })
+    .click();
+  await expect(
+    page.getByText(
+      "Продаж не записано (цієї людини немає серед продавців магазину. Оберіть іншу або залиште «не вказано»). Якщо товар віддали покупцю — внесіть його з паперу з позначкою «Вношу продаж з паперу». Кошик треба зібрати знову.",
+    ),
+  ).toBeVisible();
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  await expectSeries(page, "Сервер не відповідав", "Продавець: не вказано");
+  const sheet = await paperSheet(page);
+  const who = sheet.getByRole("group", { name: "Хто продав" });
+  await expect(
+    who.getByRole("radio", { name: colleague, exact: true }),
+  ).toHaveCount(0);
+  await expect(who.getByRole("radio", { name: "Не вказано" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Готово" }).click();
+
+  // The basket gathered again and sold: nobody named is sent.
+  server.sale = async (route, body) => {
+    await route.fulfill({ status: 201, json: receiptOf(body) });
+  };
+  await basket(page);
+  await pay(page, "З паперу · Готівка").click();
+  await expect(
+    page.getByRole("heading", { name: "Продаж записано" }),
+  ).toBeVisible();
+  expect(server.sales).toHaveLength(3);
+  expect(
+    (JSON.parse(server.sales[1]?.body ?? "{}") as SaleBody).outage,
+  ).toEqual({ sold_by_user_id: ids.colleague, sold_at: null });
+  expect(
+    (JSON.parse(server.sales[2]?.body ?? "{}") as SaleBody).outage,
+  ).toEqual({ sold_by_user_id: null, sold_at: null });
+});
+
 test("6b. the series ends when the switch is unticked, and when the store is left", async ({
   page,
 }) => {
