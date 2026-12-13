@@ -62,7 +62,8 @@ The pages' consoles logged no errors but the refusals' own answers.
   list (`paper-people`) is read when the paper switch turns on and again
   only after a read that failed. The same fix as the till's, not adopted:
   read the list again on that refusal. Recorded in
-  [known risks](known-risks.md) with the till's.
+  [known risks](known-risks.md) with the till's. **Fixed afterwards** on
+  `fix/paper-people-refresh-1213`, with the till's.
 
 ## Not rehearsed
 

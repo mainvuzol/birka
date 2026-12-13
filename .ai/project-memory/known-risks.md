@@ -990,17 +990,24 @@ the review of the built change raised.
   seen before the press (owner, 2026-10-07).
 - **A person named on paper who has left since the till read its list**
   is refused, nothing recorded: «Цієї людини немає серед продавців
-  магазину. Оберіть іншу або залиште «не вказано».». The till's sheet
-  still offers her until the app is opened again: it reads the list once,
-  when the paper switch turns on, and not after that refusal (rehearsed
-  2026-12-13, [report](outage-paper-left-rehearsal-2026-12-13-report.md);
-  a return's and a debt payment's sheet the same,
+  магазину. Оберіть іншу або залиште «не вказано».». Until 2026-12-13 the
+  till's sheet still offered her until the app was opened again: it read
+  the list once, when the paper switch turned on, and not after that
+  refusal (rehearsed 2026-12-13,
+  [report](outage-paper-left-rehearsal-2026-12-13-report.md); a return's
+  and a debt payment's sheet the same,
   [report](outage-paper-left-more-rehearsal-2026-12-13-report.md); opened
   again, a return's list was read anew,
   [report](outage-paper-left-reopen-rehearsal-2026-12-13-report.md);
   and a payment's, [report](outage-paper-left-payment-rehearsal-2026-12-13-report.md)).
-  Picked again, she is refused again. A fix for development, not
-  adopted: read the list again on that refusal.
+  **Fixed on 2026-12-13** (`fix/paper-people-refresh-1213`): on that
+  refusal the till's, a return's and a debt payment's sheet read who may be
+  named again (`namedRefused`, `frontend/src/sales/paperMark.tsx`), so she
+  is no longer offered, the series' row and the line over the ways say «не
+  вказано», and pressed again nobody named is sent unless another is
+  picked. Not covered: a kept paper sale, return or payment refused so on
+  its resend says the same words (`@/cash/errors`), but the list is not
+  read again then.
 - **A paper sale typed without the switch** is an ordinary sale. On a
   shortfall it gets «Товар на місці», which records a found unit that was
   never there, against the owner's rule that goods gone are fixed by a

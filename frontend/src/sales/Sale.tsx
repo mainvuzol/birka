@@ -50,6 +50,7 @@ import {
   PaperSheet,
   PaperSwitch,
   PaperWhen,
+  namedRefused,
   paperAt,
   paperWhenProblem,
   tooOldText,
@@ -796,6 +797,8 @@ export function Sale({
     } else if (outcome.kind === "refused") {
       const { error, shortfall: short } = outcome;
       const { details } = error;
+      // Who sold, refused: who may be named is read again (`namedRefused`).
+      if (namedRefused(error)) void sellers.refetch();
       if (
         error.code === "UNKNOWN_SIZE_STOCK" &&
         asked !== null &&
