@@ -14,11 +14,32 @@ from urllib.parse import urlencode
 import pytest
 
 import app.models_registry  # noqa: F401  - every table on the metadata, like migrations/env.py
+from tests import sharding
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 TEST_BOT_TOKEN = "123456:TEST-TOKEN-not-a-real-secret"
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--shard",
+        default=None,
+        metavar="I/N",
+        help="run only part I of N of the selected test files (CI's parallel jobs)",
+    )
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    # Last, after `-m` and `-k` have deselected theirs: the parts share out
+    # only what this run would otherwise have run.
+    sharding.keep_shard(config, items)
+
+
+def pytest_report_collectionfinish(config: pytest.Config) -> str | None:
+    return sharding.summary(config)
 
 
 def build_init_data(

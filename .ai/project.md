@@ -100,7 +100,7 @@ Run frontend commands from `frontend/`, backend commands from `backend/` with it
 - Frontend: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build`; `npm run test:e2e` (isolated real API fixture; see order UI report).
 - Backend: `pip install --no-deps --require-hashes -r requirements-dev.lock` then `pip install --no-deps -e ".[dev]"` (ADR-0019), `ruff check .`, `ruff format --check .`, `mypy app`, `lint-imports`, `pytest -q`.
 - Real DB tests require `BIRKA_TEST_DATABASE_URL`; without it they explicitly skip.
-- E2E: `<unknown>`
+- E2E: `npm run test:e2e` from `frontend/` against the isolated API; `BIRKA_E2E_SHARD=I/N` runs only CI's part I of N (`frontend/e2e/sharding.ts`). Backend database tests in CI's parts: `pytest -m integration --shard I/N` (`backend/tests/sharding.py`).
 - DB migration: set `BIRKA_DATABASE_URL`, run `alembic upgrade head` before starting the updated backend; verify with `alembic check`.
 
 ## Protected resources

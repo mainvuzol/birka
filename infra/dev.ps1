@@ -77,8 +77,8 @@ switch ($Command) {
             Invoke-Step 'alembic check (drift)' { & $py -m alembic check }
             Invoke-Step 'alembic downgrade base' { & $py -m alembic downgrade base }
             Invoke-Step 'alembic upgrade head' { & $py -m alembic upgrade head }
-            # Same coverage as CI's `pytest -q` + integration re-run, but each
-            # test runs once: the integration suite takes minutes on Windows.
+            # As CI since 2026-12-13: the unit tests, then the database tests
+            # once (CI splits them into parts run at once, `--shard I/N`).
             Invoke-Step 'pytest (unit)' { & $py -m pytest -q -m 'not integration' }
 
             # A fully skipped integration suite exits 0; assert it really ran.
