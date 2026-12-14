@@ -5,18 +5,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps, JSX } from "react";
-import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, UNREACHABLE, unreachable } from "@/shared/api";
-import { isTillMethod, methodHow } from "@/shared/payment";
-import type { PaymentMethod, TillMethod } from "@/shared/payment";
+import { api, UNREACHABLE } from "@/shared/api";
 import {
   keptCashText,
-  keptText,
   noteChecked,
   useAutoCheck,
   useReach,
-  waitsText,
 } from "@/shared/reach";
 import { setScreen } from "@/shared/report";
 import { visible } from "@/shared/visible";
@@ -48,13 +43,12 @@ import { placesRead } from "@/orders/Returned";
 import { Send } from "@/orders/Send";
 import { Shipping } from "@/orders/Shipping";
 import { Collect } from "@/orders/Collect";
-import { chargeOnce } from "@/orders/Collected";
 import { NewOrder } from "@/orders/NewOrder";
 import { Orders, freshOrdersView } from "@/orders/Orders";
 import { Unread } from "@/shared/Unread";
 import { ModeSwitch } from "@/shared/ModeSwitch";
 import type { OrdersView } from "@/orders/Orders";
-import { kopecks, money, nextRefusal, stateText } from "@/orders/types";
+import { nextRefusal, stateText } from "@/orders/types";
 import type {
   Me,
   Store,
@@ -86,7 +80,6 @@ import {
 } from "@/shared/MoreLines";
 import type { IconName } from "@/shared/icons";
 import type { MoreBack, MoreGroup, MoreRow } from "@/shared/More";
-import { OwedSum } from "@/shared/OwedSum";
 import { Catalog } from "@/catalog/Catalog";
 import {
   loadCatalogCommand,
@@ -94,70 +87,20 @@ import {
   useCatalogJournal,
 } from "@/catalog/commands";
 import { Sale } from "@/sales/Sale";
-import { loadSale, resolve, useSaleCommand } from "@/sales/commands";
 import { clearPaper, setPaper, usePaper } from "@/sales/paper";
 import { forgetBasket, useBasketGoods } from "@/sales/basket";
-import { peopleKey, readNamedAgain, sellersKey } from "@/sales/paperMark";
-import type { PaperView } from "@/sales/paperMark";
-import { paidDuringOutage } from "@/sales/types";
 import { Receive } from "@/inventory/Receive";
-import {
-  loadReceipt,
-  resolveReceipt,
-  useReceiptCommand,
-} from "@/inventory/receiptCommands";
-import {
-  loadAdjustment,
-  resolveAdjustment,
-  useAdjustmentCommand,
-} from "@/inventory/adjustmentCommands";
-import type { Adjustment } from "@/inventory/adjustmentTypes";
-import {
-  loadCount,
-  resolveCount,
-  useCountCommand,
-} from "@/inventory/stocktakeCommands";
-import type { CountResult } from "@/inventory/stocktakeTypes";
-import { countErrorText } from "@/inventory/Stocktake";
 import { Backups, useBackups } from "@/backups/Backups";
 import { Returns } from "@/returns/Returns";
-import { Result as ReturnResult, keptReturnText } from "@/returns/Result";
-import type { Refund, ReturnPart } from "@/returns/types";
 import { Credits } from "@/credits/Credits";
-import {
-  loadCreditCommand,
-  resolveCreditCommand,
-  useCreditCommand,
-} from "@/credits/commands";
-import { erasedCustomer } from "@/credits/types";
-import type { Credit } from "@/credits/types";
-import { Paid } from "@/credits/Paid";
 import { Damaged } from "@/damaged/Damaged";
 import { Openings } from "@/openings/Openings";
 import { Stores } from "@/stores/Stores";
-import {
-  Invoices,
-  doneText as invoiceDoneText,
-  refusalText as invoiceRefusalText,
-} from "@/suppliers/Invoices";
+import { Invoices } from "@/suppliers/Invoices";
 import type { InvoiceOpening } from "@/suppliers/Invoices";
-import {
-  Borrowed,
-  refusalText as borrowedRefusalText,
-} from "@/suppliers/Borrowed";
-import {
-  INVOICE_RIGHTS,
-  invoiceKept,
-  keptSaid,
-  supplierReturnKept,
-} from "@/suppliers/kept";
+import { Borrowed } from "@/suppliers/Borrowed";
 import type { Invoice, InvoiceBody, SupplierReturn } from "@/suppliers/types";
 import { Models } from "@/catalog/Models";
-import {
-  loadCorrectionCommand,
-  resolveCorrectionCommand,
-  useCorrectionCommand,
-} from "@/catalog/modelCommands";
 import { SalesReport } from "@/reports/SalesReport";
 import { History } from "@/cash/History";
 import { Money } from "@/money/Money";
@@ -165,65 +108,38 @@ import type { Period } from "@/money/reads";
 import { Today } from "@/today/Today";
 import type { Phoned } from "@/today/Search";
 import { useWaiting } from "@/today/waiting";
-import {
-  loadInvoiceCommand,
-  resolveInvoiceCommand,
-  useInvoiceCommand,
-} from "@/suppliers/invoiceCommands";
-import {
-  Suppliers,
-  refusalText as supplierRefusalText,
-  returnedText,
-} from "@/suppliers/Suppliers";
-import {
-  loadReturnToSupplier,
-  resolveReturnToSupplier,
-  useReturnToSupplier,
-} from "@/suppliers/commands";
-import {
-  loadStateCommand,
-  resolveStateCommand,
-  useStateCommand,
-} from "@/stores/commands";
-import {
-  loadReturn,
-  resolveReturn,
-  useReturnCommand,
-} from "@/returns/commands";
+import { Suppliers } from "@/suppliers/Suppliers";
 import type { Sale as SaleReceipt } from "@/sales/types";
 import { Cash, useDrawer } from "@/cash/Cash";
 import type { FixTarget } from "@/cash/Cash";
-import { directionOf } from "@/cash/types";
 import type { EventMethod } from "@/cash/types";
-import {
-  loadCashCommand,
-  resolveCashCommand,
-  useCashCommand,
-} from "@/cash/commands";
-import { keptCashName } from "@/cash/Kept";
-import { KeptAway } from "@/shared/KeptAway";
-import {
-  adjustmentErrorText,
-  cashJournalText,
-  creditErrorText,
-  keptChangeText,
-  movedOn,
-  lostText,
-  orderErrorText,
-  receiptErrorText,
-  returnErrorText,
-  saleErrorText,
-  timeOf,
-} from "@/cash/errors";
+import { movedOn, orderErrorText, timeOf } from "@/cash/errors";
 import type { Tab } from "@/workspace/tabs";
 import { holds } from "@/workspace/holds";
+import { onStub } from "@/workspace/journals/at";
+import type { JournalAt } from "@/workspace/journals/at";
+import { SaleStubs, useSaleJournal } from "@/workspace/journals/sale";
+import { CashKeptAway, useCashJournal } from "@/workspace/journals/cash";
 import {
-  SettledSale,
-  keptCreditText,
-  keptSaleText,
-  keptStepText,
-  paidOnPaper,
-} from "@/workspace/keptTexts";
+  CorrectionKeptAway,
+  useCorrectionJournal,
+} from "@/workspace/journals/correction";
+import { StoresKeptAway, useStoresJournal } from "@/workspace/journals/stores";
+import { ReceiptStubs, useReceiptJournal } from "@/workspace/journals/receipt";
+import {
+  AdjustmentStubs,
+  useAdjustmentJournal,
+} from "@/workspace/journals/adjustment";
+import { CountStubs, useCountJournal } from "@/workspace/journals/count";
+import { ReturnStubs, useReturnJournal } from "@/workspace/journals/returns";
+import { CreditStubs, useCreditJournal } from "@/workspace/journals/credit";
+import {
+  InvoiceStubs,
+  SupplierReturnStubs,
+  useInvoiceJournal,
+  useSupplierReturnJournal,
+} from "@/workspace/journals/suppliers";
+import { keptStepText } from "@/workspace/keptTexts";
 
 export function Workspace({
   store,
@@ -282,43 +198,41 @@ export function Workspace({
   const modeFocused = useCallback(() => {
     setModeChosen(false);
   }, []);
+  // What each journal's hook is given (`./journals`).
+  const journalAt: JournalAt = {
+    me,
+    store,
+    token,
+    cache,
+    setTab,
+    loadedFromDisk,
+  };
   // A store that does not trade is read, and nothing else is done in it
   // (owner decisions, 2026-10-01). `store` already shows only what reads.
   const trading = store.state === "ACTIVE";
   // Blocking, archiving and reopening a store: the network's owner only.
   const canManageStores = me.organization_permissions.includes("store:manage");
-  const storesKey = `birka:store-state-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [storesStorageError, setStoresStorageError] = useState(false);
-  const stateCommand = useStateCommand();
   // Goods back to a supplier: the owner's and managers' (owner decision,
   // 2026-10-01).
   const canReturnToSupplier = store.permissions.includes("supplier:return");
-  const supplierKey = `birka:supplier-return-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [supplierStorageError, setSupplierStorageError] = useState(false);
-  const supplierCommand = useReturnToSupplier();
-  // Read, not watched, as `canReturnNow`: a kept return to a supplier is
-  // read whatever the right, and answered to whoever made it once it is
-  // gone, its banner over any tab (decided 2026-12-01, as a kept
-  // delivery's); its screen is turned to only for whoever may open it.
-  const canReturnToSupplierNow = useRef(canReturnToSupplier);
-  canReturnToSupplierNow.current = canReturnToSupplier;
-  useEffect(() => {
-    try {
-      const saved = loadReturnToSupplier(supplierKey);
-      useReturnToSupplier.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      // Borrowed goods sent back are «Позичене й під реалізацію»'s (stage
-      // 2, money task list, P0-6).
-      if (saved && canReturnToSupplierNow.current)
-        setTab(saved.body.stock_lot_id ? "borrowed" : "suppliers");
-    } catch {
-      setSupplierStorageError(true);
-    }
-  }, [supplierKey]);
+  // Either suppliers' journal's kept operation confirmed: the screen it was
+  // made on opened afresh (`./journals/suppliers`).
+  const [suppliersEpoch, setSuppliersEpoch] = useState(0);
+  const bumpSuppliers = (): void => {
+    setSuppliersEpoch((epoch) => epoch + 1);
+  };
+  const supplierReturn = useSupplierReturnJournal(
+    journalAt,
+    canReturnToSupplier,
+    bumpSuppliers,
+  );
+  const {
+    key: supplierKey,
+    storageError: supplierStorageError,
+    settled: supplierSettled,
+    command: supplierCommand,
+    kept: keptSupplierReturn,
+  } = supplierReturn;
   // The sales report: the owner's and managers' (owner decisions,
   // 2026-10-02). It reads every store they hold it in, whichever is open.
   const canSeeReport = store.permissions.includes("report:view_financial");
@@ -328,105 +242,34 @@ export function Workspace({
   // 2026-10-03). Whether this person may merge, which needs the right in
   // every store, the server says on each model's card.
   const canCorrect = store.permissions.includes("catalog:merge");
-  const correctionKey = `birka:catalog-correction-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [correctionStorageError, setCorrectionStorageError] = useState(false);
-  const correctionCommand = useCorrectionCommand();
-  // Read whatever the right, as a kept return to a supplier (decided
-  // 2026-12-01): whoever may no longer correct it learns its outcome over
-  // any tab (`KeptAway`).
-  const canCorrectNow = useRef(canCorrect);
-  canCorrectNow.current = canCorrect;
-  useEffect(() => {
-    try {
-      const saved = loadCorrectionCommand(correctionKey);
-      useCorrectionCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canCorrectNow.current) setTab("models");
-        // Checked once by itself on «Моделі», as every kept operation
-        // (stage 2, goods task list, P1-2), or over any tab.
-        loadedFromDisk("correction");
-      }
-    } catch {
-      setCorrectionStorageError(true);
-    }
-  }, [correctionKey, loadedFromDisk]);
+  const correction = useCorrectionJournal(journalAt, canCorrect);
+  const {
+    key: correctionKey,
+    storageError: correctionStorageError,
+    command: correctionCommand,
+  } = correction;
   // What the store owes its suppliers: the owner's and managers' (owner
   // decision, 2026-10-01); a seller never sees it.
   const canSeeInvoices = store.permissions.includes("supplier:debt");
-  const invoiceKey = `birka:supplier-invoice-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [invoiceStorageError, setInvoiceStorageError] = useState(false);
-  const invoiceCommand = useInvoiceCommand();
-  // Read whatever the right, as a kept return to a supplier (decided
-  // 2026-12-01).
-  const canSeeInvoicesNow = useRef(canSeeInvoices);
-  canSeeInvoicesNow.current = canSeeInvoices;
-  useEffect(() => {
-    try {
-      const saved = loadInvoiceCommand(invoiceKey);
-      useInvoiceCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      // Borrowed goods marked sold are «Позичене й під реалізацію»'s
-      // (stage 2, money task list, P0-6).
-      if (saved && canSeeInvoicesNow.current)
-        setTab(
-          saved.body.kind === "sold" && canReturnToSupplierNow.current
-            ? "borrowed"
-            : "invoices",
-        );
-    } catch {
-      setInvoiceStorageError(true);
-    }
-  }, [invoiceKey]);
-  // Either journal's kept operation confirmed: «… записано один раз» until
-  // «Зрозуміло», and the screen it was made on opened afresh; refused, in
-  // that screen's words while the refusal stands (stage 2, money task list,
-  // P0-6).
-  const [invoiceSettled, setInvoiceSettled] = useState<{
-    invoice: Invoice;
-    body: InvoiceBody;
-  } | null>(null);
-  const [invoiceRefused, setInvoiceRefused] = useState<{
-    error: unknown;
-    said: string;
-  } | null>(null);
-  const [supplierSettled, setSupplierSettled] = useState<SupplierReturn | null>(
-    null,
+  const invoice = useInvoiceJournal(
+    journalAt,
+    canSeeInvoices,
+    canReturnToSupplier,
+    bumpSuppliers,
   );
-  const [supplierRefused, setSupplierRefused] = useState<{
-    error: unknown;
-    said: string;
-  } | null>(null);
-  const [suppliersEpoch, setSuppliersEpoch] = useState(0);
-  // Read whatever the right, as a kept return to a supplier (decided
-  // 2026-12-01).
-  const canManageStoresNow = useRef(canManageStores);
-  canManageStoresNow.current = canManageStores;
-  useEffect(() => {
-    try {
-      const saved = loadStateCommand(storesKey);
-      useStateCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canManageStoresNow.current) setTab("stores");
-        loadedFromDisk("stores");
-      }
-    } catch {
-      setStoresStorageError(true);
-    }
-  }, [storesKey, loadedFromDisk]);
+  const {
+    key: invoiceKey,
+    storageError: invoiceStorageError,
+    settled: invoiceSettled,
+    command: invoiceCommand,
+    kept: keptInvoice,
+  } = invoice;
+  const stores = useStoresJournal(journalAt, canManageStores);
+  const {
+    key: storesKey,
+    storageError: storesStorageError,
+    command: stateCommand,
+  } = stores;
   // The owner's section. A backup is of the whole server, so only a grant
   // held organization-wide opens it, never one for a store.
   const canSeeBackups = me.organization_permissions.includes("backup:view");
@@ -534,9 +377,7 @@ export function Workspace({
   const [storageError, setStorageError] = useState(false);
   const key = `birka:pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const catalogKey = `birka:catalog-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const saleKey = `birka:sale-pending:${me.organization_id}:${me.user_id}:${store.id}`;
   const [catalogStorageError, setCatalogStorageError] = useState(false);
-  const [saleStorageError, setSaleStorageError] = useState(false);
   // «Ще» › «Товар»: «Прийшов товар», «Брак» and «Інвентаризація», each by
   // its own right («Усе на бірці» task list, P0-4; sections task list,
   // P1-5); «Залишки» only for whoever reads the stock with no till here —
@@ -549,132 +390,46 @@ export function Workspace({
   const stockListed = canSeeStock && !store.permissions.includes("sale:create");
   const canReceive = store.permissions.includes("inventory:receive");
   const canSeeDamaged = store.permissions.includes("damaged:handle");
-  // Read, not watched, as `canReturnNow`: a kept delivery, correction or
-  // count turns to its screen only for whoever may open it; anyone else's
-  // banner stands over any tab («Усе на бірці» task list, P2-1). With the
-  // till, a correction's is its search, which opens first anyway.
-  const canReceiveNow = useRef(canReceive);
-  canReceiveNow.current = canReceive;
-  const canStocktakeNow = useRef(canStocktake);
-  canStocktakeNow.current = canStocktake;
-  const stockListedNow = useRef(stockListed);
-  stockListedNow.current = stockListed;
-  const receiptKey = `birka:receipt-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [receiptStorageError, setReceiptStorageError] = useState(false);
-  // A kept delivery confirmed: «Приймання записано один раз» until
-  // «Зрозуміло» (stage 2, orders task list, P0-1; В-ЗП2 (а)).
-  const [receiptSettled, setReceiptSettled] = useState(false);
-  const receiptCommand = useReceiptCommand();
-  useEffect(() => {
-    try {
-      const saved = loadReceipt(receiptKey);
-      useReceiptCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canReceiveNow.current) setTab("receive");
-        loadedFromDisk("receipt");
-      }
-    } catch {
-      setReceiptStorageError(true);
-    }
-  }, [receiptKey, loadedFromDisk]);
-  const adjustmentKey = `birka:adjustment-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [adjustmentStorageError, setAdjustmentStorageError] = useState(false);
-  const [adjustmentSettled, setAdjustmentSettled] = useState<Adjustment | null>(
-    null,
-  );
-  const adjustmentCommand = useAdjustmentCommand();
-  useEffect(() => {
-    try {
-      const saved = loadAdjustment(adjustmentKey);
-      useAdjustmentCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        // Its balances are read again once it is settled.
-        if (stockListedNow.current) setTab("stock");
-        loadedFromDisk("adjustment");
-      }
-    } catch {
-      setAdjustmentStorageError(true);
-    }
-  }, [adjustmentKey, loadedFromDisk]);
-  // A stocktake's count (ADR-0022): «Інвентаризація»'s own, as a correction.
-  const countKey = `birka:stocktake-count-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [countStorageError, setCountStorageError] = useState(false);
-  const [countSettled, setCountSettled] = useState<CountResult | null>(null);
-  const countCommand = useCountCommand();
-  useEffect(() => {
-    try {
-      const saved = loadCount(countKey);
-      useCountCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canStocktakeNow.current) setTab("stocktaking");
-        else if (stockListedNow.current) setTab("stock");
-        loadedFromDisk("count");
-      }
-    } catch {
-      setCountStorageError(true);
-    }
-  }, [countKey, loadedFromDisk]);
-  const returnKey = `birka:return-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [returnStorageError, setReturnStorageError] = useState(false);
-  const returnCommand = useReturnCommand();
+  const receipt = useReceiptJournal(journalAt, canReceive);
+  const {
+    key: receiptKey,
+    storageError: receiptStorageError,
+    settled: receiptSettled,
+    command: receiptCommand,
+    epoch: receiveEpoch,
+    check: checkReceipt,
+    kept: keptReceipt,
+  } = receipt;
+  const adjustment = useAdjustmentJournal(journalAt, stockListed);
+  const {
+    key: adjustmentKey,
+    storageError: adjustmentStorageError,
+    settled: adjustmentSettled,
+    command: adjustmentCommand,
+    check: checkAdjustment,
+  } = adjustment;
+  const count = useCountJournal(journalAt, canStocktake, stockListed);
+  const {
+    key: countKey,
+    storageError: countStorageError,
+    settled: countSettled,
+    command: countCommand,
+    check: checkCount,
+  } = count;
   // A return is looked up in the store's sales, so it needs both.
   const canReturn =
     store.permissions.includes("sale:refund") &&
     store.permissions.includes("sale:view");
-  // Read, not watched: a right changed later (a store blocked and opened
-  // again) loads nothing again, nor wipes what is said (review, 2026-10-18).
-  const canReturnNow = useRef(canReturn);
-  canReturnNow.current = canReturn;
-  useEffect(() => {
-    try {
-      const saved = loadReturn(returnKey);
-      useReturnCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        // Its banner shows over any tab; «Повернення» is turned to only for
-        // whoever may take returns, never to say they may not (returns task
-        // list, P2-1).
-        if (canReturnNow.current) setTab("returns");
-        loadedFromDisk("return");
-      }
-    } catch {
-      setReturnStorageError(true);
-    }
-  }, [returnKey, loadedFromDisk]);
-  // A return whose outcome was unknown, settled: what to give back, unless
-  // it was given back while the server did not answer; and the lines its
-  // attempt sent, which say where the seller put intact goods.
-  const [returnSettled, setReturnSettled] = useState<{
-    refund: Refund;
-    sent: ReturnPart[];
-  } | null>(null);
-  // «Повернення» is mounted afresh once a kept return settles, as the till is
-  // after a kept sale: its form would otherwise keep that return's command,
-  // and pressed again would answer it once more without saying it may have
-  // been paid out already.
-  const [returnsEpoch, setReturnsEpoch] = useState(0);
-  // A kept delivery proven recorded: «Прийшов товар» afresh, its list gone
-  // with it — edited, it would be recorded again (review, 2026-11-03).
-  const [receiveEpoch, setReceiveEpoch] = useState(0);
+  const returns = useReturnJournal(journalAt, canReturn);
+  const {
+    key: returnKey,
+    storageError: returnStorageError,
+    settled: returnSettled,
+    command: returnCommand,
+    epoch: returnsEpoch,
+    check: checkReturn,
+    kept: keptReturn,
+  } = returns;
   // A sale whose receipt offered its own return: «Повернення» opens on it
   // (redesign P1-2).
   const [returnOf, setReturnOf] = useState<string | null>(null);
@@ -699,19 +454,14 @@ export function Workspace({
   // «Замовлення» only for whoever may read them; nothing is said of the
   // rule to anyone else (orders task list, P2-1).
   const canSeeOrders = store.permissions.includes("sale:view");
-  // Read, not watched, as `canReturnNow`.
+  // Read, not watched, as `canReturnNow` (`./journals/returns`).
   const canSeeOrdersNow = useRef(canSeeOrders);
   canSeeOrdersNow.current = canSeeOrders;
   // Sales paid in parts: whoever sells that way takes the payments.
   const canSeeCredits = store.permissions.includes("sale:credit");
-  // Read, not watched, as `canReturnNow` (credits task list, P2-1).
-  const canSeeCreditsNow = useRef(canSeeCredits);
-  canSeeCreditsNow.current = canSeeCredits;
   // The till's «Внесок» (spec S08; «Усе на бірці» task list, P0-3): the
   // same right, in a store that trades, where payments are taken.
   const canDeposit = canSeeCredits && trading;
-  const canDepositNow = useRef(canDeposit);
-  canDepositNow.current = canDeposit;
   // This person's other stores asked for a whole number that owes nothing
   // here: those that trade, where they take payments too — and «Покупці»'s
   // other blocks (S19).
@@ -755,59 +505,16 @@ export function Workspace({
     (tab === "openings" && openingsTask) ||
     // And while a new order is made (stage 2, orders task list, P0-5).
     tab === "new";
-  const creditKey = `birka:credit-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [creditStorageError, setCreditStorageError] = useState(false);
-  const creditCommand = useCreditCommand();
-  // A payment or write-off whose outcome was unknown, settled; a payment
-  // with its sum and way as sent, so a card is still charged on the
-  // terminal — never the debt's paid in all in its place.
-  const [creditSettled, setCreditSettled] = useState<
-    | {
-        kind: "payment";
-        credit: Credit;
-        amount: string;
-        way: PaymentMethod | null;
-        // Typed from paper: the card was charged during the outage
-        // (ADR-0021), or before the app, from the first days' paper (owner,
-        // 2026-10-16); the mark as sent, its taker by id alone.
-        paper: PaperView | null;
-      }
-    | { kind: "write-off"; credit: Credit }
-    | null
-  >(null);
-  // Which command a resent attempt refused as recording nothing was, and
-  // how a payment was pressed: what to give back says it (ADR-0013 §8).
-  const [creditRefused, setCreditRefused] = useState<{
-    kind: "payment" | "write-off";
-    way: TillMethod | null;
-  }>({ kind: "payment", way: null });
-  // Bumped to remount «Покупці» once such a command settles, so no screen
-  // keeps showing the debt as it was before it.
-  const [creditEpoch, setCreditEpoch] = useState(0);
-  useEffect(() => {
-    try {
-      const saved = loadCreditCommand(creditKey);
-      useCreditCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        // Its banner shows over any tab; «Продаж» › «Внесок» is turned to
-        // only for whoever may take payments, never to say they may not
-        // (credits task list, P2-1; «Усе на бірці» task list, P0-3) — a
-        // payment's; a write-off, never made at the till, and a payment in
-        // a store that does not trade, «Покупці».
-        if (saved.body.kind === "payment" && canDepositNow.current)
-          setTab("deposit");
-        else if (canSeeCreditsNow.current) setTab("credits");
-        loadedFromDisk("credit");
-      }
-    } catch {
-      setCreditStorageError(true);
-    }
-  }, [creditKey, loadedFromDisk]);
+  const credit = useCreditJournal(journalAt, canSeeCredits, canDeposit);
+  const {
+    key: creditKey,
+    storageError: creditStorageError,
+    settled: creditSettled,
+    command: creditCommand,
+    epoch: creditEpoch,
+    check: checkCredit,
+    kept: keptCredit,
+  } = credit;
   // The drawer (owner decisions, 2026-10-04; ADR-0012, B12): whoever closes
   // it or takes cash out for expenses, and the owner and managers, who read
   // the closes. In a store that does not trade only the network's owner,
@@ -819,34 +526,12 @@ export function Workspace({
       )
     : me.organization_permissions.includes("store:manage") &&
       me.organization_permissions.includes("cash:close");
-  const cashKey = `birka:cash-pending:${me.organization_id}:${me.user_id}:${store.id}`;
-  const [cashStorageError, setCashStorageError] = useState(false);
-  const cashCommand = useCashCommand();
-  // Read whatever the right, as a kept return to a supplier (decided
-  // 2026-12-01): whoever may no longer open «Каса» learns its outcome over
-  // any tab (`KeptAway`).
-  const canSeeCashNow = useRef(canSeeCash);
-  canSeeCashNow.current = canSeeCash;
-  useEffect(() => {
-    try {
-      const saved = loadCashCommand(cashKey);
-      useCashCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canSeeCashNow.current) setTab("cash");
-        loadedFromDisk("cash");
-      }
-    } catch {
-      // The journal outlives the store: another store's refusal must not
-      // show in this one's «Каса», whose own kept command cannot be read.
-      useCashCommand.setState({ error: null });
-      setCashStorageError(true);
-    }
-  }, [cashKey, loadedFromDisk]);
+  const cash = useCashJournal(journalAt, canSeeCash);
+  const {
+    key: cashKey,
+    storageError: cashStorageError,
+    command: cashCommand,
+  } = cash;
   // Until whoever counted writes the reason for their close's difference,
   // only «Каса» stays open on their phone (owner decision, 2026-10-04; G12).
   // Read from the server, so a reload or a dead battery does not lose it.
@@ -879,8 +564,6 @@ export function Workspace({
   // alone: the screen stands while it is kept, its right gone or not, and
   // the server's answer settles it (review).
   const catalogKept = catalogCommand.pending !== null;
-  const saleCommand = useSaleCommand();
-  const [settled, setSettled] = useState<SaleReceipt | null>(null);
   // The places the screens' headers give a stub, while one is asked for
   // (audit 2026-11-15, frame P2-9).
   const [underPlaces, setUnderPlaces] = useState<HTMLElement[]>([]);
@@ -890,36 +573,17 @@ export function Workspace({
       setUnderPlaces((known) => known.filter((other) => other !== place));
     };
   }, []);
-  // A basket that turned out to have been recorded as an empty shelf.
-  const [shelfSettled, setShelfSettled] = useState(false);
-  // The refusal of a kept basket found empty on the shelf: said as a
-  // shortage, never a sale, while it is the one shown (decided 2026-12-01).
-  const [refusedShelf, setRefusedShelf] = useState<unknown>(null);
-  // Bumped to remount the till after a settled sale, so its basket and its
-  // `command_id` do not survive an operation that turned out to be complete.
-  const [saleEpoch, setSaleEpoch] = useState(0);
-  // Read, not watched, as `canReturnNow`: a kept sale turns to the till only
-  // for whoever may sell there («Усе на бірці» task list, P2-1).
-  const canSell = store.permissions.includes("sale:create");
-  const canSellNow = useRef(canSell);
-  canSellNow.current = canSell;
-  useEffect(() => {
-    try {
-      const saved = loadSale(saleKey);
-      useSaleCommand.setState({
-        pending: saved,
-        error: null,
-        // Its own count, kept beside it (owner decision, 2026-10-21).
-        misses: saved?.misses ?? 0,
-      });
-      if (saved) {
-        if (canSellNow.current) setTab("sale");
-        loadedFromDisk("sale");
-      }
-    } catch {
-      setSaleStorageError(true);
-    }
-  }, [saleKey, loadedFromDisk]);
+  const sale = useSaleJournal(journalAt);
+  const {
+    key: saleKey,
+    storageError: saleStorageError,
+    settled,
+    shelfSettled,
+    command: saleCommand,
+    epoch: saleEpoch,
+    check: checkSale,
+    kept: keptSale,
+  } = sale;
   useEffect(() => {
     try {
       const saved = loadCatalogCommand(catalogKey);
@@ -1241,271 +905,6 @@ export function Workspace({
    * (ADR-0013 §4.3). The identical attempt resent under its own key, never a
    * new command.
    */
-  function checkSale(): void {
-    const attempt = saleCommand.pending;
-    if (!attempt) return;
-    void resolve(saleKey, token, attempt).then((outcome) => {
-      // Its words stand over any tab; the till is turned to only for
-      // whoever may sell («Усе на бірці» task list, P2-1). Confirmed — a
-      // sale or the shortage — felt once, as a delivery's is (audit
-      // 2026-11-24, sale P2-1).
-      if (outcome.kind === "sold") {
-        buzz("success");
-        setSettled(outcome.sale);
-        setSaleEpoch((epoch) => epoch + 1);
-        if (canSellNow.current) setTab("sale");
-      } else if (outcome.kind === "nothing-sold") {
-        buzz("success");
-        setShelfSettled(true);
-        setSaleEpoch((epoch) => epoch + 1);
-        if (canSellNow.current) setTab("sale");
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing (ADR-0013 §1): the basket is
-        // the seller's again, and the refusal says why and what to do.
-        setRefusedShelf(attempt.emptyShelf ? outcome.error : null);
-        useSaleCommand.setState({ error: outcome.error });
-        // Who sold, refused: who may be named is read again
-        // (`readNamedAgain`).
-        readNamedAgain(cache, sellersKey(saleKey, store.id), outcome.error);
-        setSaleEpoch((epoch) => epoch + 1);
-        if (canSellNow.current) setTab("sale");
-      }
-    });
-  }
-  function checkReceipt(): void {
-    const attempt = receiptCommand.pending;
-    if (!attempt) return;
-    void resolveReceipt(receiptKey, token, attempt).then((outcome) => {
-      // Proven to have recorded nothing (a model merged or retired since,
-      // an opening list now waiting, the store blocked or the warehouse
-      // closed while the resend ran): say it was not taken, and why. A
-      // store blocked, or a warehouse closed, before the resend is refused
-      // before the lookup, without `recorded: false`: the phone keeps the
-      // attempt, and that store's screens wait, until it trades again or
-      // the warehouse reopens (owner, 2026-10-08).
-      if (outcome.kind === "refused")
-        useReceiptCommand.setState({ error: outcome.error });
-      else if (outcome.kind === "done") {
-        // Confirmed: its stub torn off, felt as the till's is (stage 2,
-        // orders task list, P0-1).
-        buzz("success");
-        setReceiptSettled(true);
-        setReceiveEpoch((epoch) => epoch + 1);
-        // The stock read before the delivery is gone, as when the form
-        // itself is told (goods task list after stage 2, P2-3; review).
-        void cache.resetQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
-      }
-    });
-  }
-  // What a supplier's operation changes, read again: the invoices, the
-  // returns, the borrowed goods and the till's stock.
-  function suppliersRead(): void {
-    for (const name of ["supplier-invoices", "supplier-returns", "borrowed"])
-      void cache.invalidateQueries({ queryKey: [name, store.id] });
-    void cache.invalidateQueries({ queryKey: ["sale-stock"] });
-  }
-  // The invoices' and the suppliers' kept operations, checked by their
-  // button alone (G11; stage 2, money task list, P0-6): confirmed later,
-  // felt as nothing — not yet as the sale's, return's and payment's are
-  // (audit 2026-11-24, sale P2-1, named those four alone).
-  function checkInvoice(): void {
-    const attempt = invoiceCommand.pending;
-    if (!attempt) return;
-    void resolveInvoiceCommand(invoiceKey, token, attempt).then((outcome) => {
-      if (outcome.kind === "done") {
-        setInvoiceSettled({ invoice: outcome.result, body: attempt.body });
-        setSuppliersEpoch((epoch) => epoch + 1);
-        suppliersRead();
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing: its form, if still open, is the
-        // person's again, and the refusal says why.
-        useInvoiceCommand.setState({ error: outcome.error });
-        setInvoiceRefused({
-          error: outcome.error,
-          // Its person may no longer make it: in the right's words
-          // (decided 2026-12-01).
-          said:
-            lostText(
-              outcome.error,
-              invoiceKept[attempt.body.kind].what,
-              INVOICE_RIGHTS,
-            ) ??
-            (attempt.body.kind === "sold"
-              ? borrowedRefusalText(outcome.error, true)
-              : invoiceRefusalText(outcome.error, true)),
-        });
-        suppliersRead();
-      }
-    });
-  }
-  function checkSupplierReturn(): void {
-    const attempt = supplierCommand.pending;
-    if (!attempt) return;
-    void resolveReturnToSupplier(supplierKey, token, attempt).then(
-      (outcome) => {
-        if (outcome.kind === "done") {
-          setSupplierSettled(outcome.result);
-          setSuppliersEpoch((epoch) => epoch + 1);
-          suppliersRead();
-        } else if (outcome.kind === "refused") {
-          useReturnToSupplier.setState({ error: outcome.error });
-          setSupplierRefused({
-            error: outcome.error,
-            // Its person may no longer make it: in the right's words
-            // (decided 2026-12-01). Borrowed goods sent back say anything
-            // else as their section does.
-            said:
-              lostText(outcome.error, supplierReturnKept.what) ??
-              (attempt.body.stock_lot_id
-                ? borrowedRefusalText(outcome.error, true)
-                : supplierRefusalText(outcome.error, true)),
-          });
-          suppliersRead();
-        }
-      },
-    );
-  }
-  function checkReturn(): void {
-    const attempt = returnCommand.pending;
-    if (!attempt) return;
-    void resolveReturn(returnKey, token, attempt).then((outcome) => {
-      if (outcome.kind === "done") {
-        // Confirmed, felt once (audit 2026-11-24, sale P2-1).
-        buzz("success");
-        // The attempt's own lines, as the phone kept them: the form that
-        // chose a warehouse is gone after a reopen.
-        setReturnSettled({ refund: outcome.result, sent: attempt.body.lines });
-        setReturnsEpoch((epoch) => epoch + 1);
-        // What a live return reads again: the sales, debts, stock and «Брак».
-        void cache.invalidateQueries({
-          queryKey: ["store-sales", store.id],
-        });
-        void cache.invalidateQueries({
-          queryKey: ["credits", store.id],
-        });
-        void cache.invalidateQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({
-          queryKey: ["damaged-units", store.id],
-        });
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing — an attempt saved before the
-        // way was asked, say: settled, and it says so rather than
-        // vanishing (ADR-0012, B12).
-        useReturnCommand.setState({ error: outcome.error });
-        setReturnsEpoch((epoch) => epoch + 1);
-        // Who took it, refused: who may be named is read again, before the
-        // return is typed again (`readNamedAgain`).
-        readNamedAgain(
-          cache,
-          peopleKey("refund", returnKey, store.id),
-          outcome.error,
-        );
-      }
-    });
-  }
-  function checkCredit(): void {
-    const attempt = creditCommand.pending;
-    if (!attempt) return;
-    void resolveCreditCommand(creditKey, token, attempt).then((outcome) => {
-      if (outcome.kind === "done") {
-        // A payment or a write-off confirmed, felt once (audit 2026-11-24,
-        // sale P2-1).
-        buzz("success");
-        const body = attempt.body;
-        setCreditSettled(
-          body.kind === "payment"
-            ? {
-                kind: "payment",
-                credit: outcome.result,
-                amount: body.amount,
-                way: body.payment_method ?? null,
-                paper: body.outage
-                  ? {
-                      by_user_id: body.outage.by_user_id,
-                      by: null,
-                      at: body.outage.at,
-                      first_days: body.outage.first_days === true,
-                    }
-                  : null,
-              }
-            : { kind: "write-off", credit: outcome.result },
-        );
-        setCreditEpoch((epoch) => epoch + 1);
-        void cache.invalidateQueries({
-          queryKey: ["credits", store.id],
-        });
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing: settled, and said, with what to
-        // do with money already taken. Which command it was is drawn before
-        // its words: the store's error renders first, and a write-off read
-        // as «Внесок не записано» for a moment, aloud (review, 2026-10-18).
-        flushSync(() => {
-          setCreditRefused({
-            kind: attempt.body.kind,
-            way:
-              attempt.body.kind === "payment"
-                ? (attempt.body.payment_method ?? null)
-                : null,
-          });
-        });
-        useCreditCommand.setState({ error: outcome.error });
-        // Who took it, refused: who may be named is read again, the debt's
-        // screen staying as it was (`readNamedAgain`).
-        readNamedAgain(
-          cache,
-          peopleKey("credit", creditKey, store.id),
-          outcome.error,
-        );
-      }
-    });
-  }
-  function checkAdjustment(): void {
-    const attempt = adjustmentCommand.pending;
-    if (!attempt) return;
-    void resolveAdjustment(adjustmentKey, token, attempt).then((outcome) => {
-      if (outcome.kind === "done") {
-        buzz("success");
-        setAdjustmentSettled(outcome.result);
-        void cache.invalidateQueries({
-          queryKey: ["inventory-stock"],
-        });
-        // The till's search too: a correction may be made from a model's
-        // detail, a tap from it (review, 2026-11-01).
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing — the balance moved since the
-        // count, say: settled, and it says so rather than vanishing, with
-        // the balances read again to count against (ADR-0013 §1).
-        useAdjustmentCommand.setState({ error: outcome.error });
-        void cache.invalidateQueries({
-          queryKey: ["inventory-stock"],
-        });
-      }
-    });
-  }
-  function checkCount(): void {
-    const attempt = countCommand.pending;
-    if (!attempt) return;
-    void resolveCount(countKey, token, attempt).then((outcome) => {
-      if (outcome.kind === "done") {
-        buzz("success");
-        setCountSettled(outcome.result);
-      } else if (outcome.kind === "refused") {
-        // Proven to have recorded nothing — the balance moved since the
-        // count, or the stocktake was finished: settled, and it says so,
-        // with the positions read again (ADR-0013 §1).
-        useCountCommand.setState({ error: outcome.error });
-      }
-      if (outcome.kind !== "unknown") {
-        void cache.invalidateQueries({ queryKey: ["stocktake"] });
-        void cache.invalidateQueries({ queryKey: ["stocktake-positions"] });
-        void cache.invalidateQueries({ queryKey: ["stocktakes"] });
-        void cache.invalidateQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
-      }
-    });
-  }
   function checkOrder(): void {
     if (pending) void run(pending, true);
   }
@@ -1741,15 +1140,6 @@ export function Workspace({
       run: checkOrder,
     },
   ]);
-  // A sale typed from paper and confirmed later shows the money line of
-  // its receipt (ADR-0013 §5.6).
-  const settledPaid =
-    settled?.outage && settled.payment_method
-      ? paidDuringOutage(
-          settled.payment_method,
-          settled.outage.first_days === true,
-        )
-      : null;
   // «Каса» is a tab for whoever counts the drawer and reads no report; for
   // whoever reads one it is «Гроші» › «Каса · {магазин}» (S29; the frame's
   // В2 (а); «Усе на бірці» sections task list, P0-7) — in a store that does
@@ -2439,37 +1829,10 @@ export function Workspace({
     hasMore,
     firstShown,
   ]);
-  // A first send is its dock's to say: an attempt is shown as kept only
-  // once its answer is lost, or while it is checked again («Усе на бірці»
-  // task list, P0-2).
-  const keptSale =
-    saleCommand.busy && saleCommand.firstSend ? null : saleCommand.pending;
-  const keptReturn =
-    returnCommand.busy && returnCommand.firstSend
-      ? null
-      : returnCommand.pending;
-  const keptCredit =
-    creditCommand.busy && creditCommand.firstSend
-      ? null
-      : creditCommand.pending;
-  // A delivery's press turns its own ring (stage 2, orders task list, P0-1);
-  // a correction's and a count's step aside, and their stub is what says
-  // they are sent.
-  const keptReceipt =
-    receiptCommand.busy && receiptCommand.firstSend
-      ? null
-      : receiptCommand.pending;
+  // A delivery's press turns its own ring (stage 2, orders task list, P0-1:
+  // `keptReceipt`, `./journals/receipt`); a correction's and a count's step
+  // aside, and their stub is what says they are sent.
   const silent = useReach((reach) => reach.down);
-  // The suppliers' and the invoices' (stage 2, money task list, P0-6): a
-  // first send turns its own button's ring, as a delivery's.
-  const keptInvoice =
-    invoiceCommand.busy && invoiceCommand.firstSend
-      ? null
-      : invoiceCommand.pending;
-  const keptSupplierReturn =
-    supplierCommand.busy && supplierCommand.firstSend
-      ? null
-      : supplierCommand.pending;
   // Borrowed goods marked sold, or sent back, are «Позичене й під
   // реалізацію»'s (stage 2, money task list, P0-6).
   const invoiceOwn = (body: InvoiceBody): boolean =>
@@ -2477,27 +1840,6 @@ export function Workspace({
     (body.kind === "sold" && canReturnToSupplier ? "borrowed" : "invoices");
   const returnOwn = (lot: string | null | undefined): boolean =>
     tab === (lot ? "borrowed" : "suppliers");
-  // Under either: why it is still unconfirmed, or — refused — why, while
-  // that refusal stands.
-  const invoiceSaid = keptInvoice
-    ? keptSaid(
-        invoiceCommand.error,
-        invoiceKept[keptInvoice.body.kind],
-        invoiceCommand.misses,
-      )
-    : invoiceRefused !== null && invoiceCommand.error === invoiceRefused.error
-      ? invoiceRefused.said
-      : null;
-  const supplierSaid = keptSupplierReturn
-    ? keptSaid(
-        supplierCommand.error,
-        supplierReturnKept,
-        supplierCommand.misses,
-      )
-    : supplierRefused !== null &&
-        supplierCommand.error === supplierRefused.error
-      ? supplierRefused.said
-      : null;
   // A correction's own screens: wherever «Виправити залишок» is made — the
   // model's detail, «Інвентаризація» — and «Залишки», whose balances it
   // reads again, where a kept one read from the phone opens.
@@ -2506,15 +1848,6 @@ export function Workspace({
   // An order's step answered is recorded: only its order is not shown yet.
   const keptStep =
     pending && !firstSend && !pending.acknowledged ? pending : null;
-  // Said on its stub: a journal that keeps its attempt, last sent with no
-  // answer, draws no red plate of its own — the paper's sentence stands
-  // once, over the screen, and what became of the attempt is its stub's
-  // to say («ще не підтверджено… не вносьте її з паперу»), as the
-  // invoices' and the suppliers' already were (`keptSaid`; audit
-  // 2026-11-15, frame P1-2; В-ЗП1 (а)). Any answer of the server's own,
-  // and an attempt the phone could not keep, keep their plate.
-  const onStub = (kept: unknown, failed: unknown): boolean =>
-    Boolean(kept) && unreachable(failed);
   // The line under every screen's title. On a task's screen — a payment's
   // form at the till, the cash counted, an invoice paid… — no «Змінити
   // магазин» at all: «←» is its only way out, and the line takes the whole
@@ -2712,510 +2045,38 @@ export function Workspace({
       <StubPlaceContext.Provider value={stubPlace}>
       {/* Kept and confirmed: the stub on the till, a banner over any other
           screen («Усе на бірці» task list, P0-2). */}
-      {keptSale && (
-        <Kept
-          own={saleOwn}
-          title={
-            keptSale.emptyShelf
-              ? "Запис нестачі ще не підтверджено"
-              : "Продаж ще не підтверджено"
-          }
-          busy={saleCommand.busy}
-          check={{ label: "Перевірити результат продажу", run: checkSale }}
-        >
-          {/* Which customer it was: the attempt's own sum and way, never
-              the server's total (redesign P1-4). */}
-          <p>{keptSaleText(keptSale)}</p>
-          <p>{keptText(keptSale.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {settled && (
-        <Settled own={saleOwn}>
-          <h3>Продаж записано один раз</h3>
-          <SettledSale sale={settled} />
-          {settled.credit && (
-            <p>
-              Оплата частинами: сплачено зараз {money(settled.credit.paid_now)}
-              {settled.payment_method
-                ? ` ${methodHow[settled.payment_method]}`
-                : ""}
-              {settledPaid !== null && ` — ${settledPaid}`}, покупець винен{" "}
-              {/* What is left, with the debt's arrow, as everywhere a debt
-                  is left; the sentence heard as it was (audit 2026-11-15,
-                  sale P2-4). */}
-              {(kopecks(settled.credit.owed) ?? 0n) > 0n ? (
-                <OwedSum value={settled.credit.owed} />
-              ) : (
-                money(settled.credit.owed)
-              )}
-              .
-              {settled.payment_method === "CARD" &&
-                settledPaid === null &&
-                ` ${chargeOnce(settled.credit.paid_now)}`}
-            </p>
-          )}
-          <button
-            onClick={() => {
-              setSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {/* A kept shortage checked and found recorded, nothing sold: the same
-          torn stub as «Продаж записано один раз», under «Продаж» on the
-          till, a banner over any other screen (audit 2026-11-18, frame
-          P2-3). */}
-      {shelfSettled && (
-        <Settled own={saleOwn}>
-          <h3>Продажу не було</h3>
-          <p>
-            Нічого з кошика не було на полиці — нестачу записано. Повторно вона
-            не запишеться.
-          </p>
-          <button
-            onClick={() => {
-              setShelfSettled(false);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {saleCommand.error !== null && !onStub(keptSale, saleCommand.error) && (
-        <UnderStub on={Boolean(keptSale) && saleOwn}>
-          <p role="alert">
-            {saleErrorText(
-              saleCommand.error,
-              saleCommand.misses,
-              saleCommand.pending?.acknowledged === true,
-              keptSale
-                ? keptSale.emptyShelf === true
-                : refusedShelf === saleCommand.error,
-            )}
-          </p>
-        </UnderStub>
-      )}
+      <SaleStubs journal={sale} own={saleOwn} />
       {/* The journals' kept operations as the sale's: the stub on their
           own screen, a banner over any other, the title the same while
           checked (stage 2, orders task list, P0-1; В-ЗП2 (а)). */}
-      {keptReceipt && (
-        <Kept
-          own={receiptOwn}
-          title="Приймання ще не підтверджено"
-          busy={receiptCommand.busy}
-          check={{ label: "Перевірити результат приймання", run: checkReceipt }}
-        >
-          <p>
-            Невідомо, чи записано попередню поставку. Перевірте результат — та
-            сама поставка не буде прийнята двічі. Поки чекаємо, інші дії
-            недоступні.
-          </p>
-          <p>{keptText(keptReceipt.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {receiptSettled && (
-        <Settled own={receiptOwn}>
-          <h3>Приймання записано один раз</h3>
-          <button
-            onClick={() => {
-              setReceiptSettled(false);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {receiptCommand.error !== null &&
-        !onStub(keptReceipt, receiptCommand.error) && (
-          <UnderStub on={Boolean(keptReceipt) && receiptOwn}>
-            <p role="alert">
-              {receiptErrorText(receiptCommand.error, receiptCommand.misses)}
-            </p>
-          </UnderStub>
-        )}
-      {keptReturn && (
-        <Kept
-          own={returnsOwn}
-          title="Повернення ще не підтверджено"
-          busy={returnCommand.busy}
-          check={{ label: "Перевірити результат повернення", run: checkReturn }}
-        >
-          {/* Which customer it was: the goods and the sum the attempt kept
-              beside its body, never the server's (returns task list, P1-2). */}
-          <p>{keptReturnText(keptReturn.body)}</p>
-          <p>{keptText(keptReturn.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {returnSettled && (
-        <Settled own={returnsOwn}>
-          <ReturnResult
-            store={store}
-            token={token}
-            refund={returnSettled.refund}
-            sent={returnSettled.sent}
-            kept
-          />
-          <button
-            onClick={() => {
-              setReturnSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {returnCommand.error !== null &&
-        !onStub(keptReturn, returnCommand.error) && (
-          <UnderStub on={Boolean(keptReturn) && returnsOwn}>
-            <p role="alert">
-              {returnErrorText(returnCommand.error, returnCommand.misses)}
-            </p>
-          </UnderStub>
-        )}
-      {keptCredit && (
-        <Kept
-          own={creditOwn(keptCredit.body.kind)}
-          title={
-            keptCredit.body.kind === "payment"
-              ? "Внесок ще не підтверджено"
-              : "Списання ще не підтверджено"
-          }
-          busy={creditCommand.busy}
-          check={{
-            label:
-              keptCredit.body.kind === "payment"
-                ? "Перевірити результат внеску"
-                : "Перевірити результат списання",
-            run: checkCredit,
-          }}
-        >
-          {/* Which payment: its sum, way and goods, as the attempt kept them
-              (credits task list, P1-2). */}
-          <p>{keptCreditText(keptCredit.body)}</p>
-          <p>{keptText(keptCredit.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {creditSettled && (
-        <Settled own={creditOwn(creditSettled.kind)}>
-          {/* The payment's result, compact (credits task list, P1-2): a card
-              is charged only if nobody did while the server did not answer
-              (owner decision, 2026-10-07). */}
-          {creditSettled.kind === "payment" ? (
-            <Paid
-              kind="payment"
-              amount={creditSettled.amount}
-              way={isTillMethod(creditSettled.way) ? creditSettled.way : null}
-              paper={creditSettled.paper}
-              credit={creditSettled.credit}
-              kept
-              said={`${visible(creditSettled.credit.customer_name ?? erasedCustomer)}: залишок боргу ${money(creditSettled.credit.owed)}.${
-                creditSettled.paper
-                  ? paidOnPaper(
-                      creditSettled.way,
-                      creditSettled.paper.first_days === true,
-                    )
-                  : creditSettled.way === "CARD"
-                    ? ` ${chargeOnce(creditSettled.amount)}`
-                    : ""
-              }`}
-            />
-          ) : (
-            <Paid
-              kind="write-off"
-              amount={creditSettled.credit.written_off}
-              way={null}
-              paper={null}
-              credit={creditSettled.credit}
-              kept
-              said={`${visible(creditSettled.credit.customer_name ?? erasedCustomer)}: залишок боргу ${money(creditSettled.credit.owed)}.`}
-            />
-          )}
-          <button
-            onClick={() => {
-              setCreditSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {creditCommand.error !== null &&
-        !onStub(keptCredit, creditCommand.error) && (
-          <UnderStub
-            on={keptCredit !== null && creditOwn(keptCredit.body.kind)}
-          >
-            <p role="alert">
-              {creditErrorText(
-                creditCommand.error,
-                // Still kept: its own kind; settled as refused: the one it was.
-                creditCommand.pending?.body.kind ?? creditRefused.kind,
-                creditRefused.way,
-                creditCommand.misses,
-              )}
-            </p>
-          </UnderStub>
-        )}
-      {adjustmentCommand.pending && (
-        <Kept
-          own={correcting}
-          title="Коригування ще не підтверджено"
-          busy={adjustmentCommand.busy}
-          check={{
-            label: "Перевірити результат коригування",
-            run: checkAdjustment,
-          }}
-        >
-          <p>
-            Невідомо, чи записано попереднє коригування залишку. Перевірте
-            результат — те саме коригування не застосується двічі. Поки чекаємо,
-            інші дії недоступні.
-          </p>
-          <p>{keptText(adjustmentCommand.pending.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {adjustmentSettled && (
-        <Settled own={correcting}>
-          <h3>Коригування записано один раз</h3>
-          <p>
-            Облік {adjustmentSettled.quantity_before} →{" "}
-            {adjustmentSettled.quantity_after}.
-          </p>
-          <button
-            onClick={() => {
-              setAdjustmentSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {adjustmentCommand.error !== null &&
-        !onStub(adjustmentCommand.pending, adjustmentCommand.error) && (
-          <UnderStub on={Boolean(adjustmentCommand.pending) && correcting}>
-            <p role="alert">
-              {adjustmentErrorText(
-                adjustmentCommand.error,
-                adjustmentCommand.misses,
-              )}
-            </p>
-          </UnderStub>
-        )}
-      {countCommand.pending && (
-        <Kept
-          own={countOwn}
-          title="Підрахунок ще не підтверджено"
-          busy={countCommand.busy}
-          check={{ label: "Перевірити результат підрахунку", run: checkCount }}
-        >
-          <p>
-            Невідомо, чи записано попередній підрахунок інвентаризації.
-            Перевірте результат — той самий підрахунок не застосується двічі.
-            Поки чекаємо, інші дії недоступні.
-          </p>
-          <p>{keptText(countCommand.pending.since, me.display_name)}</p>
-        </Kept>
-      )}
-      {countSettled && (
-        <Settled own={countOwn}>
-          <h3>Підрахунок записано один раз</h3>
-          <p>
-            {countSettled.quantity_delta === 0
-              ? `Збігається з обліком (${String(countSettled.counted_quantity)}).`
-              : `Облік ${String(countSettled.quantity_before)} → ${String(countSettled.counted_quantity)}.`}
-          </p>
-          <button
-            onClick={() => {
-              setCountSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {countCommand.error !== null &&
-        !onStub(countCommand.pending, countCommand.error) && (
-          <UnderStub on={Boolean(countCommand.pending) && countOwn}>
-            <p role="alert">
-              {countErrorText(countCommand.error, countCommand.misses)}
-            </p>
-          </UnderStub>
-        )}
+      <ReceiptStubs journal={receipt} own={receiptOwn} />
+      <ReturnStubs journal={returns} own={returnsOwn} />
+      <CreditStubs journal={credit} own={creditOwn} />
+      <AdjustmentStubs journal={adjustment} own={correcting} />
+      <CountStubs journal={count} own={countOwn} />
       {/* The invoices' and the suppliers' kept operations, as the sale's —
           checked by their button alone, so nothing says the phone checks
           every 20 s (G11; stage 2, money task list, P0-6; В1 (а)). */}
-      {keptInvoice && (
-        <Kept
-          own={invoiceOwn(keptInvoice.body)}
-          title={`${invoiceKept[keptInvoice.body.kind].what} ще не підтверджено`}
-          busy={invoiceCommand.busy}
-          byItself={false}
-          check={{
-            label: invoiceKept[keptInvoice.body.kind].check,
-            run: checkInvoice,
-          }}
-        >
-          <p>{invoiceKept[keptInvoice.body.kind].unknown}</p>
-          {keptInvoice.since && <p>{waitsText(keptInvoice.since)}</p>}
-        </Kept>
-      )}
-      {invoiceSettled && (
-        <Settled own={invoiceOwn(invoiceSettled.body)}>
-          <h3>{`${invoiceKept[invoiceSettled.body.kind].what} записано один раз`}</h3>
-          <p>{invoiceDoneText(invoiceSettled.invoice, invoiceSettled.body)}</p>
-          <button
-            onClick={() => {
-              setInvoiceSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {invoiceSaid !== null && (
-        <UnderStub
-          on={keptInvoice !== null && invoiceOwn(keptInvoice.body)}
-        >
-          <p role="alert">{invoiceSaid}</p>
-        </UnderStub>
-      )}
-      {keptSupplierReturn && (
-        <Kept
-          own={returnOwn(keptSupplierReturn.body.stock_lot_id)}
-          title={`${supplierReturnKept.what} ще не підтверджено`}
-          busy={supplierCommand.busy}
-          byItself={false}
-          check={{
-            label: supplierReturnKept.check,
-            run: checkSupplierReturn,
-          }}
-        >
-          <p>{supplierReturnKept.unknown}</p>
-          {keptSupplierReturn.since && (
-            <p>{waitsText(keptSupplierReturn.since)}</p>
-          )}
-        </Kept>
-      )}
-      {supplierSettled && (
-        <Settled own={returnOwn(supplierSettled.stock_lot_id)}>
-          <h3>{`${supplierReturnKept.what} записано один раз`}</h3>
-          <p>{returnedText(supplierSettled)}</p>
-          <button
-            onClick={() => {
-              setSupplierSettled(null);
-            }}
-          >
-            Зрозуміло
-          </button>
-        </Settled>
-      )}
-      {supplierSaid !== null && (
-        <UnderStub
-          on={
-            keptSupplierReturn !== null &&
-            returnOwn(keptSupplierReturn.body.stock_lot_id)
-          }
-        >
-          <p role="alert">{supplierSaid}</p>
-        </UnderStub>
-      )}
+      <InvoiceStubs journal={invoice} own={invoiceOwn} />
+      <SupplierReturnStubs journal={supplierReturn} own={returnOwn} />
       {/* A kept operation whose own screen this person may no longer open —
           «Каса»'s, a correction of the catalogue's, a store's state: its
           banner over any tab, checked by itself, and what became of it
           said there (decided 2026-12-01, as a kept sale's). */}
       {!canSeeCash && (
-        <KeptAway
-          attempt={
-            cashCommand.busy && cashCommand.firstSend
-              ? null
-              : cashCommand.pending
-          }
-          what={(attempt) => keptCashName(attempt.body)}
-          label={(attempt) => {
-            const name = keptCashName(attempt.body);
-            return `Перевірити ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
-          }}
-          busy={cashCommand.busy}
-          error={cashCommand.error}
-          loaded={fromDisk.has("cash")}
-          check={(attempt) => resolveCashCommand(cashKey, token, attempt)}
-          changed={() => {
-            // As «Каса» reads again what a command of its changed.
-            for (const key of [
-              ["cash-drawer", store.id],
-              ["cash-closes"],
-              ["cash-close"],
-              ["cash-mine", store.id],
-              ["cash-events", store.id],
-              ["cash-method"],
-            ])
-              void cache.invalidateQueries({ queryKey: key });
-          }}
-          said={(error, attempt) =>
-            cashJournalText(
-              error,
-              attempt.body.command,
-              cashCommand.misses,
-              attempt.body.command === "movement"
-                ? directionOf(attempt.body.movement_kind)
-                : undefined,
-            )
-          }
-        />
+        <CashKeptAway journal={cash} loaded={fromDisk.has("cash")} />
       )}
       {!canCorrect && (
-        <KeptAway
-          attempt={
-            correctionCommand.busy && correctionCommand.firstSend
-              ? null
-              : correctionCommand.pending
-          }
-          what={() => "Зміну каталогу"}
-          label={() => "Перевірити результат зміни"}
-          busy={correctionCommand.busy}
-          error={correctionCommand.error}
+        <CorrectionKeptAway
+          journal={correction}
           loaded={fromDisk.has("correction")}
-          check={(attempt) =>
-            resolveCorrectionCommand(correctionKey, token, attempt)
-          }
-          changed={() => {
-            // As «Моделі» reads again what a correction changed.
-            for (const key of [
-              ["catalog-models", store.id],
-              ["catalog-model", store.id],
-              ["catalog-merge-preview"],
-            ])
-              void cache.invalidateQueries({ queryKey: key });
-          }}
-          said={(error) =>
-            keptChangeText(error, "Зміну каталогу", correctionCommand.misses)
-          }
         />
       )}
       {!canManageStores && (
-        <KeptAway
-          attempt={
-            stateCommand.busy && stateCommand.firstSend
-              ? null
-              : stateCommand.pending
-          }
-          what={() => "Зміну стану магазину"}
-          label={() => "Перевірити результат зміни"}
-          busy={stateCommand.busy}
-          error={stateCommand.error}
+        <StoresKeptAway
+          journal={stores}
           loaded={fromDisk.has("stores")}
-          check={(attempt) => resolveStateCommand(storesKey, token, attempt)}
-          changed={() => {
-            // The stores and this person's own, as «Магазини» reads them
-            // again: a store blocked shows so at once.
-            void cache
-              .invalidateQueries({ queryKey: ["stores"] })
-              .then(storesChanged);
-          }}
-          said={(error) =>
-            keptChangeText(error, "Зміну стану магазину", stateCommand.misses)
-          }
+          storesChanged={storesChanged}
         />
       )}
       {/* Which step and which order (orders task list, P1-1), named as the
