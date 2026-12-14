@@ -127,4 +127,32 @@ catch a neighbour this way.
 
 ## On GitHub
 
-(filled in from the pull request's first run)
+The pull request's first run (run 49174860668, 2026-12-13 22:49–23:03 UTC)
+took **13 min 17 s** from start to the last job, against about an hour
+before. Every job started within 4 s of the run; none waited for a runner.
+
+| Job | Took |
+|---|---|
+| backend (lint, types, contracts, unit tests) | 2:16 |
+| backend database tests 1/3 · 2/3 · 3/3 | 6:29 · 5:54 · 5:41 |
+| end to end 1/5 · 2/5 · 3/5 · 4/5 · 5/5 | 13:14 · 12:00 · 12:16 · 12:37 · 12:14 |
+| hot path budgets | 2:49 |
+| backup and restore drill | 1:20 |
+| edge | 1:08 |
+| frontend (lint, types, build) | 1:06 |
+
+The parts are within 1 min 14 s of one another, so the weights measured
+here held on the runner; refreshing them from its own timings would gain
+seconds, not minutes.
+
+**One journey failed in part 3**: `supplier-invoices.spec.ts:488` («an
+invoice is recorded on its own screen…»), with two «Записати накладну». This
+was a race, not a leftover. «Накладні» opens on «Винні зараз»; a store
+that owes nothing — «Центр» on a fresh seed — answers with the empty list,
+which offers «Записати накладну» too. The journey looked for the button
+anywhere on the screen: here the tap came before the list's answer, on the
+runner the answer came first. Running the file alone could not show it,
+since the tap usually wins on this Mac. All seven places the file looks
+for it on the list now look only in the header (`addInvoice`), as
+`suppliers` does. The journeys on «Нова накладна» use the form's own button
+and are unchanged.
