@@ -380,6 +380,12 @@ Database integration tests need a real PostgreSQL and are skipped without one. T
 set `BIRKA_TEST_DATABASE_URL` to a migrated test database. A skipped run is never evidence
 that the database behaviour works.
 
+CI runs the database tests in three parts at once, each on its own PostgreSQL:
+`pytest -m integration --shard 2/3` runs the second part, the same files CI's second job
+runs (whole files, balanced by `backend/tests/durations.json`; see `backend/tests/sharding.py`).
+The journeys split into five the same way: `BIRKA_E2E_SHARD=2/5 npx playwright test`
+(`frontend/e2e/sharding.ts`).
+
 With Docker installed, a local PostgreSQL 17 (same image and locale as CI) and the whole CI
 backend pipeline, including the "integration tests really ran" assertion, are one command:
 

@@ -2363,7 +2363,11 @@ for (const [name, theme] of [
       ["Накладні", "Записати накладну"],
     ] as const) {
       await section(page, screen);
-      const pressed = page.getByRole("button", { name: verb, exact: true });
+      // The title's own verb: on a fresh seed «Центр» has no invoice yet,
+      // and the empty list says «Записати накладну» too (CI in parts).
+      const pressed = page
+        .locator("header")
+        .getByRole("button", { name: verb, exact: true });
       const change = page
         .locator(".store-line")
         .getByRole("button", { name: "Змінити магазин", exact: true });

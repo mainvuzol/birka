@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { shardMatch } from "./e2e/sharding";
+
+// BIRKA_E2E_SHARD=I/N: only the spec files of part I of N (e2e/sharding.ts),
+// as each of CI's e2e jobs runs them.
+const shard = process.env.BIRKA_E2E_SHARD;
 
 export default defineConfig({
   testDir: "./e2e",
+  ...(shard ? { testMatch: shardMatch(shard) } : {}),
   workers: 1,
   timeout: 30000,
   use: { baseURL: "http://127.0.0.1:5178", trace: "retain-on-failure" },

@@ -10,6 +10,7 @@ import {
   rowNamed,
   toTill,
   section,
+  stockedOnce,
   storeLine,
   tapSize,
   tillWays,
@@ -37,6 +38,9 @@ interface Fixture {
   owner_telegram_user_id: string;
   network_centre_manager_telegram_user_id: string;
   network_centre_cashier_telegram_user_id: string;
+  network_centre_seller_telegram_user_id: string;
+  network_centre_store_id: string;
+  network_shared_location_id: string;
 }
 const fixture = JSON.parse(
   readFileSync(
@@ -47,11 +51,8 @@ const fixture = JSON.parse(
 // «Ліда»: the default seller's rights, at «Центр» alone.
 const lida = fixture.network_centre_cashier_telegram_user_id;
 
-function launch(
-  telegramUserId: string,
-  name: string,
-  theme?: Record<string, string>,
-): string {
+/** Launch data signed as Telegram signs it, for `telegramUserId`. */
+function initData(telegramUserId: string, name: string): string {
   const fields = new URLSearchParams({
     auth_date: String(Math.floor(Date.now() / 1000)),
     user: `{"id":${telegramUserId},"first_name":"${name}"}`,
@@ -64,10 +65,30 @@ function launch(
     .update("123456:TEST-TOKEN-not-a-real-secret")
     .digest();
   fields.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
-  const hash = new URLSearchParams({ tgWebAppData: fields.toString() });
+  return fields.toString();
+}
+
+function launch(
+  telegramUserId: string,
+  name: string,
+  theme?: Record<string, string>,
+): string {
+  const hash = new URLSearchParams({
+    tgWebAppData: initData(telegramUserId, name),
+  });
   if (theme) hash.set("tgWebAppThemeParams", JSON.stringify(theme));
   return `/#${hash.toString()}`;
 }
+
+// «Склад мережі», which Ліда sells from, has had something recorded in it
+// (`stockedOnce`): on a fresh seed, in one of CI's parts, it may not yet.
+test.beforeAll(async ({ playwright }, testInfo) => {
+  await stockedOnce(playwright.request, testInfo.project.use.baseURL ?? "", {
+    initData: initData(fixture.network_centre_seller_telegram_user_id, "Ганна"),
+    storeId: fixture.network_centre_store_id,
+    locationId: fixture.network_shared_location_id,
+  });
+});
 
 /** «Продати | Повернути» (navigation task list, P0-1). */
 function saleOrReturn(page: Page): Locator {

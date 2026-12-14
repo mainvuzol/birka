@@ -1,5 +1,6 @@
 import { expect, test as base } from "@playwright/test";
-import type { Locator, Page, Route } from "@playwright/test";
+import type { APIRequest, Locator, Page, Route } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { icons } from "../src/shared/icons";
 
 /**
@@ -879,6 +880,80 @@ export async function sellsFrom(page: Page, locationId: string): Promise<void> {
       if (!String(error).includes("Route is already handled")) throw error;
     }
   });
+}
+
+/**
+ * `locationId` has something recorded in it: at a warehouse that still awaits
+ * its first stock the till offers paper alone, its search not shown (owner
+ * decisions, 2026-10-02 and 2026-10-16). In a whole run the journeys before
+ * received into the network's warehouses long since; in one of CI's parts,
+ * on a fresh seed, one may still wait — then whoever `initData` signs in,
+ * holding the catalogue's and the delivery's rights at `storeId`, receives a
+ * coat of a model of their own into it. Nothing is done where it does not
+ * wait, so a whole run is left as it was (CI in parts, 2026-12-13). Before
+ * the file's first journey.
+ */
+export async function stockedOnce(
+  request: APIRequest,
+  baseURL: string,
+  place: { initData: string; storeId: string; locationId: string },
+): Promise<void> {
+  const api = await request.newContext({ baseURL });
+  try {
+    const auth = await api.post("/api/v1/auth/telegram", {
+      data: { init_data: place.initData },
+    });
+    expect(auth.status()).toBe(200);
+    const { access_token } = (await auth.json()) as { access_token: string };
+    const headers = { Authorization: `Bearer ${access_token}` };
+    const read = await api.get(
+      `/api/v1/stock-locations?store_id=${place.storeId}`,
+      { headers },
+    );
+    expect(read.status()).toBe(200);
+    const rows = (await read.json()) as {
+      id: string;
+      awaiting_first_stock: boolean;
+    }[];
+    const row = rows.find((one) => one.id === place.locationId);
+    expect(row).toBeDefined();
+    if (!row?.awaiting_first_stock) return;
+    const created = await api.post("/api/v1/catalog/products", {
+      headers: { ...headers, "Idempotency-Key": randomUUID() },
+      data: {
+        store_id: place.storeId,
+        concept: `Перший приход ${randomUUID().slice(0, 8)}`,
+        variant: { color: "графіт" },
+        sizes: [{ system: "ALPHA", code: "M" }],
+      },
+    });
+    expect(created.status()).toBe(201);
+    const product = (await created.json()) as {
+      product_variant_id: string;
+      sizes: { size_id: string }[];
+    };
+    const receipt = await api.post("/api/v1/inventory/receipts", {
+      headers: { ...headers, "Idempotency-Key": randomUUID() },
+      data: {
+        store_id: place.storeId,
+        location_id: place.locationId,
+        command_id: randomUUID(),
+        lines: [
+          {
+            product_variant_id: product.product_variant_id,
+            size_id: product.sizes[0]?.size_id ?? "",
+            quantity: 1,
+            acquisition_type: "PURCHASE",
+            unit_cost: null,
+          },
+        ],
+        notes: null,
+      },
+    });
+    expect(receipt.status()).toBe(201);
+  } finally {
+    await api.dispose();
+  }
 }
 
 /**

@@ -139,6 +139,15 @@ async function at(
   await openStore(page, "Центр CENTRE");
 }
 
+/** «Записати накладну» by the title. A store that owes nothing says it
+ * under «Винні зараз» too, once its list is read: a tap racing that read
+ * met two (CI in parts, 2026-12-14). */
+function addInvoice(page: Page): Locator {
+  return page
+    .locator("header")
+    .getByRole("button", { name: "Записати накладну", exact: true });
+}
+
 /** «Накладні» at «Центр», as this person. */
 async function invoicesAt(
   page: Page,
@@ -494,17 +503,13 @@ test("an invoice is recorded on its own screen and paid in parts until it is set
   await invoicesAt(page, hanna);
   // «+» by the title, and nothing else: the list is read as it opens and
   // as the app comes back (audit 2026-11-13; chosen in chat 2026-11-15).
-  await expect(
-    page.getByRole("button", { name: "Записати накладну", exact: true }),
-  ).toBeVisible();
+  await expect(addInvoice(page)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Оновити", exact: true }),
   ).toHaveCount(0);
   // «+» by the title: a screen of its own, nothing chosen beforehand, no
   // native list anywhere (stage 2, money task list, P0-1, P0-3).
-  await page
-    .getByRole("button", { name: "Записати накладну", exact: true })
-    .click();
+  await addInvoice(page).click();
   await expect(
     page.getByRole("heading", { name: "Нова накладна", level: 1 }),
   ).toBeVisible();
@@ -2426,10 +2431,7 @@ test("inside Telegram a payment kept on the phone asks before Бірка closes 
 
   // «Нова накладна»: nothing typed, nothing asked; a supplier chosen, it
   // asks; «←» lets it go.
-  const newInvoice = page.getByRole("button", {
-    name: "Записати накладну",
-    exact: true,
-  });
+  const newInvoice = addInvoice(page);
   await newInvoice.click();
   await expect(
     page.getByRole("heading", { name: "Нова накладна", level: 1 }),
@@ -2486,9 +2488,7 @@ test("inside Telegram «Нова накладна» refused at «Записат�
   const hand = () => told(page, "web_app_trigger_haptic_feedback");
   const error = { type: "notification", notification_type: "error" };
   await invoicesAt(page, hanna, { telegram: true });
-  await page
-    .getByRole("button", { name: "Записати накладну", exact: true })
-    .click();
+  await addInvoice(page).click();
   await expect(
     page.getByRole("heading", { name: "Нова накладна", level: 1 }),
   ).toBeVisible();
@@ -3092,10 +3092,7 @@ for (const [name, theme] of [
 
     // «Записати накладну» in words, its «+» before them, by the title or
     // under it, nothing cut or wider than the phone (P2-4).
-    const make = page.getByRole("button", {
-      name: "Записати накладну",
-      exact: true,
-    });
+    const make = addInvoice(page);
     await expect(make).toHaveText("Записати накладну");
     await expect(make.locator("svg.icon")).toHaveCount(1);
     expect(await drawn(make, "plus")).toBe(true);
@@ -3355,9 +3352,7 @@ for (const [name, theme] of [
     // the field wrong and described by it, «Записати накладну» held, nothing
     // sent (P2-3 (б)).
     await back(page, "Накладні").click();
-    await page
-      .getByRole("button", { name: "Записати накладну", exact: true })
-      .click();
+    await addInvoice(page).click();
     await expect(
       page.getByRole("heading", { name: "Нова накладна", level: 1 }),
     ).toBeVisible();
@@ -3540,9 +3535,7 @@ test("a part of an invoice is paid in four taps from «Гроші», a new invoi
     .getByRole("article", { name: "Ви винні постачальникам" })
     .getByRole("button", { name: /^Накладні магазину / })
     .click();
-  await page
-    .getByRole("button", { name: "Записати накладну", exact: true })
-    .click();
+  await addInvoice(page).click();
   await page
     .getByRole("button", { name: "Постачальник Оберіть", exact: true })
     .click();

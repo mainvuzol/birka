@@ -9,6 +9,7 @@ import {
   openStore,
   section,
   sellsFrom,
+  stockedOnce,
   toTill,
 } from "./fixtures";
 import type { Page } from "@playwright/test";
@@ -34,6 +35,7 @@ interface Fixture {
   network_centre_seller_telegram_user_id: string;
   network_market_seller_telegram_user_id: string;
   network_market_store_id: string;
+  network_centre_store_id: string;
   network_shared_location_id: string;
 }
 const fixture = JSON.parse(
@@ -62,6 +64,17 @@ function initData(telegramUserId: string): string {
   fields.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
   return fields.toString();
 }
+
+// «Склад мережі», which the till at «Центр» sells from here, has had
+// something recorded in it (`stockedOnce`): on a fresh seed, in one of CI's
+// parts, it may not yet.
+test.beforeAll(async ({ playwright }, testInfo) => {
+  await stockedOnce(playwright.request, testInfo.project.use.baseURL ?? "", {
+    initData: initData(owner),
+    storeId: fixture.network_centre_store_id,
+    locationId: fixture.network_shared_location_id,
+  });
+});
 
 /** The app, opened from Telegram by this person. */
 async function openAs(page: Page, telegramUserId: string): Promise<void> {
