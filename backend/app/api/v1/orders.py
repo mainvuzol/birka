@@ -222,7 +222,7 @@ async def list_page(
     scope: ScopeDep,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
     waybill: Annotated[CleanText | None, Query(max_length=64)] = None,
     # The open ones, the closed, the collected, or the cancelled and come
     # back (orders task list, P0-1; audit 2026-11-20, orders-cash Н3 (б)),

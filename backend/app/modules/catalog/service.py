@@ -89,6 +89,13 @@ SIZE_SYSTEM_NAMES: dict[SizeSystemCode, str] = {
 NAME_LIMIT = 200  # canonical_concept, source_identity
 TERM_LIMIT = 120  # business_category, garment_type, attribute_term
 
+# The sizes an organization keeps at most. A shop's sizes are a few dozen: a
+# safety limit, not a rule of the business. Whoever may make a model may name
+# a new size, and without it could add sizes without end, which every list
+# of sizes then carries and nobody can take away but by hand (security
+# review 2026-12-14, LOGIC-1).
+SIZE_LIMIT = 1000
+
 
 def normalize_label(value: str, *, limit: int) -> str:
     """Casefold and collapse whitespace. Nothing else.
@@ -849,6 +856,19 @@ async def _resolve_sizes(
                 size_id=size_id, system=system, code=code, created=False, typed=draft.code
             )
         resolved[spelling.lower()] = result
+    if any(result.created for result in resolved.values()):
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(Size)
+            .where(Size.organization_id == organization_id, Size.is_unknown.is_(False))
+        )
+        if (kept or 0) > SIZE_LIMIT:
+            # The request's transaction takes back the sizes it made.
+            raise ValidationFailedError(
+                f"An organization keeps at most {SIZE_LIMIT} sizes",
+                reason="TOO_MANY_SIZES",
+                limit=SIZE_LIMIT,
+            )
     return tuple(resolved[spelling.lower()] for _, spelling in ordered)
 
 

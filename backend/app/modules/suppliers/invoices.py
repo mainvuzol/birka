@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
 from app.core.errors import (
+    DomainError,
     IdempotencyConflictError,
     NotFoundError,
     PermissionDeniedError,
@@ -301,7 +302,7 @@ async def _own_entry(
     command_id: uuid.UUID,
     fingerprint: str,
     invoice: SupplierInvoice,
-    refusal: PermissionDeniedError,
+    refusal: DomainError,
 ) -> InvoiceView:
     """What a payment, a set-off or a write-off resent by whoever made it
     recorded, once they may no longer make it; never a new one (decided
@@ -545,12 +546,28 @@ async def _paying_store(
     if states[paying] is not StoreState.ACTIVE:
         raise StoreNotTradingError(store_id=str(paying), state=states[paying].value)
     if paying != invoice.store_id and states[invoice.store_id] is StoreState.ACTIVE:
-        raise ValidationFailedError(
-            "The store that owes pays its invoices while it trades",
-            reason="PAID_WHERE_OWED",
-            store_id=str(invoice.store_id),
-        )
+        raise _not_where_owed(invoice)
     return paying
+
+
+async def _open_to_others(
+    session: AsyncSession, *, scope: RequestScope, invoice: SupplierInvoice
+) -> bool:
+    """Whether a store other than the one that owes may act on this invoice
+    now: only while that one does not trade (`_paying_store`; owner
+    decision, 2026-10-01)."""
+    state = await store_state(
+        session, organization_id=scope.organization_id, store_id=invoice.store_id
+    )
+    return state is not StoreState.ACTIVE
+
+
+def _not_where_owed(invoice: SupplierInvoice) -> ValidationFailedError:
+    return ValidationFailedError(
+        "The store that owes pays its invoices while it trades",
+        reason="PAID_WHERE_OWED",
+        store_id=str(invoice.store_id),
+    )
 
 
 def _still_owed(invoice: SupplierInvoice) -> None:
@@ -599,6 +616,19 @@ async def pay(
         session, scope=scope, command_id=command_id, fingerprint=fingerprint, invoice=invoice
     )
     if replay is not None:
+        if elsewhere and not await _open_to_others(session, scope=scope, invoice=invoice):
+            # Paid in another store while the one that owes did not trade;
+            # it trades again, and its invoices are its own business: the
+            # resend is answered its own entry alone (security review
+            # 2026-12-14, as a debt's, DATA-1).
+            return await _own_entry(
+                session,
+                scope=scope,
+                command_id=command_id,
+                fingerprint=fingerprint,
+                invoice=invoice,
+                refusal=_not_where_owed(invoice),
+            )
         return replay
     # Under the invoice's lock, and nothing recorded under this command: every
     # refusal from here on proves it recorded nothing, and says so (ADR-0013
@@ -880,7 +910,21 @@ async def cancel_entry(
         Permission.SUPPLIER_DEBT, (at_store_id or invoice.store_id) if payment else invoice.store_id
     )
     why = clean_reason(reason)
-    if await _cancellation_of(session, entry_id=entry.id) is not None:
+    cancelled = await _cancellation_of(session, entry_id=entry.id)
+    if cancelled is not None:
+        if (
+            payment
+            and at_store_id not in (None, invoice.store_id)
+            and not await _open_to_others(session, scope=scope, invoice=invoice)
+        ):
+            # Asked from another store once the one that owes trades again:
+            # its invoice is its own business. Whoever cancelled it there is
+            # answered what is left, with no entry; anyone else as a new
+            # cancel from there would be (security review 2026-12-14,
+            # AUTHZ-1).
+            if cancelled.created_by_user_id != scope.user_id:
+                raise _not_where_owed(invoice)
+            return await _own_view(session, invoice, entry_id=None)
         return await view(session, invoice)
     if entry.kind == InvoiceEntryKind.WRITE_OFF.value or invoice.status in {
         InvoiceStatus.WRITTEN_OFF.value,

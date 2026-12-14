@@ -24,6 +24,7 @@ from aiogram.exceptions import (
     TelegramNotFound,
     TelegramUnauthorizedError,
 )
+from aiogram.types import LinkPreviewOptions
 
 # Telegram's own limit for one message.
 MAX_TEXT = 4096
@@ -62,6 +63,10 @@ async def send_message(
             chat_id=chat_id,
             text=text[:MAX_TEXT],
             parse_mode=None,
+            # A seller's own words reach the owner's chat (a close's reason):
+            # a link among them is shown as text, never as a preview drawn
+            # from somewhere else (security review 2026-12-14).
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             disable_notification=silent,
             request_timeout=timeout,
         )

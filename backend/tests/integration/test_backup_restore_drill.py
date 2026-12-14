@@ -17,6 +17,7 @@ import json
 import os
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import time
@@ -264,6 +265,33 @@ async def test_kept_copies_stay_for_inspection_and_are_never_the_source(source, 
                 text(f'DROP DATABASE IF EXISTS "{report["scratch_database"]}" WITH (FORCE)')
             )
         await admin.dispose()
+
+
+async def test_the_plaintext_is_the_owners_alone_from_its_first_byte(source, tmp_path, monkeypatch):
+    """The read-only user that collects the encrypted copies is served this
+    whole directory (backup-restore runbook, step 3): a night's plaintext is
+    never readable by it — neither while `pg_dump` writes it, nor once it is
+    whole, nor when a stopped night left one behind (security review
+    2026-12-14, INFRA-1)."""
+    database, _ = source
+    taken = datetime(2026, 12, 14, 1, 15, tzinfo=UTC)
+    left = tmp_path / f".birka-{taken:%Y%m%dT%H%M%SZ}.dump.partial"
+    left.write_bytes(b"a stopped night's start")
+    left.chmod(0o644)
+    seen: list[int] = []
+    real = backup_module.run
+
+    async def watched(executable, *args, **kwargs):
+        written = [Path(arg.removeprefix("--file=")) for arg in args if arg.startswith("--file=")]
+        seen.extend(stat.S_IMODE(path.stat().st_mode) for path in written)
+        return await real(executable, *args, **kwargs)
+
+    monkeypatch.setattr(backup_module, "run", watched)
+    manifest = await back_up(database, tmp_path, now=taken)
+
+    assert seen == [0o600], "pg_dump writes into a file only its owner reads"
+    assert stat.S_IMODE((tmp_path / manifest["archive"]).stat().st_mode) == 0o600
+    assert not left.exists()
 
 
 async def test_a_backup_is_never_overwritten(source, tmp_path):

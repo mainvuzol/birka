@@ -42,11 +42,13 @@ from app.main import create_app
 from app.modules.audit.models import AuditLog
 from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, Permission, RoleCode
 from app.modules.authz.scope import RequestScope
+from app.modules.catalog import service as catalog_service
 from app.modules.catalog.models import (
     BusinessCategory,
     CanonicalConcept,
     ProductFamily,
     ProductVariant,
+    Size,
     SizeSystemCode,
 )
 from app.modules.catalog.service import ProductDraft, SizeDraft, VariantDraft
@@ -1049,6 +1051,44 @@ async def test_two_sellers_naming_one_product_at_once_get_one_family(maker):
         # "Лоран" ends up with exactly two families — Belardi and Ponte. The
         # race added one row, not two.
         assert len(siblings) == 2
+
+
+async def test_an_organization_keeps_at_most_its_limit_of_sizes(maker, monkeypatch):
+    """Security review 2026-12-14, LOGIC-1: whoever may make a model may name a
+    new size, so the sizes an organization keeps are bounded — a safety
+    limit, far above a shop's few dozen. A model that would pass it is
+    refused whole, and none of its new sizes stays; one naming sizes already
+    kept is made as before."""
+    shop = await make_shop(maker)
+    async with maker() as session:
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(Size)
+            .where(Size.organization_id == shop.organization_id, Size.is_unknown.is_(False))
+        )
+    monkeypatch.setattr(catalog_service, "SIZE_LIMIT", kept + 2)
+    over = [{"system": "NUMERIC_EU", "code": code} for code in ("52", "54", "56")]
+    async with api(maker, shop.scope()) as client:
+        refused = await create_product(client, product_payload(shop, sizes=over))
+        assert refused.status_code == 422, refused.text
+        details = refused.json()["details"]
+        assert (details["reason"], details["limit"]) == ("TOO_MANY_SIZES", kept + 2)
+        async with maker() as session:
+            assert (
+                await session.scalar(
+                    select(func.count())
+                    .select_from(Size)
+                    .where(
+                        Size.organization_id == shop.organization_id,
+                        Size.code.in_(["52", "54", "56"]),
+                    )
+                )
+                == 0
+            )
+        within = await create_product(client, product_payload(shop, sizes=over[:2]))
+        assert within.status_code == 201, within.text
+        again = await create_product(client, product_payload(shop, concept="Мілан", sizes=over[:2]))
+        assert again.status_code == 201, again.text
 
 
 async def test_sizes_are_inserted_in_a_total_order_whatever_was_listed(maker, engine):

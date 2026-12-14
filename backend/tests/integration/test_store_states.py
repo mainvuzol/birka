@@ -698,6 +698,91 @@ async def test_debts_of_a_store_that_does_not_trade_are_paid_at_one_that_does(ma
         not_trading(await client.get(f"/api/v1/credits/{credit_id}"), "BLOCKED")
 
 
+async def test_a_payment_taken_elsewhere_resent_once_the_debt_is_not_that_stores_reads_only_its_own(
+    maker,
+):
+    """Security review 2026-12-14, DATA-1: a payment taken at a store that
+    trades on the debt of one that does not answered the whole debt then. Sent
+    again once the store that sold trades, or once nothing is owed, it is
+    answered as `read_credit` would answer that store now: never the
+    customer's phone, nor a colleague's later entries — their own entry
+    alone, with the debt's sums."""
+    net = await network(maker)
+    variant, size = await stocked(maker, net, net.shops.shared_warehouse)
+    async with as_(maker, net, net.child_seller) as client:
+        sale = await client.post(
+            "/api/v1/sales",
+            json=sale_body(net.shops.child_store, net.shops.shared_warehouse, variant, size)
+            | {
+                "credit": {
+                    "customer_name": f"Ірина-{uuid.uuid4().hex[:6]}",
+                    "customer_phone": "0671234567",
+                    "paid_now": "500.00",
+                }
+            },
+            headers=key(),
+        )
+    assert sale.status_code == 201, sale.text
+    credit_id = sale.json()["credit"]["credit_id"]
+
+    def payment(amount: str, command: str, store: uuid.UUID | None = None) -> dict:
+        return {"command_id": command, "amount": amount, "payment_method": "CASH"} | (
+            {"store_id": str(store)} if store else {}
+        )
+
+    first, closing = str(uuid.uuid4()), str(uuid.uuid4())
+    assert (await set_state(maker, net, "BLOCKED")).status_code == 200
+    async with as_(maker, net, net.seller) as client:
+        paid = await client.post(
+            f"/api/v1/credits/{credit_id}/payments",
+            json=payment("400.00", first, net.shops.primary_store),
+        )
+    assert paid.status_code == 201, paid.text
+    assert paid.json()["customer_phone"] is not None, "the whole debt, while it was the store's"
+
+    # The store that sold trades again, and its own seller takes a payment.
+    assert (await set_state(maker, net, "ACTIVE")).status_code == 200
+    async with as_(maker, net, net.child_seller) as client:
+        colleague = await client.post(
+            f"/api/v1/credits/{credit_id}/payments", json=payment("100.00", str(uuid.uuid4()))
+        )
+    assert colleague.status_code == 201, colleague.text
+
+    async with as_(maker, net, net.seller) as client:
+        again = await client.post(
+            f"/api/v1/credits/{credit_id}/payments",
+            json=payment("400.00", first, net.shops.primary_store),
+        )
+        assert (
+            await client.get(
+                f"/api/v1/credits/{credit_id}", params={"store_id": str(net.shops.primary_store)}
+            )
+        ).status_code == 403
+    assert again.status_code == 201, again.text
+    body = again.json()
+    assert body["customer_phone"] is None
+    assert [(e["amount"], e["taken_at"]) for e in body["entries"]] == [("400.00", "Основний")]
+    assert (body["paid"], body["owed"]) == ("1000.00", "500.00")
+
+    # Not trading again, the rest paid there: the debt is closed.
+    assert (await set_state(maker, net, "BLOCKED")).status_code == 200
+    async with as_(maker, net, net.seller) as client:
+        settled = await client.post(
+            f"/api/v1/credits/{credit_id}/payments",
+            json=payment("500.00", closing, net.shops.primary_store),
+        )
+        assert settled.status_code == 201, settled.text
+        assert settled.json()["status"] != "OPEN"
+        assert settled.json()["customer_phone"] is not None, "the payment that closed it"
+        resent = await client.post(
+            f"/api/v1/credits/{credit_id}/payments",
+            json=payment("500.00", closing, net.shops.primary_store),
+        )
+    assert resent.status_code == 201, resent.text
+    assert resent.json()["customer_phone"] is None
+    assert [e["amount"] for e in resent.json()["entries"]] == ["500.00"]
+
+
 async def test_a_debt_elsewhere_is_found_by_the_whole_phone_and_only_while_owed(maker):
     """Owner decisions, 2026-10-10: a store that trades finds a debt of one
     that does not by the customer's whole phone, however it is written, and

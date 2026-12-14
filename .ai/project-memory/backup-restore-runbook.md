@@ -244,8 +244,12 @@ passed restores with them.
    `scripts.app_role`, nor step 4:** they would fill the database, and
    step 4 here restores only into an empty one, as going back on the same
    server empties it first ([going back](server-runbook.md#going-back)).
-   Copy `birka.dump` to `infra/backups/` (or the
-   `BIRKA_BACKUP_DIR` the `.env` names), then build and bring up `db` only:
+   Copy `birka.dump` to the server as a file only you read, **never into
+   `infra/backups/`**: the owner's computer collects from there (step 3 of
+   setting up), and a plaintext copy is the whole database with every
+   customer's name and phone (security review 2026-12-14). For example
+   `install -m 600 birka.dump ~/birka.dump`. Then build and bring up `db`
+   only:
    ```sh
    export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
    docker compose build
@@ -255,9 +259,10 @@ passed restores with them.
 4. Restore into the empty database, from `infra/`, through the database's
    own container:
    ```sh
-   docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < backups/birka.dump
+   docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < ~/birka.dump
    ```
-   The container holds the user, the password and the database from `.env`,
+   Your own shell reads the file and hands it to the container, so it
+   need be nowhere the containers see. The container holds the user, the password and the database from `.env`,
    and takes a local connection without a password; the single quotes keep
    those names for its shell. The server's own shell has not read `.env`:
    `$POSTGRES_PASSWORD` typed there is empty, and `pg_restore` would ask for
@@ -279,7 +284,9 @@ passed restores with them.
    «Покупці», with the names and phones of customers erased since (step
    7), until the sign-out is made again (rehearsed 2026-12-05,
    [report](restore-erasures-access-rehearsal-2026-12-05-report.md)). Then `docker compose up -d`, sign in and open a stock
-   view. Delete the plaintext `birka.dump` once the shop is running.
+   view. Delete the plaintext `birka.dump` once the shop is running: on
+   the server (`rm ~/birka.dump`) and on the owner's computer, where step 2
+   opened it.
 7. **Customers erased since that night** (owner, 2026-10-09;
    [ADR-0015](../decisions/ADR-0015-customer-data-retention.md)). The
    `backup-watch` service erases again, within the hour of starting, every

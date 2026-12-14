@@ -505,6 +505,22 @@ async def pay(
         credit_id=credit.id,
     )
     if replay is not None:
+        if taking != credit.store_id and not await _readable_elsewhere(
+            session, organization_id=scope.organization_id, credit=credit
+        ):
+            # Taken in another store while the one that sold did not trade.
+            # Once it trades again, or nothing is owed any more, the debt is
+            # no longer that store's to read (`read_credit`): the resend is
+            # answered as to one who may no longer read debts — their own
+            # entry alone, and no phone (security review 2026-12-14, DATA-1).
+            return await _own(
+                session,
+                scope=scope,
+                command_id=command_id,
+                fingerprint=fingerprint,
+                credit_id=credit.id,
+                refusal=ForbiddenStoreError(store_id=str(credit.store_id)),
+            )
         return replay
     # Under the debt's row lock, and no entry under this command: every
     # refusal from here on proves the payment recorded nothing, and says so
@@ -916,21 +932,26 @@ async def read_credit(
         scope.require(Permission.SALE_CREDIT, credit.store_id)
     else:
         scope.require(Permission.SALE_CREDIT, at_store_id)
-        if (
-            await store_state(
-                session, organization_id=scope.organization_id, store_id=credit.store_id
-            )
-            is StoreState.ACTIVE
+        if not await _readable_elsewhere(
+            session, organization_id=scope.organization_id, credit=credit
         ):
-            # Another store's debt is no business of this one while it trades.
-            raise ForbiddenStoreError(store_id=str(credit.store_id))
-        if credit.status != CreditStatus.OPEN.value:
-            # Only what is still owed is another store's business (owner
-            # decision, 2026-10-10). What was paid or written off is read in
-            # the store itself, by the network's owner and managers; the
-            # payment that closed it answered so when it was taken.
             raise ForbiddenStoreError(store_id=str(credit.store_id))
     return await view(session, credit)
+
+
+async def _readable_elsewhere(
+    session: AsyncSession, *, organization_id: uuid.UUID, credit: CustomerCredit
+) -> bool:
+    """Whether a store other than the one that sold may read this debt now.
+
+    Another store's debt is no business of this one while it trades; and only
+    what is still owed is (owner decision, 2026-10-10). What was paid or
+    written off is read in the store itself, by the network's owner and
+    managers; the payment that closed it answered so when it was taken."""
+    if credit.status != CreditStatus.OPEN.value:
+        return False
+    state = await store_state(session, organization_id=organization_id, store_id=credit.store_id)
+    return state is not StoreState.ACTIVE
 
 
 async def credit_for_sale(session: AsyncSession, *, sale_id: uuid.UUID) -> CreditView | None:

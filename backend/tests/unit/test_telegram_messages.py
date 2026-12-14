@@ -69,6 +69,7 @@ async def test_a_message_goes_as_plain_text_to_the_persons_chat():
     assert request.chat_id == 42
     assert request.text == "⚠️ <b>not markup</b>"
     assert request.parse_mode is None
+    assert request.link_preview_options.is_disabled is True
     assert request.disable_notification is False
     assert telegram.closed
 

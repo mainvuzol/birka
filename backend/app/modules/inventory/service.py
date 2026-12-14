@@ -22,7 +22,9 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass
 
-from sqlalchemy import case, delete, func, literal, or_, select
+from sqlalchemy import bindparam, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -939,12 +941,19 @@ async def stock_for_sale(
             )
         statement = statement.where(Inventory.product_variant_id.in_(matched))
     # Receiving's order of sizes; "size not known" is not among them, and
-    # comes last.
-    ranks = {
-        option.size_id: rank
-        for rank, option in enumerate(await real_sizes(session, organization_id=organization_id))
-    }
-    size_order = case(ranks, value=Inventory.size_id, else_=len(ranks)) if ranks else literal(0)
+    # comes last. One array parameter however many sizes there are: a CASE of
+    # one branch a size took two parameters a size, and an organization with
+    # some sixteen thousand of them refused every search here (security
+    # review 2026-12-14, LOGIC-1).
+    ranked = [
+        option.size_id for option in await real_sizes(session, organization_id=organization_id)
+    ]
+    size_order = func.coalesce(
+        func.array_position(
+            bindparam("size_ranks", ranked, type_=ARRAY(PG_UUID(as_uuid=True))), Inventory.size_id
+        ),
+        len(ranked) + 1,
+    )
     rows = (
         await session.scalars(
             statement.order_by(

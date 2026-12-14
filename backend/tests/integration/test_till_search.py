@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.api.deps import get_current_scope, session_dependency
@@ -299,6 +299,28 @@ async def test_the_list_reads_by_name_with_each_model_s_sizes_in_order(maker):
     assert whole.json()["items"][4]["size_is_unknown"] is True
     # «а» is in all three names: the same list.
     assert rows(searched) == rows(whole)
+
+
+async def test_the_list_answers_whatever_number_of_sizes_the_organization_has(maker):
+    """Security review 2026-12-14, LOGIC-1: the list was ordered by a CASE of
+    one branch a size, two parameters a size, and an organization with some
+    sixteen thousand sizes went past the driver's 32 767: every search
+    refused. One array parameter now, the order the same."""
+    async with maker() as session:
+        shop = await make_shop(session)
+    known = await sizes(maker, shop, "L", "S", "M")
+    async with maker() as session:
+        system_id = await session.scalar(select(Size.size_system_id).where(Size.id == shop.size_id))
+        await session.execute(
+            insert(Size),
+            [{"size_system_id": system_id, "code": f"Z{n:05d}"} for n in range(17_000)],
+        )
+        await session.commit()
+    await stock(maker, shop, shop.variant_id, {known[code]: 1 for code in ("L", "M", "S")})
+    async with client_for(maker, shop) as client:
+        whole = await listed(client, shop)
+    assert whole.status_code == 200, whole.text
+    assert rows(whole) == [("Лоран шоколад", "S"), ("Лоран шоколад", "M"), ("Лоран шоколад", "L")]
 
 
 async def test_ukrainian_letters_read_in_the_alphabet_s_order(maker):

@@ -1841,3 +1841,77 @@ advisory published that day (16:43 UTC), after the last run that passed it:
   refreshed (its lock test says so, and only that).
 - **What remains:** the server takes it at its next image build, after the
   merge — a deploy, which is the owner's.
+
+## Security review — 2026-12-14
+
+The whole app, read in five areas at once before the public domain
+([report](security-review-2026-12-14-report.md)). Four findings fixed, one
+and an older decision put to the owner (№ 106, № 107). What stays open, none
+of it reachable by someone outside the network today:
+
+- **A name a person gives themselves** (№ 106). Sign-in takes the name
+  Telegram has for the person every time, and records show it as it is now:
+  a seller renamed after a colleague is shown as her, past records too,
+  and so is the owner's message of a short drawer. The audit log's person
+  is the true one. Until the owner answers: as now.
+- **Other stores' invoices, all of them** (№ 107). The list of invoices of
+  the stores that do not trade shows another store's managers every status
+  and its whole history. Until the owner answers: as now.
+- **A body is read before its sender is known.** Every POST, sign-in among
+  them, parses its JSON before the session or the limit per address is
+  checked, and the edge allows 1 MB to any `/api/*` path (the stock file
+  needs it). A smaller limit for every other path waits on measuring the
+  largest body each sends; the CI's edge check sends its 999 000 bytes to
+  the sign-in path and would move with it.
+- **Launch data older than a sign-out.** A sign-out raises the epoch to the
+  seconds since 2026-01-01, so launch data signed before it could be
+  refused by its `auth_date`. Not done: a phone that is lost with Telegram
+  signed in makes new launch data anyway (the recorded risk of a lost
+  phone's Telegram session), and an epoch raised by a server clock running
+  ahead would refuse everyone's fresh launch data until the clock caught
+  up. Captured launch data stays usable for its hour (R4, recorded).
+- **Launch data from the query string.** The page reads `tgWebAppData` from
+  the hash and, failing that, the query, as Telegram's clients pass it. A
+  crafted link opened outside Telegram could sign its opener in as the
+  member whose fresh launch data it carries: an insider's trick with
+  little to gain. Kept until a real phone and Telegram Desktop are checked
+  without the query (release checklist, rows 24 and 26).
+- **`/api/v1/ready` touches the database** for anyone, uncached, with no
+  limit per address. Cheap per call; a cache of a second or two would bound
+  it.
+- **Rows locked before the right is checked.** A payment or write-off on a
+  debt, an invoice's commands, a store's state change and a drawer movement
+  lock their row before refusing someone who may not act on it; «Брак»'s
+  take and confirm do not hold the store's state against a block that
+  races them. Any member of the network can hold another store's row for
+  the length of one request, no more.
+- **A client-chosen id is a global key.** A catalogue decision's id is the
+  client's command id and the table's primary key, so another network's
+  existing id is answered 404, not made: whether an id exists can be told,
+  never what it holds. Ids are random UUIDs.
+- **Free text kept where erasure does not reach.** A drawer correction's
+  note, a close's reason, a return's reason and «Брак»'s notes are copied
+  into the append-only audit log; erasure (ADR-0015) reaches the debt's own
+  rows. The fields say «Без імен і телефонів покупців»; a debt's write-off
+  reason alone was kept out of the audit log (ADR-0015 §6).
+- **Kept work on a phone has no time limit.** A kept credit sale, an order
+  collected in parts or a write-off's reason holds a customer's name and
+  phone until its person opens the app on that phone again; a seller who
+  left a shared phone never does. Opening-stock drafts are kept per store,
+  not per person, unlike every other journal: a second manager of the same
+  store on the same phone opens the first one's draft.
+- **One network for every container.** Caddy, which faces the internet, can
+  reach the database's port on the compose network; an edge network and a
+  data network would keep it out. The API trusts every forwarded address
+  (`--forwarded-allow-ips '*'`), which is right only while Caddy trusts no
+  proxy in front of it: a CDN added later must change both together.
+- **Development values.** A session secret of 32 characters or more passes
+  in production even when it is one of the repository's own (CI's,
+  `infra/dev.ps1`'s); `BIRKA_APP_ENV` set to `local` or `ci` on the server
+  skips the length check. The runbook's step 2 makes both from
+  `openssl rand`.
+- **Request models that ignore extra fields.** A receipt, a correction and
+  a sale's line drop a field they do not know instead of refusing it, as
+  money commands do; nothing the client could add there is read.
+- **The CSP** still holds only `frame-ancestors` (already recorded, «Before
+  the public domain»).
