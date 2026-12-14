@@ -1206,7 +1206,12 @@ wanted, it is the laptop's and CI's.
 
 - **SSH:** keys only. Run `ufw` or the provider's firewall with 22, 80 and
   443 open (`ufw allow 443`, which covers TCP and UDP).
-- **The database** listens only on the compose network.
+- **The database** listens only on the compose network `data`, which
+  Caddy is not on: Caddy, the API and the watcher share `edge`, and only
+  the API, `ops` and the watcher reach the database.
+- **`BIRKA_APP_ENV`** is `production` (or `staging`): the API refuses to
+  start on the server as `local` or `ci`, and refuses a session secret
+  written in the repository (CI's, `infra/dev.ps1`'s). Step 2 makes one.
 - **No container may change its image, gain a privilege, or grow past its
   memory** ([ADR-0017](../decisions/ADR-0017-what-a-container-may-do.md)):
   read-only images, every kernel privilege dropped but the one each uses,

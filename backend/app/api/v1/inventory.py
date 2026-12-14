@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Query, Response, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -98,6 +98,8 @@ async def _refuse_size_not_known(
 
 
 class ReceiptLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     product_variant_id: uuid.UUID
     size_id: uuid.UUID
     quantity: int = Field(gt=0, le=10_000)
@@ -107,6 +109,8 @@ class ReceiptLine(BaseModel):
 
 
 class ReceiptRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     # Which store is acting, and which warehouse receives. Two facts, because
     # a shared warehouse is exactly where they differ (ADR-0004).
     store_id: uuid.UUID
@@ -631,6 +635,8 @@ class AdjustmentRequest(BaseModel):
     Distinct from the FOUND_DURING_SALE path on POST /sales, which a seller may
     use but only for the exact shortfall of the line being sold.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     store_id: uuid.UUID
     location_id: uuid.UUID

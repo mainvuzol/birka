@@ -21,11 +21,11 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.api.deps import ScopeDep, SessionDep, SettingsDep
-from app.api.internal import database_state, sign_in_outcomes
+from app.api.internal import shared_database_state, sign_in_outcomes
 from app.api.v1.backups import router as backups_router
 from app.api.v1.cash import router as cash_router
 from app.api.v1.catalog import router as catalog_router
@@ -79,6 +79,8 @@ router.include_router(client_errors_router)
 
 
 class TelegramAuthRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     init_data: str = Field(
         ...,
         min_length=1,
@@ -135,15 +137,16 @@ async def health(settings: SettingsDep) -> HealthResponse:
     tags=["ops"],
     responses={503: {"description": "The database does not answer, or its schema is behind"}},
 )
-async def ready(session: SessionDep) -> JSONResponse:
+async def ready(request: Request, session: SessionDep) -> JSONResponse:
     """Readiness: whether this process can serve requests now.
 
     200 when the database answers within 3 seconds and its schema is not
     behind this code (`app/api/internal.py`); 503 with the `reason`,
     `database` or `schema`, otherwise. Unlike `/health`, it touches the
-    database, so it is what an outside check or Docker asks.
+    database, so it is what an outside check or Docker asks: one check at
+    a time, the requests that come meanwhile answered by it.
     """
-    state = await database_state(session)
+    state = await shared_database_state(request.app, session)
     if state == "ok":
         return JSONResponse({"status": "ready"})
     reason = "schema" if state == "behind" else "database"

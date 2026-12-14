@@ -1847,7 +1847,8 @@ advisory published that day (16:43 UTC), after the last run that passed it:
 The whole app, read in five areas at once before the public domain
 ([report](security-review-2026-12-14-report.md)). Four findings fixed, one
 and an older decision put to the owner (№ 106, № 107). What stays open, none
-of it reachable by someone outside the network today:
+of it exploitable by someone outside the network today (as the report puts it;
+`/api/v1/ready` and the body limit are reached by anyone):
 
 - **A name a person gives themselves** (№ 106). Sign-in takes the name
   Telegram has for the person every time, and records show it as it is now:
@@ -1876,9 +1877,10 @@ of it reachable by someone outside the network today:
   member whose fresh launch data it carries: an insider's trick with
   little to gain. Kept until a real phone and Telegram Desktop are checked
   without the query (release checklist, rows 24 and 26).
-- **`/api/v1/ready` touches the database** for anyone, uncached, with no
-  limit per address. Cheap per call; a cache of a second or two would bound
-  it.
+- ~~**`/api/v1/ready` touches the database** for anyone, uncached.~~
+  Closed the same day: requests that come while a check runs share its
+  answer, so however often it is asked it holds one connection at most.
+  Nothing is cached past the check: the next request asks the database.
 - **Rows locked before the right is checked.** A payment or write-off on a
   debt, an invoice's commands, a store's state change and a drawer movement
   lock their row before refusing someone who may not act on it; «Брак»'s
@@ -1900,18 +1902,21 @@ of it reachable by someone outside the network today:
   left a shared phone never does. Opening-stock drafts are kept per store,
   not per person, unlike every other journal: a second manager of the same
   store on the same phone opens the first one's draft.
-- **One network for every container.** Caddy, which faces the internet, can
-  reach the database's port on the compose network; an edge network and a
-  data network would keep it out. The API trusts every forwarded address
+- **One network for every container.** Closed the same day for the
+  database: Caddy is on `edge`, the database on `data`, and only the API,
+  `ops` and the watcher are on both or on `data` (a test holds it). Still
+  open: the API trusts every forwarded address
   (`--forwarded-allow-ips '*'`), which is right only while Caddy trusts no
   proxy in front of it: a CDN added later must change both together.
-- **Development values.** A session secret of 32 characters or more passes
-  in production even when it is one of the repository's own (CI's,
-  `infra/dev.ps1`'s); `BIRKA_APP_ENV` set to `local` or `ci` on the server
-  skips the length check. The runbook's step 2 makes both from
-  `openssl rand`.
-- **Request models that ignore extra fields.** A receipt, a correction and
-  a sale's line drop a field they do not know instead of refusing it, as
-  money commands do; nothing the client could add there is read.
+- ~~**Development values.**~~ Closed the same day: a deployed API refuses
+  a session secret written in the repository (a test finds every one CI
+  and `infra/` write), and the server's compose file marks the API as on a
+  server, where `local` or `ci` is refused. CI's edge job makes its secret
+  with `openssl rand`, as the runbook's step 2 does.
+- ~~**Request models that ignore extra fields.**~~ Closed the same day:
+  every request body refuses a field it does not know (a test walks every
+  route's body, nested ones included), except the app's crash report, which
+  reads on purpose with fields a newer app may add. The phone sends none
+  such, and none of these bodies ever lost a field a kept one could carry.
 - **The CSP** still holds only `frame-ancestors` (already recorded, «Before
   the public domain»).

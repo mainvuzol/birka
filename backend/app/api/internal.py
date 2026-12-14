@@ -17,6 +17,7 @@ is told by the bot):
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -114,6 +115,29 @@ async def database_state(session: AsyncSession) -> DatabaseState:
         )
         return "behind"
     return "ok"
+
+
+async def shared_database_state(app: Starlette, session: AsyncSession) -> DatabaseState:
+    """`database_state`, one check at a time per app: a request that comes
+    while a check runs waits for it, and takes its answer. `/api/v1/ready`
+    is public and limited per nobody, so however often it is asked it holds
+    one database connection at most, never the pool the shops' requests
+    need (security review 2026-12-14). Nothing is kept for later: a request
+    that comes after a check has ended asks the database again.
+
+    Each request checks with its own session, so one that goes away mid-check
+    takes nothing from the others: the next in line checks instead."""
+    arrived = time.monotonic()
+    lock: asyncio.Lock | None = getattr(app.state, "ready_lock", None)
+    if lock is None:
+        lock = app.state.ready_lock = asyncio.Lock()
+    async with lock:
+        last: tuple[float, DatabaseState] | None = getattr(app.state, "ready_last", None)
+        if last is not None and last[0] > arrived:
+            return last[1]
+        state = await database_state(session)
+        app.state.ready_last = (time.monotonic(), state)
+        return state
 
 
 def sign_in_outcomes(app: Starlette) -> SignInOutcomes:
