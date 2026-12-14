@@ -897,8 +897,15 @@ async def test_a_payment_kept_from_before_replays_never_refused(old_world, taken
 
     assert replayed.status_code == 201, replayed.text
     assert replayed.json()["paid"] == "1500.00"
-    # Recorded before the way was asked: «не вказано», never guessed.
-    assert [entry["payment_method"] for entry in replayed.json()["entries"]] == [None, None]
+    # Recorded before the way was asked: «не вказано», never guessed. Taken
+    # at another store while the one that sold trades again, the resend
+    # shows its own entry alone, as reading the debt there would (security
+    # review 2026-12-14, DATA-1).
+    entries = [(entry["amount"], entry["payment_method"]) for entry in replayed.json()["entries"]]
+    if taken_at is None:
+        assert [method for _, method in entries] == [None, None]
+    else:
+        assert entries == [("500.00", None)]
     assert await rows(old_world, CreditEntry) == 2
 
 
