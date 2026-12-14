@@ -45,6 +45,15 @@ _FAILING_ROW = re.compile(r"([Ff]ailing row contains )\(.*?" + _DETAIL_END, re.D
 _KEY_VALUES = re.compile(r"([Kk]ey \(.*?\)=)\(.*?" + _DETAIL_END, re.DOTALL)
 _HIDDEN = r"\1(values hidden)"
 
+# A validation error repeats the value it refused too: Pydantic as
+# `[type=…, input_value='0671…', input_type=str]`, and FastAPI, when an answer
+# breaks its own model, the whole object as `{'type': …, 'input': {…}}`, one
+# error a line. A bug in a debt's answer would put the customer's name and
+# phone into the log and Sentry, so the value is cut, the error's type and
+# place kept (security review 2026-12-14).
+_INPUT_VALUE = re.compile(r"(input_value=).*?(, input_type=)")
+_INPUT_KEY = re.compile(r"('input': ).*")
+
 # A query string inside free text: the "?" that follows a path, up to the next
 # space or quote. A "?" ending an ordinary sentence has no path before it and is
 # left alone.
@@ -64,8 +73,10 @@ def without_bot_token(text: str) -> str:
 
 
 def redact_database_values(text: str) -> str:
-    """`text` without the row or key values PostgreSQL repeats in an error."""
-    return _KEY_VALUES.sub(_HIDDEN, _FAILING_ROW.sub(_HIDDEN, text))
+    """`text` without the row or key values PostgreSQL repeats in an error,
+    nor the value a validation error repeats."""
+    text = _KEY_VALUES.sub(_HIDDEN, _FAILING_ROW.sub(_HIDDEN, text))
+    return _INPUT_KEY.sub(r"\1(values hidden)}", _INPUT_VALUE.sub(r"\1(values hidden)\2", text))
 
 
 def without_query(url: str) -> str:

@@ -683,7 +683,7 @@ async def read_application(
     session: SessionDep,
     via: ActingThrough = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> dict[str, Any]:
     """What an applied list became, a page at a time: each answer, the lot it
     became and the movement that brought it in."""

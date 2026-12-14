@@ -353,7 +353,7 @@ async def stock_options(
     # None: every warehouse the store sells from (sale-slice TZ, P2-5).
     location_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
     # The till's search (redesign P0-2): every word must match the model,
     # its source or its colour. Empty, the whole warehouse, by name.
     query: Annotated[str, Query(max_length=200)] = "",

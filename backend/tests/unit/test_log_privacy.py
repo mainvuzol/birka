@@ -22,6 +22,8 @@ from urllib.parse import quote, quote_plus
 import asyncpg
 import pytest
 import uvicorn
+from fastapi.exceptions import ResponseValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import exc as sa_exc
 from sqlalchemy.dialects.postgresql.asyncpg import AsyncAdapt_asyncpg_dbapi
 from uvicorn.server import ServerState
@@ -324,6 +326,37 @@ async def test_a_logger_made_at_import_writes_as_configured(
     assert "Failing row contains (values hidden)" in failed["exception"]
     assert_no_customer(json.dumps(lines, ensure_ascii=False))
     assert bound["step"] == "after"
+
+
+def test_a_validation_error_never_repeats_what_it_refused() -> None:
+    """Security review 2026-12-14: Pydantic repeats the value it refused, and
+    FastAPI, when an answer breaks its own model, the whole object. A debt's
+    answer broken by a bug would carry the customer into the log and Sentry:
+    the value is cut, the error's type and place kept."""
+
+    class Debt(BaseModel):
+        customer_name: int
+        customer_phone: int
+
+    with pytest.raises(ValidationError) as refused:
+        Debt(customer_name=NAME, customer_phone=PHONE)  # type: ignore[arg-type]
+    answer = ResponseValidationError(
+        [
+            {
+                "type": "missing",
+                "loc": ("response", "owed"),
+                "msg": "Field required",
+                "input": {"customer_name": NAME, "customer_phone": PHONE, "note": "{"},
+            }
+        ]
+    )
+    for text in (str(refused.value), str(answer)):
+        assert NAME in text, "what would leak"
+        hidden = redact_database_values(text)
+        assert_no_customer(hidden)
+        assert "(values hidden)" in hidden
+    assert "customer_phone" in redact_database_values(str(refused.value))
+    assert "('response', 'owed')" in redact_database_values(str(answer))
 
 
 async def test_the_engine_leaves_statement_values_out_of_its_errors() -> None:

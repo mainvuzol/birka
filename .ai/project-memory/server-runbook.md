@@ -26,7 +26,7 @@ Ukrainian page's commands are this runbook's.
 
 | | |
 |---|---|
-| A server | Linux with Docker Engine and the Compose plugin. 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
+| A server | Linux with Docker Engine **28 or later** and the Compose plugin (`docker version`): an older engine lets a machine on the server's own network reach a container's unpublished port, the API's among them, which believes any `X-Forwarded-For` (security review 2026-12-14). 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
 | A domain name | its DNS `A` record pointing at the server, and no `AAAA` record: compose gives its network no IPv6, so every IPv6 client would reach the API as one address and share one sign-in limit. Telegram opens a Mini App only over HTTPS; Caddy gets the certificate itself. |
 | Open ports | 22 (SSH), 80, and 443 over TCP and UDP (UDP for HTTP/3). Nothing else: the database and the API are never published. |
 | The clock | synchronized (`timedatectl` says `System clock synchronized: yes`). Telegram's sign-in data is refused when its time is in the future, or more than an hour old. |
@@ -1005,7 +1005,10 @@ outage's paper sale and return; reopened, it was the new page.)
    - **On the same server** the database must be emptied first (rehearsed
      on 2026-10-09 and 2026-12-03). The night's archive is opened on the
      owner's computer as restoring for real's steps 1–2 say, and
-     `birka.dump` copied to `backups/`. **Before the database goes,** where
+     `birka.dump` copied to the server as a file only you read, never into
+     `backups/`, which the owner's computer collects from (`install -m 600
+     birka.dump ~/birka.dump`; security review 2026-12-14). **Before the
+     database goes,** where
      the commands below say, list the customers erased on request since
      the backup being restored, and the access changed since it:
      restoring for real's step 7, its first query, and step 8's query,
@@ -1021,7 +1024,7 @@ outage's paper sale and return; reopened, it was the new page.)
      # here, while the database can still be read: restoring for real's step 7, its first query, and step 8's
      docker compose rm -sf db && docker volume rm birka_db_data   # the database, and every row since the backup
      docker compose up -d --wait db
-     docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < backups/birka.dump
+     docker compose exec -T db sh -c 'pg_restore --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --exit-on-error --single-transaction --no-owner --no-privileges' < ~/birka.dump
      docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role   # a backup holds no rights
      # here, before the API starts: step 8's people, the sign-out first (restoring for real's step 6)
      docker compose up -d
@@ -1037,8 +1040,10 @@ outage's paper sale and return; reopened, it was the new page.)
      until its payment is recorded again, as step 7 says); and its step 8:
      each access change listed, made again on the owner's word, the people
      already before `up -d`, a store's state now on «Магазини». Cron and the
-     owner's computer go on as before. Delete `birka.dump`. **Rehearsed as
-     printed** on 2026-12-06, from `0041` back to `0040`'s code
+     owner's computer go on as before. Delete `birka.dump`, here
+     (`rm ~/birka.dump`) and on the owner's computer. **Rehearsed as
+     printed** on 2026-12-06, before the copy moved out of `backups/`
+     (2026-12-14), from `0041` back to `0040`'s code
      ([report](restore-deeper-rehearsal-2026-12-06-report.md)): the block
      read from this page and run in its three parts, steps 7's and 8's
      queries at its first `# here`, step 8's people (the sign-out first,

@@ -52,6 +52,17 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def private(path: Path) -> None:
+    """`path` empty and readable by its owner alone — a file left by a
+    stopped night included — before anything is written into it; `pg_dump`
+    then writes into this file and keeps its mode."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(descriptor, 0o600)
+    finally:
+        os.close(descriptor)
+
+
 async def back_up(source: Database, out: Path, *, now: datetime | None = None) -> dict[str, Any]:
     """Write one archive and its manifest into `out`; return the manifest."""
     taken = (now or datetime.now(UTC)).astimezone(UTC)
@@ -61,6 +72,11 @@ async def back_up(source: Database, out: Path, *, now: datetime | None = None) -
         raise FileExistsError(f"{archive} already exists; a backup is never overwritten")
     out.mkdir(parents=True, exist_ok=True)
     partial = out / f".{stem}.dump.partial"
+    # The plaintext is 0600 from its first byte: the read-only user that
+    # collects the encrypted copies is served this whole directory, and must
+    # never read a night's archive in the making, or one whose encryption
+    # failed (security review 2026-12-14, INFRA-1).
+    private(partial)
 
     pg_dump = tool("pg_dump")
     dump_major = await tool_major(pg_dump)
@@ -103,6 +119,7 @@ async def back_up(source: Database, out: Path, *, now: datetime | None = None) -
         "source_database": source.name,
         **facts,
     }
+    partial.chmod(0o600)
     partial.rename(archive)
     written = out / f".{stem}.json.partial"
     written.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True))

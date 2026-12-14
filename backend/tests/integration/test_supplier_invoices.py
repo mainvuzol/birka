@@ -30,7 +30,9 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
 
+from app.modules.authz.models import Membership, Role
 from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, Permission, RoleCode
+from app.modules.identity.models import AppUser
 from app.modules.suppliers.models import SupplierInvoiceEntry
 from tests.conftest import requires_database
 from tests.integration.test_damaged_units import damaged_bin, listed, step
@@ -672,6 +674,87 @@ async def test_another_store_pays_while_the_one_that_owes_does_not_trade(maker):
             json={"command_id": str(uuid.uuid4()), "reason": "пробачив"},
         )
     assert written.json()["status"] == "WRITTEN_OFF", written.text
+
+
+async def _store_manager(maker, net, store: uuid.UUID) -> uuid.UUID:
+    """A manager of `store` alone, who keeps what that store owes."""
+    async with maker() as session:
+        role = await session.scalar(
+            select(Role).where(
+                Role.organization_id == net.shops.organization_id,
+                Role.code == RoleCode.MANAGER.value,
+            )
+        )
+        assert role is not None
+        user = AppUser(telegram_user_id=uuid.uuid4().int % 2**62, display_name="Лариса")
+        session.add(user)
+        await session.flush()
+        session.add(
+            Membership(
+                user_id=user.id,
+                organization_id=net.shops.organization_id,
+                store_id=store,
+                role_id=role.id,
+            )
+        )
+        await session.commit()
+        return user.id
+
+
+async def test_another_stores_payment_and_cancel_resent_once_the_one_that_owes_trades(maker):
+    """Security review 2026-12-14, AUTHZ-1: a payment made, and cancelled, at
+    a store that trades on the invoice of one that does not answered the whole
+    invoice then. Sent again once the one that owes trades — its invoices its
+    own business again — they answer what is left: the payment its own entry
+    alone, the cancel no entry, never a colleague's; and a cancel asked from
+    there by anyone else is refused as a new one would be."""
+    net = await network(maker)
+    shops = net.shops
+    keeper = await _store_manager(maker, net, shops.primary_store)
+    async with as_(maker, net, net.manager) as client:
+        added = await client.post(
+            "/api/v1/suppliers", json={"store_id": str(shops.child_store), "name": "Арно"}
+        )
+        recorded = await client.post(
+            "/api/v1/supplier-invoices",
+            json=invoice_body(shops.child_store, added.json()["id"], "1200.00"),
+        )
+    assert recorded.status_code == 201, recorded.text
+    invoice_id = recorded.json()["id"]
+    there = {"store_id": str(shops.primary_store)}
+    pay = money("200") | there
+
+    assert (await set_state(maker, net, "BLOCKED")).status_code == 200
+    async with as_(maker, net, keeper) as client:
+        paid = await client.post(f"/api/v1/supplier-invoices/{invoice_id}/payments", json=pay)
+        assert paid.status_code == 201, paid.text
+        [entry] = paid.json()["entries"]
+        cancel = {"reason": "не той магазин"} | there
+        url = f"/api/v1/supplier-invoices/{invoice_id}/entries/{entry['id']}/cancel"
+        undone = await client.post(url, json=cancel)
+        assert undone.status_code == 200, undone.text
+
+    # It trades again; its own owner pays there.
+    assert (await set_state(maker, net, "ACTIVE")).status_code == 200
+    async with as_(maker, net, net.child_owner) as client:
+        own = await client.post(
+            f"/api/v1/supplier-invoices/{invoice_id}/payments", json=money("100")
+        )
+        assert own.status_code == 201, own.text
+
+    async with as_(maker, net, keeper) as client:
+        again = await client.post(f"/api/v1/supplier-invoices/{invoice_id}/payments", json=pay)
+        assert again.status_code == 201, again.text
+        assert [e["id"] for e in again.json()["entries"]] == [entry["id"]]
+        assert again.json()["owed"] == "1100.00"
+        cancelled_again = await client.post(url, json=cancel)
+        assert cancelled_again.status_code == 200, cancelled_again.text
+        assert cancelled_again.json()["entries"] == []
+        assert cancelled_again.json()["owed"] == "1100.00"
+    async with as_(maker, net, net.manager) as client:
+        other = await client.post(url, json=cancel)
+    assert other.status_code == 422, other.text
+    assert other.json()["details"]["reason"] == "PAID_WHERE_OWED"
 
 
 async def test_an_open_invoice_does_not_keep_a_store_from_the_archive(maker):
