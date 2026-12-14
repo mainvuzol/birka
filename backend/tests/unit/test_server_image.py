@@ -95,6 +95,28 @@ def test_only_caddy_publishes_a_port() -> None:
     assert [name for name, service in _services().items() if service.get("ports")] == ["caddy"]
 
 
+def test_the_api_knows_it_runs_on_a_server() -> None:
+    """So that `BIRKA_APP_ENV=local` in a server's .env is refused, not obeyed."""
+    assert _services()["api"]["environment"]["BIRKA_ON_SERVER"] == "true"
+
+
+def test_what_faces_the_internet_shares_no_network_with_the_database() -> None:
+    """Security review 2026-12-14: Caddy and the database are never on one
+    network; whatever connects to `db` is on its network, and whatever Caddy
+    serves or the watcher asks is on Caddy's."""
+    services = _services()
+    networks = {
+        name: set(service.get("networks", ["default"])) for name, service in services.items()
+    }
+    assert networks["caddy"] == {"edge"}
+    assert networks["db"] == {"data"}
+    for name, service in services.items():
+        if "@db:5432" in str(service.get("environment", {})):
+            assert "data" in networks[name], name
+    assert "edge" in networks["api"] and "edge" in networks["backup-watch"]
+    assert set(_compose()["networks"]) == {"edge", "data"}
+
+
 def test_every_service_keeps_a_bounded_log() -> None:
     """`web` included: its output is small, but unbounded is unbounded."""
     bounded = _compose()["x-logging"]

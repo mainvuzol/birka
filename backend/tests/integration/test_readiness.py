@@ -205,6 +205,59 @@ async def test_a_database_that_does_not_answer_in_time_is_not_ready(
     assert waiting == 0
 
 
+async def test_many_asking_at_once_share_one_check_and_none_is_kept(
+    maker: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review 2026-12-14: `/ready` is public, so asked by many at
+    once it runs one check, its answer theirs; asked again after it, a new
+    check, nothing kept from the last."""
+    checks: list[str] = []
+    answer = "ok"
+
+    async def slow_state(session: AsyncSession) -> internal.DatabaseState:
+        checks.append(answer)
+        await asyncio.sleep(0.3)
+        return "ok" if answer == "ok" else "unreachable"
+
+    monkeypatch.setattr(internal, "database_state", slow_state)
+    app = await warmed(maker)
+
+    together = await asyncio.gather(*(send(app, "/api/v1/ready") for _ in range(8)))
+
+    assert [response.status_code for response in together] == [200] * 8
+    assert checks == ["ok"]
+    answer = "down"
+    after = await send(app, "/api/v1/ready")
+    assert (after.status_code, after.json()) == (503, {"status": "not_ready", "reason": "database"})
+    assert checks == ["ok", "down"]
+
+
+async def test_a_request_gone_mid_check_leaves_the_next_a_check_of_its_own(
+    maker: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each waits with its own session: the first gone mid-check, the
+    second checks with its own, never with one closed under it."""
+    sessions: list[AsyncSession] = []
+
+    async def slow_state(session: AsyncSession) -> internal.DatabaseState:
+        sessions.append(session)
+        await asyncio.sleep(0.3)
+        return "ok"
+
+    monkeypatch.setattr(internal, "database_state", slow_state)
+    app = await warmed(maker)
+
+    first = asyncio.create_task(send(app, "/api/v1/ready"))
+    await asyncio.sleep(0.05)
+    second = asyncio.create_task(send(app, "/api/v1/ready"))
+    await asyncio.sleep(0.05)
+    first.cancel()
+    answered = await asyncio.wait_for(second, timeout=5)
+
+    assert (answered.status_code, answered.json()) == (200, {"status": "ready"})
+    assert len(sessions) == 2 and sessions[0] is not sessions[1]
+
+
 async def test_the_health_check_still_does_not_touch_the_database() -> None:
     """CI and the runbook curl it; it must answer when the database does not."""
     nowhere = new_engine("postgresql+asyncpg://birka_review@127.0.0.1:1/birka_test_api")

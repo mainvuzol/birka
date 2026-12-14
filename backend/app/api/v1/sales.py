@@ -105,6 +105,8 @@ def method_of(value: str | None) -> PaymentMethod | None:
 
 
 class SaleLinePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     product_variant_id: uuid.UUID
     size_id: uuid.UUID
     # Explicit per line. The client may prefill it when the store reaches only
@@ -118,6 +120,8 @@ class SaleLinePayload(BaseModel):
 
 class FoundInStorePayload(BaseModel):
     """The seller confirming the goods are physically present (F30)."""
+
+    model_config = ConfigDict(extra="forbid")
 
     line_index: int = Field(ge=0)
     quantity: int = Field(gt=0, le=1000)
@@ -133,6 +137,8 @@ class MissingInStorePayload(BaseModel):
     refused as `NOTHING_TO_SELL`, and `POST /shelf-shortages` records it.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
     line_index: int = Field(ge=0)
     quantity: int = Field(ge=0, le=1000)
 
@@ -145,6 +151,8 @@ class SizeClarifiedPayload(BaseModel):
     size first: an audited pair of movements. It must be exactly the line's
     shortfall at that size (owner decision, 2026-09-29).
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     line_index: int = Field(ge=0)
     quantity: int = Field(gt=0, le=1000)
@@ -680,6 +688,8 @@ async def create(
 
 
 class EmptyShelfLinePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     source_location_id: uuid.UUID
     product_variant_id: uuid.UUID
     size_id: uuid.UUID

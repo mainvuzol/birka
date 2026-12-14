@@ -19,6 +19,20 @@ AppEnv = Literal["local", "ci", "staging", "production"]
 # RFC 7518 section 3.2 minimum for HS256.
 MIN_SESSION_SECRET_BYTES = 32
 
+# Session secrets written in this repository, which is public: CI's, the
+# local stack's. A server started with one signs tokens anyone could forge,
+# so a deployed environment refuses them (security review 2026-12-14).
+# `tests/unit/test_config.py` finds every one CI and `infra/` write.
+PUBLIC_SESSION_SECRETS = frozenset(
+    {
+        "local-session-secret-that-is-long-enough-32",
+        "ci-session-secret-that-is-long-enough-32",
+        "ci-e2e-session-secret-long-enough-32",
+        "ci-edge-session-secret-that-is-long-enough-32",
+        "ci-perf-session-secret-that-is-long-enough-32",
+    }
+)
+
 
 class Settings(BaseSettings):
     """Runtime configuration, read from environment variables prefixed ``BIRKA_``."""
@@ -31,6 +45,11 @@ class Settings(BaseSettings):
     )
 
     app_env: AppEnv = "local"
+    # Set by the server's compose file (infra/docker-compose.yml) for the
+    # API: there, `local` or `ci` would skip every check below, so the API
+    # refuses them (security review 2026-12-14). A measurement that runs the
+    # server's image as `ci` says `-e BIRKA_ON_SERVER=false` too.
+    on_server: bool = False
     debug: bool = False
 
     # --- database ----------------------------------------------------------
@@ -166,6 +185,11 @@ class Settings(BaseSettings):
         Called during application startup rather than at import time, so tests
         and tooling can import the module without a full environment.
         """
+        if self.on_server and not self.is_production:
+            raise RuntimeError(
+                f"Refusing to start on a server as {self.app_env}: "
+                "BIRKA_APP_ENV must be production (or staging)"
+            )
         if not self.is_production:
             return
 
@@ -182,6 +206,11 @@ class Settings(BaseSettings):
             # a stranger and a seller's account.
             problems.append(
                 f"BIRKA_SESSION_SECRET must be at least {MIN_SESSION_SECRET_BYTES} bytes"
+            )
+        elif session_secret in PUBLIC_SESSION_SECRETS:
+            problems.append(
+                "BIRKA_SESSION_SECRET is one written in the repository; "
+                "make one with `openssl rand -base64 32`"
             )
 
         if problems:

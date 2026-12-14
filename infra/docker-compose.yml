@@ -72,6 +72,8 @@ services:
     command: ["postgres", "-c", "log_error_verbosity=terse"]
     volumes:
       - db_data:/var/lib/postgresql/data
+    # Never on `edge`: Caddy cannot reach it (`networks` below).
+    networks: [data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-birka} -d ${POSTGRES_DB:-birka}"]
       interval: 5s
@@ -101,10 +103,12 @@ services:
         condition: service_healthy
     environment:
       # `production` unless .env says otherwise: then the API refuses to start
-      # without the bot token or with a session secret under 32 bytes. A
-      # server whose .env forgot the line is still guarded; only a laptop
-      # sets `local`.
+      # without the bot token, or with a session secret under 32 bytes or one
+      # written in the repository. A server whose .env forgot the line is
+      # still guarded; `local` or `ci` is refused here (BIRKA_ON_SERVER),
+      # `staging` is checked as `production`.
       BIRKA_APP_ENV: ${BIRKA_APP_ENV:-production}
+      BIRKA_ON_SERVER: "true"
       # As `birka_app`, which reads and writes rows and nothing more: not the
       # database's owner, who alone may change the schema, truncate, or turn
       # off the triggers that keep the ledger (ADR-0016). Its rights are
@@ -122,6 +126,7 @@ services:
     # safe only while that is Caddy alone (backend/Dockerfile).
     expose:
       - "8000"
+    networks: [edge, data]
     # Ready: its database answers and holds the schema this code expects
     # (`/api/v1/ready`). Shown by `docker compose ps`; Docker does not restart
     # a container for it, and backup-watch tells the owner (it asks the API
@@ -180,6 +185,7 @@ services:
       # Owned by uid 10001, the image's user. The owner's computer collects
       # the encrypted copies from here (infra/pull-backups.sh).
       - ${BIRKA_BACKUP_DIR:-./backups}:/backups
+    networks: [data]
 
   # Tells the owner when a nightly backup fails, or stops happening
   # (owner decision, 2026-09-30): the «Резервні копії» section reads the same
@@ -226,6 +232,8 @@ services:
     # database and the night's copy alike).
     volumes:
       - ${BIRKA_BACKUP_DIR:-./backups}:/backups:ro
+    # The database, the API, and Caddy for the certificate it watches.
+    networks: [edge, data]
 
   # Builds the Mini App and hands the static bundle to Caddy through a shared
   # volume. It exits once the build is copied; it is not a long-running service.
@@ -273,6 +281,16 @@ services:
       - web_dist:/srv/web:ro
       - caddy_data:/data
       - caddy_config:/config
+    networks: [edge]
+
+# Two networks, so what faces the internet cannot reach the database: Caddy
+# is on `edge`, with the API and the watcher; the database on `data`, with
+# the API, `ops` and the watcher. Caddy taken over finds no database to try
+# (security review 2026-12-14). Both reach the internet: the API and the
+# watcher send to Telegram. `web` only copies the bundle, on its own.
+networks:
+  edge:
+  data:
 
 volumes:
   db_data:

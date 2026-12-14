@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 import pytest
 
-from app.core.config import MIN_SESSION_SECRET_BYTES, Settings
+from app.core.config import MIN_SESSION_SECRET_BYTES, PUBLIC_SESSION_SECRETS, Settings
 
+# `BIRKA_SESSION_SECRET: value`, `=value`, `= 'value'`: a literal of 32 or more.
+WRITTEN_SECRET = re.compile(r"SESSION_SECRET['\"]?\s*[:=]\s*['\"]?([^'\"\s$]{32,})")
 GOOD_SECRET = "x" * MIN_SESSION_SECRET_BYTES
 
 
@@ -52,10 +56,42 @@ def test_production_refuses_a_weak_session_secret() -> None:
         settings.require_runtime_secrets()
 
 
+@pytest.mark.parametrize("secret", sorted(PUBLIC_SESSION_SECRETS))
+def test_production_refuses_a_session_secret_written_in_the_repository(secret: str) -> None:
+    """Security review 2026-12-14: long enough, and public."""
+    settings = Settings(
+        _env_file=None, app_env="production", telegram_bot_token="123:abc", session_secret=secret
+    )
+
+    with pytest.raises(RuntimeError, match="written in the repository"):
+        settings.require_runtime_secrets()
+
+
+def test_every_session_secret_ci_and_infra_write_is_known_public() -> None:
+    """A new one added to CI or the local stack is refused on a server too."""
+    root = Path(__file__).resolve().parents[3]
+    written = set()
+    for path in [root / ".github" / "workflows" / "ci.yml", *sorted((root / "infra").iterdir())]:
+        if path.is_file():
+            text = path.read_text(errors="ignore")
+            written |= set(WRITTEN_SECRET.findall(text))
+    assert written, "the pattern finds none: it no longer reads these files"
+    assert written <= PUBLIC_SESSION_SECRETS, written - PUBLIC_SESSION_SECRETS
+
+
 def test_production_starts_with_complete_secrets() -> None:
     Settings(
         app_env="production", telegram_bot_token="123:abc", session_secret=GOOD_SECRET
     ).require_runtime_secrets()
+
+
+@pytest.mark.parametrize("app_env", ["local", "ci"])
+def test_a_server_refuses_to_start_as_local_or_ci(app_env: str) -> None:
+    """Security review 2026-12-14: there the checks above would be skipped."""
+    settings = Settings(_env_file=None, app_env=app_env, on_server=True)
+
+    with pytest.raises(RuntimeError, match="on a server as"):
+        settings.require_runtime_secrets()
 
 
 def test_staging_is_treated_as_production() -> None:
