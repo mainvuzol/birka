@@ -188,7 +188,8 @@ export function useChosenPlaces(
 /** What follows the result: a live one's next steps, or a kept one's notice. */
 type Next =
   | {
-      /** A kept return confirmed, in its notice (`Workspace.tsx`), compact. */
+      /** A kept return confirmed, in its notice
+       * (`workspace/journals/returns.tsx`), compact. */
       kept: true;
     }
   | {
@@ -409,7 +410,8 @@ export function Result({
         : "Товар куплено в іншому магазині мережі — гроші віддаєте ви."}
     </p>
   );
-  // A kept return confirmed later, compact, in its own stub (`Workspace.tsx`).
+  // A kept return confirmed later, compact, in its own stub
+  // (`workspace/journals/returns.tsx`).
   if (next.kept)
     return (
       <div className="return-result kept">

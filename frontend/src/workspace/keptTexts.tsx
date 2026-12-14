@@ -1,7 +1,7 @@
 /**
  * What the workspace says of a kept operation: its banner's line while it
  * waits, and a kept sale's or payment's money once it is confirmed
- * (`Workspace.tsx`).
+ * (`Workspace.tsx`, `./journals`).
  */
 import type { JSX } from "react";
 import { methodHow, methodLabels } from "@/shared/payment";
