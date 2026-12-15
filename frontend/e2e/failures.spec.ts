@@ -328,7 +328,7 @@ test.describe("a screen that breaks", () => {
   }) => {
     // A count being typed is kept on the phone too, but it was never sent:
     // there is no answer to wait for.
-    const draftKey = `birka:stock-list-draft:${ids.store}`;
+    const draftKey = `birka:stock-list-draft:${ids.organization}:${ids.user}:${ids.store}`;
     await seed(page, { [draftKey]: '{"lines":[]}' });
     await openBroken(page);
 

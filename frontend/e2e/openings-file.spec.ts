@@ -101,6 +101,32 @@ async function token(
   return ((await auth.json()) as { access_token: string }).access_token;
 }
 
+/** Each person signed in here, «{organization}:{user}», as the app keeps
+ * their drafts on the phone. */
+const people = new Map<string, string>();
+
+/** Where the phone keeps a person's new list for a store (2026-12-15). */
+async function draftKey(
+  page: Page,
+  store = fixture.store_id,
+  telegramUserId = fixture.telegram_user_id,
+): Promise<string> {
+  let person = people.get(telegramUserId);
+  if (person === undefined) {
+    const me = await page.request.get("/api/v1/me", {
+      headers: { Authorization: `Bearer ${await token(page, telegramUserId)}` },
+    });
+    expect(me.ok()).toBe(true);
+    const { organization_id, user_id } = (await me.json()) as {
+      organization_id: string;
+      user_id: string;
+    };
+    person = `${organization_id}:${user_id}`;
+    people.set(telegramUserId, person);
+  }
+  return `birka:stock-list-draft:${person}:${store}`;
+}
+
 /** A name with no digits in it: a digit could be read as a count. */
 function word(): string {
   const letters = "абвгдежзиклмнопрстуфхцчшщ";
@@ -533,7 +559,7 @@ test("a file fills a new list: lines show their photo and reading, a split the l
   // content: the name and date it filled in come back with the file.
   const kept = await page.evaluate(
     (key) => window.localStorage.getItem(key),
-    `birka:stock-list-draft:${fixture.store_id}`,
+    await draftKey(page),
   );
   expect(kept).toContain("зошит-1.json");
   expect(kept).not.toContain("Зошит 1");
@@ -1619,6 +1645,79 @@ async function settle(
   });
   expect(changed.status()).toBe(200);
 }
+
+test("a new list's draft is its person's: another who may start lists in the store, on the same phone, opens an empty form and the first finds theirs again; what an older app kept by the store alone is opened by nobody", async ({
+  page,
+}) => {
+  const south = fixture.network_south_store_id;
+  const manager = fixture.network_south_manager_telegram_user_id;
+  const owner = fixture.network_owner_telegram_user_id;
+  const launch = (telegramUserId: string): string =>
+    `/#${new URLSearchParams({ tgWebAppData: initData(telegramUserId) }).toString()}`;
+  /** Signed in afresh on this phone, «Новий список» of «Південний» open. */
+  const newListAs = async (telegramUserId: string): Promise<Locator> => {
+    await page.goto("about:blank");
+    await page.goto(launch(telegramUserId));
+    await openStore(page, "Південний SOUTH");
+    await section(page, "Початкові залишки");
+    await page.getByRole("button", { name: "Новий список" }).click();
+    const form = page.getByRole("form", { name: "Новий список" });
+    await aboutList(form);
+    return form;
+  };
+  const lines = (form: Locator): Locator =>
+    form.getByLabel("Рядки списку — кожен товар з нового рядка, як написано");
+  const source = (form: Locator): Locator =>
+    form.getByLabel("Звідки список (необов’язково)");
+  const kept = (key: string): Promise<string | null> =>
+    page.evaluate((name) => window.localStorage.getItem(name), key);
+
+  // Someone's typing, kept by an older app by the store alone.
+  const older = `birka:stock-list-draft:${south}`;
+  await page.goto(launch(manager));
+  await page.evaluate(
+    ([name, value]) => {
+      window.localStorage.setItem(name, value);
+    },
+    [
+      older,
+      JSON.stringify({
+        command_id: randomUUID(),
+        location_id: "",
+        source: "Зошит, що лишився",
+        captured: "",
+        text: "Сукня синя 3 шт",
+        unsettled: false,
+      }),
+    ] as const,
+  );
+
+  // «Ніна» manages «Південний»: nothing of it is hers, and it is gone.
+  const hers = await newListAs(manager);
+  await expect(source(hers)).toHaveValue("");
+  await expect(lines(hers)).toHaveValue("");
+  expect(await kept(older)).toBeNull();
+  const notebook = `Зошит Ніни ${word()}`;
+  await source(hers).fill(notebook);
+  await lines(hers).fill("Пальто сіре 2 шт");
+  const herKey = await draftKey(page, south, manager);
+  await expect.poll(() => kept(herKey)).toContain(notebook);
+
+  // The network's owner on the same phone: a form of their own, empty.
+  const theirs = await newListAs(owner);
+  await expect(source(theirs)).toHaveValue("");
+  await expect(lines(theirs)).toHaveValue("");
+  await source(theirs).fill("Зошит власника");
+  await expect
+    .poll(async () => kept(await draftKey(page, south, owner)))
+    .toContain("Зошит власника");
+  expect(await kept(herKey)).toContain(notebook);
+
+  // «Ніна» again: hers as she left it, nothing of the owner's.
+  const again = await newListAs(manager);
+  await expect(source(again)).toHaveValue(notebook);
+  await expect(lines(again)).toHaveValue("Пальто сіре 2 шт");
+});
 
 test("a shared list whose own store stopped trading is only rejected, from the other store, and its warehouse takes a new list there", async ({
   page,
@@ -3274,7 +3373,7 @@ test("an answer too slow to wait for, its list made meanwhile: another file pick
     );
     const draft = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      `birka:stock-list-draft:${fixture.store_id}`,
+      await draftKey(page),
     );
     expect(
       (JSON.parse(draft ?? "{}") as { command_id?: string }).command_id,
@@ -3297,7 +3396,7 @@ test("an answer too slow to wait for, its list made meanwhile: another file pick
   expect(
     await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      `birka:stock-list-draft:${fixture.store_id}`,
+      await draftKey(page),
     ),
   ).toBeNull();
 });
@@ -3383,7 +3482,7 @@ test("an answer too slow to wait for, its list made only after: no new list is o
     ).toHaveCount(0);
     const kept = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      `birka:stock-list-draft:${fixture.store_id}`,
+      await draftKey(page),
     );
     expect(
       (JSON.parse(kept ?? "{}") as { unsettled?: boolean }).unsettled,
@@ -3415,7 +3514,7 @@ test("an answer too slow to wait for, its list made only after: no new list is o
   expect(
     await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      `birka:stock-list-draft:${fixture.store_id}`,
+      await draftKey(page),
     ),
   ).toBeNull();
 });
@@ -3449,7 +3548,7 @@ test("a send refused as the same command in another form settles the draft: what
     JSON.parse(
       (await page.evaluate(
         (key) => window.localStorage.getItem(key),
-        `birka:stock-list-draft:${fixture.store_id}`,
+        await draftKey(page),
       )) ?? "null",
     ) as { command_id?: string; unsettled?: boolean } | null;
   const unknown =

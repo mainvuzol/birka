@@ -1255,7 +1255,8 @@ wanted, it is the laptop's and CI's.
   alone (`edge`, `BIRKA_EDGE_SUBNET`). A CDN put in front of Caddy later
   must be named to Caddy as a trusted proxy, or every visitor counts as
   the CDN's address.
-- **What anyone may send:** a request body of at most 1 MB (Caddy), and 30
+- **What anyone may send:** a request body of at most 64 000 bytes (Caddy),
+  and 1 MB to the two paths a part of a stock file goes to; and 30
   sign-ins a minute from one address (the API). Once signed in, 300 requests
   a minute per person on all their phones together, and 20 of the few that
   parse a file or a catalogue line, or approve a list

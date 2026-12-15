@@ -900,20 +900,35 @@ jobs:
           test "$rid" != chosen-by-the-client || fail "a client chose the request id"
 
           # Bodies: the largest a phone sends is one part of a stock list
-          # from a file, under 990 000 bytes (ADR-0014 §11). 999 000 bytes
-          # still reach the API, which refuses this one as malformed with its
-          # own 4xx; 1 000 001 is past the edge's 1MB (1 000 000 bytes, SI)
-          # and refused there with 413, never a 502 a phone would read as an
-          # outage. Expect: is cleared so curl sends at once.
+          # from a file, under 990 000 bytes (ADR-0014 §11), to its two paths
+          # alone; every other path's largest is under 64 000
+          # (tests/unit/test_edge_bodies.py). What fits reaches the API,
+          # which refuses these as malformed with its own 4xx; one byte more
+          # is refused at the edge with 413 (Caddy's 1MB and 64KB are SI),
+          # never a 502 a phone would read as an outage. Expect: is cleared
+          # so curl sends at once.
           post() {
             head -c "$1" /dev/zero | status_of -H 'Expect:' -H 'Content-Type: application/json' \
-              --data-binary @- "$base/api/v1/auth/telegram"
+              --data-binary @- "$base$2"
           }
-          code=$(post 999000)
-          case "$code" in 4??) test "$code" != 413 ;; *) false ;; esac \
-            || fail "a 999 000-byte body did not reach the API (got $code)"
-          code=$(post 1000001)
-          test "$code" = 413 || fail "a 1 000 001-byte body was not refused at the edge (got $code)"
+          reaches() {
+            code=$(post "$1" "$2")
+            case "$code" in 4??) test "$code" != 413 ;; *) false ;; esac \
+              || fail "$1 bytes to $2 did not reach the API (got $code)"
+          }
+          refused() {
+            code=$(post "$1" "$2")
+            test "$code" = 413 || fail "$1 bytes to $2 were not refused at the edge (got $code)"
+          }
+          some=00000000-0000-4000-8000-000000000000
+          reaches 999000 /api/v1/snapshots
+          reaches 999000 "/api/v1/snapshots/$some/parts"
+          refused 1000001 /api/v1/snapshots
+          refused 1000001 "/api/v1/snapshots/$some/parts"
+          reaches 64000 /api/v1/auth/telegram
+          refused 64001 /api/v1/auth/telegram
+          refused 64001 "/api/v1/snapshots/$some/approve"
+          refused 64001 "/api/v1/snapshots/$some/x/parts"
           echo "the edge sends what the server must send"
 
       - name: Sign-ins are counted per real address, whatever a client claims

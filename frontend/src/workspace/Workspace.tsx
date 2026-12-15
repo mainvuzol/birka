@@ -2431,6 +2431,7 @@ export function Workspace({
             store={store}
             token={token}
             scopeKey={key}
+            person={`${me.organization_id}:${me.user_id}`}
             blocked={blocked}
             back={backOf("openings")}
             task={setOpeningsTask}

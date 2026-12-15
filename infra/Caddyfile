@@ -24,14 +24,26 @@
 		# when none arrives, app/core/correlation.py).
 		request_header -X-Request-ID
 
-		# The largest body anything legitimate sends is one part of an
-		# opening stock list from a parser's file: at most 950 000 bytes as
-		# compact UTF-8 JSON (snapshots/stock_file.py), plus an envelope of
-		# about 2 500, under 0.96 MB (ADR-0014 §11). `1MB` is 1 000 000
-		# bytes, not 1 048 576. A bigger body is refused here with 413,
-		# before the API holds it in memory.
-		request_body {
+		# The API parses a body before it knows who sent it, so each path
+		# is let through no more than it can legitimately carry; a bigger
+		# body is refused here with 413, before the API holds it in memory.
+		# The largest is one part of an opening stock list from a parser's
+		# file, on these two paths alone: at most 950 000 bytes as compact
+		# UTF-8 JSON (snapshots/stock_file.py), plus an envelope of about
+		# 2 500, under 0.96 MB (ADR-0014 §11). `1MB` is 1 000 000 bytes, not
+		# 1 048 576, and `64KB` is 64 000.
+		@stockFile path /api/v1/snapshots /api/v1/snapshots/*/parts
+		request_body @stockFile {
 			max_size 1MB
+		}
+		# Every other path: its largest valid body, every string at its
+		# longest and every character at the six bytes of a `\u00XX` escape,
+		# is at most 53 522 bytes (a sale), computed from the API's own
+		# schemas by backend/tests/unit/test_edge_bodies.py, which fails
+		# should one outgrow 64 000.
+		@otherBody not path /api/v1/snapshots /api/v1/snapshots/*/parts
+		request_body @otherBody {
+			max_size 64KB
 		}
 
 		# Answers carry customers' names, phones and debts: never kept

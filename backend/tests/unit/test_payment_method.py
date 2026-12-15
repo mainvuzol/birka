@@ -320,11 +320,17 @@ async def test_a_new_sale_with_an_order_way_is_refused(
     assert refused.value.details["recorded"] is False
 
 
+async def _store_of(session: Any, *, organization_id: uuid.UUID, credit_id: uuid.UUID) -> uuid.UUID:
+    """The debt's store, read before its lock (`credit.service._store_of`)."""
+    return STORE
+
+
 async def _pay(monkeypatch: pytest.MonkeyPatch, replayed: object) -> Any:
     async def locked(session: Any, *, organization_id: uuid.UUID, credit_id: uuid.UUID) -> Any:
         return SimpleNamespace(id=CREDIT, store_id=STORE)
 
     monkeypatch.setattr(credit_service, "_locked", locked)
+    monkeypatch.setattr(credit_service, "_store_of", _store_of)
     monkeypatch.setattr(credit_service, "_replayed", _lookup(replayed))
     return await credit_service.pay(
         None,  # type: ignore[arg-type]

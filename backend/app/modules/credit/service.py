@@ -266,6 +266,25 @@ async def _locked(
     return credit
 
 
+async def _store_of(
+    session: AsyncSession, *, organization_id: uuid.UUID, credit_id: uuid.UUID
+) -> uuid.UUID:
+    """The store a debt is owed to, read without its lock: a debt never
+    changes store. Whoever may not act there at all is refused on it before
+    the debt's row is locked, so a refusal that answers nothing never holds
+    a colleague's payment (security review 2026-12-14). A refusal that
+    answers a resend (`_own`) is made under the lock, which is what makes
+    its answer conclusive."""
+    store_id = await session.scalar(
+        select(CustomerCredit.store_id).where(
+            CustomerCredit.id == credit_id, CustomerCredit.organization_id == organization_id
+        )
+    )
+    if store_id is None:
+        raise NotFoundError("Unknown debt", credit_id=str(credit_id))
+    return store_id
+
+
 def _settle_if_paid(credit: CustomerCredit, owed: Decimal) -> None:
     if owed == ZERO and credit.status == CreditStatus.OPEN.value:
         credit.status = CreditStatus.SETTLED.value
@@ -462,12 +481,15 @@ async def pay(
     paid = money(amount)
     if paid <= ZERO:
         raise ValidationFailedError("A payment is more than nothing", reason="NOTHING_PAID")
-    credit = await _locked(session, organization_id=scope.organization_id, credit_id=credit_id)
-    taking = at_store_id or credit.store_id
+    taking = at_store_id or await _store_of(
+        session, organization_id=scope.organization_id, credit_id=credit_id
+    )
     # The authority is the store taking the money. A blocked or archived one
     # is refused here by name, before any answer is replayed, and so is a
-    # store this person no longer belongs to.
+    # store this person no longer belongs to: before the debt's row is
+    # locked, since nothing is looked up for them (`_store_of`).
     scope.require_store(taking)
+    credit = await _locked(session, organization_id=scope.organization_id, credit_id=credit_id)
     fingerprint = idempotency.fingerprint(
         {
             "pay": str(credit_id),
@@ -617,20 +639,35 @@ async def write_off(
     why = reason.strip()
     if not why or len(why) > MAX_REASON or not is_storable(why):
         raise ValidationFailedError(f"Say why, in 1 to {MAX_REASON} characters", reason="NO_REASON")
+    owing = await _store_of(session, organization_id=scope.organization_id, credit_id=credit_id)
+    trading = (
+        await store_state(session, organization_id=scope.organization_id, store_id=owing)
+        is StoreState.ACTIVE
+    )
+    # Refusals that answer nothing come before the debt's row lock
+    # (`_store_of`): a store not this person's, and in a store that does not
+    # trade, anyone but the network's owner (below).
+    if trading:
+        scope.require_store(owing)
+    else:
+        # Nothing is done in a store that does not trade, but a debt it is
+        # owed is still the owner's to write off: the network's owner, whose
+        # role covers every store (owner decision, 2026-10-01). Anyone else
+        # is refused before the lookup, saying nothing of what was recorded:
+        # the phone keeps it until the store trades again (owner,
+        # 2026-10-08).
+        scope.require(Permission.CREDIT_WRITE_OFF)
     credit = await _locked(session, organization_id=scope.organization_id, credit_id=credit_id)
     fingerprint = idempotency.fingerprint(
         {"write_off": str(credit_id), "reason": why},
         actor_user_id=scope.user_id,
         store_id=credit.store_id,
     )
-    if (
-        await store_state(session, organization_id=scope.organization_id, store_id=credit.store_id)
-        is StoreState.ACTIVE
-    ):
-        scope.require_store(credit.store_id)
+    if trading:
         if not scope.can(Permission.CREDIT_WRITE_OFF, credit.store_id):
             # Whoever may no longer write off here learns what their own
-            # write-off recorded (owner decision, 2026-10-21).
+            # write-off recorded (owner decision, 2026-10-21), under the
+            # debt's lock, which a first sending still running holds.
             return await _own(
                 session,
                 scope=scope,
@@ -643,14 +680,6 @@ async def write_off(
                     store_id=str(credit.store_id),
                 ),
             )
-    else:
-        # Nothing is done in a store that does not trade, but a debt it is
-        # owed is still the owner's to write off: the network's owner, whose
-        # role covers every store (owner decision, 2026-10-01). Anyone else
-        # is refused before the lookup, saying nothing of what was recorded:
-        # the phone keeps it until the store trades again (owner,
-        # 2026-10-08).
-        scope.require(Permission.CREDIT_WRITE_OFF)
     replay = await _replayed(
         session,
         scope=scope,

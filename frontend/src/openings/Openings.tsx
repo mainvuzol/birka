@@ -107,6 +107,7 @@ export function Openings({
   store,
   token,
   scopeKey,
+  person,
   blocked,
   back,
   task,
@@ -115,6 +116,9 @@ export function Openings({
   store: Store;
   token: string;
   scopeKey: string;
+  /** «{organization}:{user}»: a draft typed or sent here is this person's
+   * alone, on a phone others sign in on too (2026-12-15). */
+  person: string;
   /** Another command's outcome is unknown: nothing new until it is settled. */
   blocked: boolean;
   /** «← Ще» over the heading: a section opened from «Ще» (navigation task
@@ -212,8 +216,13 @@ export function Openings({
   // tag here or «Сьогодні»'s: made, so nothing of the draft is sent again
   // (review, fourth round, 2026-10-09; 2026-11-08).
   useEffect(() => {
-    if (open) forgetDraftOf(store, open);
-  }, [open, store]);
+    if (open) forgetDraftOf(person, store, open);
+  }, [open, person, store]);
+  // What an older app kept here by store or list alone is nobody's: never
+  // opened as whoever comes first's (2026-12-15).
+  useEffect(() => {
+    dropUnowned();
+  }, []);
   const cache = useQueryClient();
   // A list saved or found is opened once the lists are read again. A read
   // still on its way — the screen's first, slow while «Сьогодні» reads at
@@ -257,6 +266,7 @@ export function Openings({
         store={store}
         token={token}
         scopeKey={scopeKey}
+        person={person}
         warehouse={warehouse(open.location_id)}
         blocked={blocked}
         task={task}
@@ -274,6 +284,7 @@ export function Openings({
         store={store}
         token={token}
         scopeKey={scopeKey}
+        person={person}
         locations={(locations.data ?? []).filter(
           (l) => l.is_active && l.can_receive && !l.damaged_returns,
         )}
@@ -564,8 +575,35 @@ interface Draft {
   unsettled: boolean;
 }
 
-function draftKey(store: Store): string {
-  return `birka:stock-list-draft:${store.id}`;
+function draftKey(person: string, store: Store): string {
+  return `birka:stock-list-draft:${person}:${store.id}`;
+}
+
+const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** A draft, a file's command or typed lines kept before they were each
+ * person's: by store or list alone (2026-12-15). */
+const unowned = new RegExp(
+  `^birka:(stock-list-draft:${uuid}|stock-list-lines:${uuid}|stock-list-part:${uuid}:[0-9a-f]{64}:.*)$`,
+);
+
+/**
+ * Forget what an older app kept by store or list alone. Whose it was cannot
+ * be told, so it is opened by nobody rather than by whoever comes first. A
+ * list or a file it sent is in the list, or not: the server keeps one list a
+ * warehouse and a file once in a list; typed lines sent with their answer
+ * lost show among the list's parts.
+ */
+function dropUnowned(): void {
+  try {
+    const names: string[] = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const name = window.localStorage.key(index);
+      if (name !== null && unowned.test(name)) names.push(name);
+    }
+    for (const name of names) window.localStorage.removeItem(name);
+  } catch {
+    /* Storage that cannot be read keeps nothing to forget. */
+  }
 }
 
 function freshDraft(): Draft {
@@ -582,9 +620,9 @@ function freshDraft(): Draft {
   };
 }
 
-function loadDraft(store: Store): Draft {
+function loadDraft(person: string, store: Store): Draft {
   try {
-    const stored = window.localStorage.getItem(draftKey(store));
+    const stored = window.localStorage.getItem(draftKey(person, store));
     // A draft kept before files were taken has no mode: it was typed.
     if (stored)
       return { ...freshDraft(), ...(JSON.parse(stored) as Partial<Draft>) };
@@ -600,6 +638,7 @@ function loadDraft(store: Store): Draft {
  * file is picked again (review, 2026-10-09). What the person typed is kept.
  */
 function saveDraft(
+  person: string,
   store: Store,
   draft: Draft | null,
   file: StockFileRead | null = null,
@@ -608,7 +647,7 @@ function saveDraft(
   try {
     if (draft)
       window.localStorage.setItem(
-        draftKey(store),
+        draftKey(person, store),
         JSON.stringify({
           ...draft,
           source:
@@ -621,15 +660,16 @@ function saveDraft(
               : draft.captured,
         }),
       );
-    else window.localStorage.removeItem(draftKey(store));
+    else window.localStorage.removeItem(draftKey(person, store));
   } catch {
     /* Typing still works; only a reload loses it. */
   }
 }
 
 /** A draft whose command made this list is done: it is never sent again. */
-function forgetDraftOf(store: Store, list: StockList): void {
-  if (loadDraft(store).command_id === list.command_id) saveDraft(store, null);
+function forgetDraftOf(person: string, store: Store, list: StockList): void {
+  if (loadDraft(person, store).command_id === list.command_id)
+    saveDraft(person, store, null);
 }
 
 /** The list's lines as the server keeps them: verbatim, minus blank ones. */
@@ -717,6 +757,7 @@ function NewList({
   store,
   token,
   scopeKey,
+  person,
   locations,
   blocked,
   done,
@@ -726,6 +767,7 @@ function NewList({
   store: Store;
   token: string;
   scopeKey: string;
+  person: string;
   locations: Location[];
   blocked: boolean;
   done: (list: StockList) => void;
@@ -733,7 +775,9 @@ function NewList({
   openList: (id: string) => void;
   cancel: () => void;
 }): JSX.Element {
-  const [draft, setDraftState] = useState<Draft>(() => loadDraft(store));
+  const [draft, setDraftState] = useState<Draft>(() =>
+    loadDraft(person, store),
+  );
   const [read, setRead] = useState<StockFileRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
@@ -808,7 +852,7 @@ function NewList({
   function setDraft(change: Partial<Draft>, file = read): void {
     setDraftState((current) => {
       const next = { ...current, ...change };
-      saveDraft(store, next, file);
+      saveDraft(person, store, next, file);
       return next;
     });
   }
@@ -897,7 +941,7 @@ function NewList({
         // A file of a thousand lines may take longer than 20 s to take in.
         { slow: draft.mode === "file" },
       );
-      saveDraft(store, null);
+      saveDraft(person, store, null);
       // Saved, or refused, felt as a line's and a file's (audit 2026-11-15,
       // goods P2-3); no answer, nothing — it may still have been saved.
       buzz("success");
@@ -1052,7 +1096,7 @@ function NewList({
                 type="button"
                 onClick={() => {
                   // Made: nothing of this draft is to be sent again.
-                  saveDraft(store, null);
+                  saveDraft(person, store, null);
                   openList(mine.snapshot_id);
                 }}
               >
@@ -1337,6 +1381,7 @@ function ListView({
   store,
   token,
   scopeKey,
+  person,
   warehouse,
   blocked,
   close,
@@ -1346,6 +1391,7 @@ function ListView({
   store: Store;
   token: string;
   scopeKey: string;
+  person: string;
   warehouse: string;
   blocked: boolean;
   close: () => void;
@@ -1692,6 +1738,7 @@ function ListView({
         list={list}
         store={store}
         token={token}
+        person={person}
         title={listName(list)}
         warehouse={warehouse}
         blocked={blocked}
@@ -1714,6 +1761,7 @@ function ListView({
         list={list}
         store={store}
         token={token}
+        person={person}
         title={listName(list)}
         blocked={blocked}
         done={async (part) => {

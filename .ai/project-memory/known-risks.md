@@ -65,7 +65,7 @@ See the [report](m1-023-snapshot-import-report.md) and [ADR-0005](../decisions/A
 Found by the independent code reviews (2026-09-28). The fixes are in the report; these remain.
 
 - **The catalog parser is superlinear.** Two things scale badly with a line's length: size tokens are rescanned per token, and the slash pattern backtracks. A 2 000-character hostile line costs about 70 ms. The stock-list import is bounded (500 characters a line, 100 000 a part: a pasted text or a file) and parses off the event loop. A linear parser needs a parser version and the evaluation gate. The catalog preview and decisions take one line of up to 2 000 characters per request, bounds that predate this.
-- **No request-size limit or rate limit in front of the API.** Closed on 2026-10-03: Caddy refuses a body over 1 MB, and the API limits sign-ins per address ([before the public domain](#before-the-public-domain--2026-10-03)). Since 2026-10-10 signed-in requests are limited per person too ([ADR-0020](../decisions/ADR-0020-requests-per-person.md)).
+- **No request-size limit or rate limit in front of the API.** Closed on 2026-10-03: Caddy refuses a body over 1 MB (since 2026-12-15, over 64 000 bytes on every path but the stock file's two), and the API limits sign-ins per address ([before the public domain](#before-the-public-domain--2026-10-03)). Since 2026-10-10 signed-in requests are limited per person too ([ADR-0020](../decisions/ADR-0020-requests-per-person.md)).
 - **A parse is stored twice.** `ParseResult` keeps `unclassified` beside the full `parsed` document. This is bounded by the import limits, and changing it is a parser-storage change.
 - **An approval holds its warehouse exclusively while it writes.** That is up to 5 000 lots and movements, with no `lock_timeout`. By definition nothing else has written to that warehouse yet. **Measured on 2026-10-08** (ADR-0014 §10, [evidence](../../output/verification/2026-10-08-json-import-approval/README.md)): 7.6 s at 5 000 answers on the local PostgreSQL 16; on 2026-10-09, with every answer by size read again at the approval, at most 8.6 s, and the 2026-10-08 method up to 9.5 s the same hour on a busier laptop; measured again in the review's third round the same day, by size at most 8.48 s and the 2026-10-08 method up to 9.87 s, 0.13 s under the 10 s rule ([evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md)); on 2026-12-15 on PostgreSQL 17, the server's image, with the app in a container beside it on the same two CPUs, at most 8.12 s by the 2026-10-08 method and 8.53 s by size ([evidence](../../output/verification/2026-12-15-approval-pg17/README.md)); see [the JSON stock import](#the-json-stock-import--2026-10-08).
 - **The catalog check at approval is unlocked.** `require_active_variants` reads variant status without a lock. No command retires or merges a variant today; one that does must serialize with approval. **Closed by ADR-0008 (2026-10-03):** resolving a line and approving a list hold their models `FOR KEY SHARE`, which a merge and a retirement wait for; the refusal names the lines.
@@ -1878,10 +1878,13 @@ of it exploitable by someone outside the network today (as the report puts it;
   and its whole history. Until the owner answers: as now.
 - **A body is read before its sender is known.** Every POST, sign-in among
   them, parses its JSON before the session or the limit per address is
-  checked, and the edge allows 1 MB to any `/api/*` path (the stock file
-  needs it). A smaller limit for every other path waits on measuring the
-  largest body each sends; the CI's edge check sends its 999 000 bytes to
-  the sign-in path and would move with it.
+  checked. Narrowed on 2026-12-15: the edge lets 1 MB through to the stock
+  file's two paths alone, and at most 64 000 bytes to every other. Each
+  path's largest valid body was computed from the API's schemas, every
+  string at its longest and every character at six bytes: at most 53 522
+  (a sale). A unit test fails should one outgrow the limit
+  (`tests/unit/test_edge_bodies.py`), and CI's edge job sends one byte past
+  each. Still so: up to those sizes, a body is parsed for anyone.
 - **Launch data older than a sign-out.** A sign-out raises the epoch to the
   seconds since 2026-01-01, so launch data signed before it could be
   refused by its `auth_date`. Not done: a phone that is lost with Telegram
@@ -1905,7 +1908,23 @@ of it exploitable by someone outside the network today (as the report puts it;
   lock their row before refusing someone who may not act on it; «Брак»'s
   take and confirm do not hold the store's state against a block that
   races them. Any member of the network can hold another store's row for
-  the length of one request, no more.
+  the length of one request, no more. **Narrowed on 2026-12-15:** a refusal
+  that answers nothing is made before the row is locked: a store that is
+  not the person's or does not trade, on a debt, an invoice and every step
+  of «Брак»; anyone but the owner writing off in a store that does not
+  trade; a right missing in «Брак» and on an invoice's cancels. «Брак»'s
+  take and confirm now hold the store's state, as every other step does
+  (`tests/integration/test_refused_before_the_lock.py`). **Kept, by
+  design:** a refusal that answers a resend by whoever made it
+  (`credit.service._own`, `invoices._own_entry`, a store's state, a
+  drawer's close) is looked up under the row's lock, which a first sending
+  still running holds. Without it a phone could be told that nothing was
+  recorded while its payment was being recorded, and the seller would give
+  the money back (ADR-0013). The store's state and the drawer take it
+  shared since 2026-12-01. So a person of that store whose right was taken
+  away, and anyone who names their own store as the one paying another
+  store's debt or invoice (refused under the lock while the store that
+  owes trades), can still hold that row for one request.
 - **A client-chosen id is a global key.** A catalogue decision's id is the
   client's command id and the table's primary key, so another network's
   existing id is answered 404, not made: whether an id exists can be told,
@@ -1918,9 +1937,16 @@ of it exploitable by someone outside the network today (as the report puts it;
 - **Kept work on a phone has no time limit.** A kept credit sale, an order
   collected in parts or a write-off's reason holds a customer's name and
   phone until its person opens the app on that phone again; a seller who
-  left a shared phone never does. Opening-stock drafts are kept per store,
-  not per person, unlike every other journal: a second manager of the same
-  store on the same phone opens the first one's draft.
+  left a shared phone never does. ~~Opening-stock drafts are kept per
+  store, not per person, unlike every other journal: a second manager of
+  the same store on the same phone opens the first one's draft.~~ Closed on
+  2026-12-15: a new list's draft, a file's command and typed lines are each
+  kept by organization, person and store or list, as every journal is.
+  What an older app kept by store or list alone is dropped when
+  «Початкові залишки» opens, never opened by whoever comes first; typed
+  lines it had sent with their answer lost are among the list's parts
+  (journey: `openings-file.spec.ts`, «a new list's draft is its
+  person's»).
 - ~~**One network for every container.**~~ Closed the same day for the
   database: Caddy is on `edge`, the database on `data`, and only the API,
   `ops` and the watcher are on both or on `data` (a test holds it). Closed

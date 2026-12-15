@@ -327,6 +327,11 @@ async def test_a_sale_typed_from_paper_keeps_both_prints(
     assert expected["permanent"] != SALE_CASH_PERMANENT
 
 
+async def _store_of(session: Any, *, organization_id: uuid.UUID, credit_id: uuid.UUID) -> uuid.UUID:
+    """The debt's store, read before its lock (`credit.service._store_of`)."""
+    return STORE
+
+
 @pytest.mark.parametrize(
     ("taken_at", "way", "expected"),
     [
@@ -348,6 +353,7 @@ async def test_a_later_payment_keeps_its_print(
         return SimpleNamespace(id=CREDIT, store_id=STORE)
 
     monkeypatch.setattr(credit_service, "_locked", locked)
+    monkeypatch.setattr(credit_service, "_store_of", _store_of)
     # Keys in the order a phone of #68 sends them (`credits/commands.ts:21-32`).
     body: dict[str, Any] = {"command_id": str(COMMAND), "amount": "500.00"}
     if way is not None:
@@ -381,6 +387,7 @@ async def test_a_payment_typed_from_paper_keeps_its_print(
         return SimpleNamespace(id=CREDIT, store_id=STORE)
 
     monkeypatch.setattr(credit_service, "_locked", locked)
+    monkeypatch.setattr(credit_service, "_store_of", _store_of)
     body = {
         "command_id": str(COMMAND),
         "amount": "500.00",
