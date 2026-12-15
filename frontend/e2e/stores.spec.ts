@@ -15,7 +15,7 @@ import {
   sections,
 } from "./fixtures";
 import type { Locator, Page, Request } from "@playwright/test";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 /**
@@ -563,7 +563,7 @@ test("a debt of a blocked store is found by the whole phone and paid at a store 
   await settle(page, fixture.network_market_store_id, "ACTIVE");
   const coat = await received(page, fixture.network_shared_location_id, 1);
   const name = `Боржник ${randomUUID().slice(0, 8)}`;
-  const phone = `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
   const sold = await page.request.post("/api/v1/sales", {
     headers: { ...coat.headers, "Idempotency-Key": randomUUID() },
     data: {

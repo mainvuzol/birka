@@ -14,7 +14,7 @@ import {
 } from "./fixtures";
 import type { Page, Request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -285,7 +285,7 @@ test("a card payment typed from paper never says to charge the card, and the deb
   page,
 }) => {
   const name = `Папір ${randomUUID().slice(0, 6)}`;
-  const phone = `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
   await soldAtCentre(page, { customer_name: name, customer_phone: phone });
   const sent = bodiesOf(page, "/payments");
 
@@ -384,7 +384,7 @@ test("the switch is one for the store: ticked on «Повернення», the t
   page,
 }) => {
   const name = `Перемикач ${randomUUID().slice(0, 6)}`;
-  const phone = `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
   await soldAtCentre(page, { customer_name: name, customer_phone: phone });
   const { model } = await soldAtCentre(page);
   await openAs(page, fixture.network_centre_cashier_telegram_user_id, "Ліда");
@@ -464,7 +464,7 @@ test("the first days' paper: a return and a payment typed from it are «з па�
   page,
 }) => {
   const name = `Перші ${randomUUID().slice(0, 6)}`;
-  const phone = `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  const phone = `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
   await soldAtCentre(page, { customer_name: name, customer_phone: phone });
   const { model } = await soldAtCentre(page);
   const returns = bodiesOf(page, "/refunds");

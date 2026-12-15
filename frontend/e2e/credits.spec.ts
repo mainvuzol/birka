@@ -26,7 +26,7 @@ import {
   sellsFrom,
 } from "./fixtures";
 import type { Locator, Page, Request } from "@playwright/test";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 /**
@@ -198,7 +198,7 @@ function customer(): string {
 
 /** A Ukrainian mobile number nobody else in the run has: «0671234567». */
 function newPhone(): string {
-  return `067${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, "0")}`;
+  return `067${String(randomInt(10_000_000)).padStart(7, "0")}`;
 }
 
 /** Two coats in the till's basket, at 1500 each; typed from paper if said. */
