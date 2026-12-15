@@ -1000,7 +1000,13 @@ Main before #291 against main now, alternately on the host, each run's p95:
 - **What it does not show.** The harness's world has six sizes. The new
   order reads an array of every size the organization keeps, once a row;
   with hundreds of sizes (the new limit is 1 000) it is not measured here,
-  and neither was the old `CASE` at that count. The rest is as on
+  and neither was the old `CASE` at that count. *Read later the same day*
+  ([evidence](../../output/verification/2026-12-15-stock-read-1000-sizes/README.md)):
+  with 1 000 sizes kept, the stocked six read first or last, every case
+  passed in twelve runs; main's worst p95 is 107.1 ms against 300, and
+  1 000 sizes add 1–7 ms to one seller's median, 7–13 ms to six sellers'.
+  The old `CASE` was slower at that count in every case, six sellers' median
+  by 69–77 ms. The rest is as on
   2026-12-03: this laptop's CPUs against a hosting's vCPU are not compared,
   Caddy speaks plain HTTP, and a reading on the server itself remains the
   proof.

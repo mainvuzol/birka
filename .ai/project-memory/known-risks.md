@@ -1322,7 +1322,11 @@ person; the same day the owner answered the design's questions.
   above about 6 500 answers its read of the reservations
   (`inventory.repository.reserved_quantities`) fails with "stack depth
   limit exceeded", whatever the limit is set to. 5 000 is about 23 % under
-  that ceiling.
+  that ceiling. On the server's PostgreSQL 17 (2026-12-15) the read takes
+  7 274 keys and refuses 7 275, and an approval of 7 300 answers is refused
+  by it while 7 200 passes: 5 000 is 31 % under
+  ([evidence](../../output/verification/2026-12-15-ledger-ceiling-pg17/README.md)). The ceiling is the stack's, not a
+  speed: a faster server does not move it.
 - **Measured on the laptop, not on the server.** The
   approval took 7.6 s at 5 000 answers on the local 16.2 cluster, and up to
   9.5 s on 2026-10-09 with the laptop busier (every answer by size: 8.6 s).
@@ -1341,8 +1345,8 @@ person; the same day the owner answered the design's questions.
   database reached over a slower link than a server's own network loses
   the rule ([evidence](../../output/verification/2026-12-15-approval-pg17/README.md)).
   The server's hardware is not yet chosen (release checklist, row 16), and
-  how a hosting's vCPU compares with this laptop's is not measured; the
-  ledger's ceiling of about 6 500 answers was not read on 17. The client
+  how a hosting's vCPU compares with this laptop's is not measured. The
+  client
   waits 60 s for the approval, six times the slowest figure measured on a
   database reached as a server reaches it (9.87 s).
 - **The warehouse is held for the whole review,** even for days (owner,
@@ -1915,7 +1919,7 @@ of it exploitable by someone outside the network today (as the report puts it;
   into the append-only audit log; erasure (ADR-0015) reaches the debt's own
   rows. The fields say «Без імен і телефонів покупців»; a debt's write-off
   reason alone was kept out of the audit log (ADR-0015 §6).
-- **Kept work on a phone has no time limit.** A kept credit sale, an order
+- **Kept work on a phone has no time limit** (№ 108). A kept credit sale, an order
   collected in parts or a write-off's reason holds a customer's name and
   phone until its person opens the app on that phone again; a seller who
   left a shared phone never does. Opening-stock drafts are kept per store,

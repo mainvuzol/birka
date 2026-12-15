@@ -1,0 +1,3 @@
+laptop PostgreSQL 16: PostgreSQL 16.2, max_stack_depth 2MB
+  reserved_quantities: takes 6547 keys, refuses 6548 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded
+  available_quantities: takes 6547 keys, refuses 6548 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded

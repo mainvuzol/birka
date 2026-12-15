@@ -1,0 +1,24 @@
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 first 1: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now first 1: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 first 2: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now first 2: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 first 3: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now first 3: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 last 1: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now last 1: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 last 2: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now last 2: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+before-291 last 3: exit 0
+NOTICE:  database "birka_perf" does not exist, skipping
+now last 3: exit 0

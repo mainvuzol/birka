@@ -1,0 +1,14 @@
+approvals at 7200 and 7300 answers, one run each; caps {'MAX_LIST_ALLOCATIONS': 7300, 'MAX_LIST_LINES': 8300, 'MAX_LIST_ROWS': 8300}
+postgresql: PostgreSQL 17.11 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+settings: fsync on, synchronous_commit on, shared_buffers 128MB, work_mem 4MB, max_wal_size 1GB, statement_timeout 30s
+7200 answers
+  run 1: built 7200 lines in 162.6 s (slowest part added through the service 0.27 s)
+  run 1: approve 22.64 s, 50451 statements, slowest 0.357 s, reply 1129 bytes
+  7200: approved, slowest approval 22.64 s
+    reserved_quantities(7200 keys): read
+7300 answers
+  run 1: built 7300 lines in 199.9 s (slowest part added through the service 0.67 s)
+  run 1: approve REFUSED after 11.15 s, 29239 statements: HTTP 500 {"code": "INTERNAL_ERROR", "message": "Внутрішня помилка сервера.", "details": {}}
+  not repeated: the refusal does not depend on the run
+  7300: REFUSED, slowest approval 11.15 s
+    reserved_quantities(7300 keys): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded

@@ -503,8 +503,9 @@ warehouse takes only one: never in parts across lists. The shops' rough
 count came to at most 5 000 (above); the validator then gives each file's
 exact lines before the first is uploaded. Above 5 000, the limit is raised
 first, by a separate change to the ledger under its own review, measured
-again, before going live (owner, 2026-10-08). Above about 6 500 answers the ledger's own
-read of the reservations fails, whatever limit the code sets.
+again, before going live (owner, 2026-10-08). Above 7 274 answers on the server's
+PostgreSQL 17 (about 6 500 on 16) the ledger's own read of the reservations
+fails, whatever limit the code sets.
 
 **The shared warehouse's list belongs to both stores** (owner, 2026-10-08).
 The managers of either store who may import lists there see it in
