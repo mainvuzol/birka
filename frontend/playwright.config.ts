@@ -12,10 +12,22 @@ export default defineConfig({
   timeout: 30000,
   use: { baseURL: "http://127.0.0.1:5178", trace: "retain-on-failure" },
   projects: [{ name: "mobile-chromium", use: { ...devices["Pixel 7"] } }],
-  webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5178 --strictPort",
-    url: "http://127.0.0.1:5178",
-    reuseExistingServer: false,
-    env: { BIRKA_DEV_API_URL: "http://127.0.0.1:58042" },
-  },
+  webServer: [
+    {
+      command: "npm run dev -- --host 127.0.0.1 --port 5178 --strictPort",
+      url: "http://127.0.0.1:5178",
+      reuseExistingServer: false,
+      env: { BIRKA_DEV_API_URL: "http://127.0.0.1:58042" },
+    },
+    {
+      // The bundle as the server's image builds it, for the journey that
+      // loads it under the server's own policy (e2e/csp.spec.ts). The
+      // preview sends `/api` where the development server does.
+      command:
+        "npx vite build --logLevel warn && npx vite preview --host 127.0.0.1 --port 5179 --strictPort",
+      url: "http://127.0.0.1:5179",
+      reuseExistingServer: false,
+      env: { BIRKA_DEV_API_URL: "http://127.0.0.1:58042" },
+    },
+  ],
 });

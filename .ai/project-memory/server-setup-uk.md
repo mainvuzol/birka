@@ -67,6 +67,7 @@ cp .env.example .env && chmod 600 .env
 |---|---|
 | `BIRKA_APP_ENV` | `production` (типове значення). Тоді API не запуститься без токена бота й секрету сесій щонайменше 32 байти і ховає свою документацію API. |
 | `BIRKA_DOMAIN` | домен, наприклад `shop.example.com` |
+| `BIRKA_EDGE_SUBNET` | порожньо: `172.30.53.0/24`, внутрішня мережа Caddy на сервері; лише з неї API вірить адресі відвідувача, яку пересилає Caddy. Іншу приватну /24 — тільки якщо `docker compose up` каже, що пул перетинається з іншою мережею (`Pool overlaps`) |
 | `POSTGRES_PASSWORD` | довгий і випадковий: `openssl rand -base64 32` |
 | `BIRKA_APP_DB_PASSWORD` | ще один так само. API і `backup-watch` підключаються як `birka_app`, яка лише читає й пише рядки; міграції й копії робить власник бази — роль PostgreSQL із `POSTGRES_PASSWORD` вище ([ADR-0016](../decisions/ADR-0016-the-apps-database-role.md)) |
 | `BIRKA_TELEGRAM_BOT_TOKEN` | від @BotFather |

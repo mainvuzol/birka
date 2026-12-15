@@ -748,8 +748,13 @@ See the [report](public-hardening-report.md) and
   - a release that needs more memory than its limit is killed at it and
     restarted: CI's `edge` job runs the stack with the limits, but not the
     heaviest work, which was measured once (the report has how).
-- **The content security policy names only `frame-ancestors`.** A strict one
-  needs the app opened in each Telegram client first (row 21's real device).
+- ~~**The content security policy names only `frame-ancestors`.**~~ Closed
+  on 2026-12-15: the page loads its own files alone, no inline script and no
+  `eval`; styles stay allowed inline (the page's own <style>, and style
+  attributes the app writes). A journey loads the built bundle under the
+  Caddyfile's very line and fails on anything it refuses
+  (`frontend/e2e/csp.spec.ts`). Each Telegram client opening the app under
+  it is checked on a real device, release checklist row 26.
 - **The seller's address is in the API's log now**, since the sign-in limit
   counts by it. It stays on the server, 5 × 10 MB.
 - **IPv6:** the domain must have no `AAAA` record, or every IPv6 client
@@ -1875,8 +1880,9 @@ of it exploitable by someone outside the network today (as the report puts it;
   the hash and, failing that, the query, as Telegram's clients pass it. A
   crafted link opened outside Telegram could sign its opener in as the
   member whose fresh launch data it carries: an insider's trick with
-  little to gain. Kept until a real phone and Telegram Desktop are checked
-  without the query (release checklist, rows 24 and 26).
+  little to gain. Kept until each client is seen passing it in the hash
+  (release checklist, row 26: Android, iPhone and Telegram Desktop, in
+  Telegram's debug mode for Mini Apps).
 - ~~**`/api/v1/ready` touches the database** for anyone, uncached.~~
   Closed the same day: requests that come while a check runs share its
   answer, so however often it is asked it holds one connection at most.
@@ -1902,12 +1908,13 @@ of it exploitable by someone outside the network today (as the report puts it;
   left a shared phone never does. Opening-stock drafts are kept per store,
   not per person, unlike every other journal: a second manager of the same
   store on the same phone opens the first one's draft.
-- **One network for every container.** Closed the same day for the
+- ~~**One network for every container.**~~ Closed the same day for the
   database: Caddy is on `edge`, the database on `data`, and only the API,
-  `ops` and the watcher are on both or on `data` (a test holds it). Still
-  open: the API trusts every forwarded address
-  (`--forwarded-allow-ips '*'`), which is right only while Caddy trusts no
-  proxy in front of it: a CDN added later must change both together.
+  `ops` and the watcher are on both or on `data` (a test holds it). Closed
+  on 2026-12-15 for the forwarded address: the API believes it from `edge`'s
+  own subnet alone (`FORWARDED_ALLOW_IPS`, `BIRKA_EDGE_SUBNET`), Caddy and
+  the watcher, which sends none. A CDN added in front of Caddy later must
+  be named to Caddy as a trusted proxy (server runbook, «Security»).
 - ~~**Development values.**~~ Closed the same day: a deployed API refuses
   a session secret written in the repository (a test finds every one CI
   and `infra/` write), and the server's compose file marks the API as on a
@@ -1918,5 +1925,5 @@ of it exploitable by someone outside the network today (as the report puts it;
   route's body, nested ones included), except the app's crash report, which
   reads on purpose with fields a newer app may add. The phone sends none
   such, and none of these bodies ever lost a field a kept one could carry.
-- **The CSP** still holds only `frame-ancestors` (already recorded, «Before
-  the public domain»).
+- ~~**The CSP** still holds only `frame-ancestors`.~~ Closed on 2026-12-15
+  («Before the public domain» above).

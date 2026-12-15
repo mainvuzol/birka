@@ -83,10 +83,20 @@
 	}
 
 	header {
+		# What the page may load: its own files alone (security review
+		# 2026-12-14). Its scripts are the bundle's, never inline, never
+		# `eval`; the API is this site's `/api`; the Telegram SDK speaks to
+		# its client by messages and the client's own bridge, which no
+		# policy governs. `'unsafe-inline'` styles for the page's one
+		# <style>, which says the app did not load before any file comes
+		# (index.html); `data:` images for the CSS's two glyphs. No plugin,
+		# no <base>. A journey loads the built bundle under this very line
+		# and fails on anything it refuses (frontend/e2e/csp.spec.ts).
+		#
 		# Only Telegram may embed the Mini App; no other site can frame
 		# it. Who may sign in is decided by Telegram's signed launch
 		# data, not by this header.
-		Content-Security-Policy "frame-ancestors https://web.telegram.org https://telegram.org"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors https://web.telegram.org https://telegram.org"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Strict-Transport-Security "max-age=31536000"

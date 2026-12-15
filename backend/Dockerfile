@@ -31,13 +31,15 @@ EXPOSE 8000
 #
 # Behind Caddy every request arrives from Caddy's address. The proxy headers
 # give the app the address Caddy was reached from, which the sign-in limit
-# counts by. Trusting them from any sender ('*') is safe only because nothing
-# but Caddy can reach this port: infra/docker-compose.yml exposes 8000 on the
-# compose network and never publishes it, and Caddy, which trusts no proxy in
-# front of it, replaces any X-Forwarded-For a client sends with the address
-# it saw.
+# counts by. They are believed only from the senders FORWARDED_ALLOW_IPS
+# names (uvicorn reads it): the server's compose file names Caddy's network,
+# `edge`, so nothing on the database's network alone can claim an address
+# (security review 2026-12-14). Unset, uvicorn believes only 127.0.0.1: every
+# request behind a proxy would then count as the proxy's own, one bucket for
+# everyone. Caddy, which trusts no proxy in front of it, replaces any
+# X-Forwarded-For a client sends with the address it saw.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--proxy-headers", "--forwarded-allow-ips", "*"]
+     "--proxy-headers"]
 
 # Backups and restore drills (.ai/project-memory/backup-restore-runbook.md).
 # The same code, plus the PostgreSQL client tools of the server's major

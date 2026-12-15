@@ -26,7 +26,7 @@ Ukrainian page's commands are this runbook's.
 
 | | |
 |---|---|
-| A server | Linux with Docker Engine **28 or later** and the Compose plugin (`docker version`): an older engine lets a machine on the server's own network reach a container's unpublished port, the API's among them, which believes any `X-Forwarded-For` (security review 2026-12-14). 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
+| A server | Linux with Docker Engine **28 or later** and the Compose plugin (`docker version`): an older engine lets a machine on the server's own network reach a container's unpublished port: the database's, and the API's past Caddy's limits (security review 2026-12-14). 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
 | A domain name | its DNS `A` record pointing at the server, and no `AAAA` record: compose gives its network no IPv6, so every IPv6 client would reach the API as one address and share one sign-in limit. Telegram opens a Mini App only over HTTPS; Caddy gets the certificate itself. |
 | Open ports | 22 (SSH), 80, and 443 over TCP and UDP (UDP for HTTP/3). Nothing else: the database and the API are never published. |
 | The clock | synchronized (`timedatectl` says `System clock synchronized: yes`). Telegram's sign-in data is refused when its time is in the future, or more than an hour old. |
@@ -97,6 +97,7 @@ In `.env`:
 |---|---|
 | `BIRKA_APP_ENV` | `production`, the default since 2026-10-03. The API then refuses to start without the bot token and a session secret of at least 32 bytes, and hides its API docs. |
 | `BIRKA_DOMAIN` | the domain, e.g. `shop.example.com` |
+| `BIRKA_EDGE_SUBNET` | empty: `172.30.53.0/24`, Caddy's network inside the server, from which alone the API believes the address Caddy forwards. Another private /24 only if `docker compose up` says the pool overlaps another network |
 | `POSTGRES_PASSWORD` | long and random: `openssl rand -base64 32` |
 | `BIRKA_APP_DB_PASSWORD` | another, the same way. The API and `backup-watch` connect as `birka_app`, which reads and writes rows and may change nothing else; the owner above migrates and backs up ([ADR-0016](../decisions/ADR-0016-the-apps-database-role.md)) |
 | `BIRKA_TELEGRAM_BOT_TOKEN` | from @BotFather |
@@ -1238,6 +1239,17 @@ wanted, it is the laptop's and CI's.
 - **Only Telegram may show the app in a frame** (`frame-ancestors`). The
   API is reachable by anyone on the domain; what keeps it to the shop's
   people is Telegram's signed sign-in data and their roles.
+- **The page loads its own files alone** (the content security policy in
+  the Caddyfile, since 2026-12-15): no script but the bundle's, no request
+  but to this site. A page drawn without its style, or «Застосунок не
+  завантажився» on every open after an update, is the policy refusing
+  something: Telegram's debug mode for Mini Apps shows the refusal in the
+  page's console.
+- **The address a visitor is counted by** is the one Caddy was reached
+  from, which Caddy forwards: the API believes it from Caddy's network
+  alone (`edge`, `BIRKA_EDGE_SUBNET`). A CDN put in front of Caddy later
+  must be named to Caddy as a trusted proxy, or every visitor counts as
+  the CDN's address.
 - **What anyone may send:** a request body of at most 1 MB (Caddy), and 30
   sign-ins a minute from one address (the API). Once signed in, 300 requests
   a minute per person on all their phones together, and 20 of the few that

@@ -14,6 +14,8 @@ sends anyone; and a breach CI does not gate is still seen.
 Nothing here runs Docker or Caddy; CI's `edge` job does, with these files.
 """
 
+import asyncio
+import ipaddress
 import json
 import os
 import re
@@ -26,7 +28,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import uvicorn
 import yaml
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.core.config import Settings
 
@@ -74,17 +78,60 @@ def _api_command() -> list[str]:
     return json.loads(found.group(1))
 
 
+EDGE_SUBNET = "${BIRKA_EDGE_SUBNET:-172.30.53.0/24}"
+
+
 def test_the_api_believes_the_address_caddy_was_reached_from() -> None:
+    """From Caddy's network alone (security review 2026-12-14): compose names
+    it to uvicorn as the subnet it gives `edge`, one value for both."""
     command = _api_command()
     assert command[:2] == ["uvicorn", "app.main:app"]
     assert "--proxy-headers" in command
-    at = command.index("--forwarded-allow-ips")
-    assert command[at + 1] == "*"
+    # Never written in the image: it would win over compose's.
+    assert "--forwarded-allow-ips" not in command
+    assert _services()["api"]["environment"]["FORWARDED_ALLOW_IPS"] == EDGE_SUBNET
+    [edge] = _compose()["networks"]["edge"]["ipam"]["config"]
+    assert edge == {"subnet": EDGE_SUBNET}
+    default = ipaddress.ip_network(EDGE_SUBNET.removeprefix("${BIRKA_EDGE_SUBNET:-")[:-1])
+    assert default.is_private and default.prefixlen == 24
+    assert _services()["caddy"]["networks"] == ["edge"]
+
+
+def test_uvicorn_believes_forwarded_addresses_from_the_subnet_it_is_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """As uvicorn reads FORWARDED_ALLOW_IPS: Caddy's X-Forwarded-For is the
+    client, the same header from the database's network is not."""
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "172.30.53.0/24")
+    config = uvicorn.Config("app.main:app", proxy_headers=True)
+    assert config.forwarded_allow_ips == "172.30.53.0/24"
+    seen: list[str] = []
+
+    async def app(scope: Any, receive: Any, send: Any) -> None:
+        seen.append(scope["client"][0])
+
+    middleware = ProxyHeadersMiddleware(app, trusted_hosts=config.forwarded_allow_ips)
+    unused: Any = None
+    for sender in ("172.30.53.3", "172.18.0.4"):
+        scope: Any = {
+            "type": "http",
+            "client": (sender, 40000),
+            "headers": [(b"x-forwarded-for", b"203.0.113.7")],
+        }
+        asyncio.run(middleware(scope, unused, unused))
+    assert seen == ["203.0.113.7", "172.18.0.4"]
+
+
+def test_the_example_settings_name_the_edge_subnet_empty() -> None:
+    """Empty, compose takes the default: a copied file changes nothing."""
+    lines = (INFRA / ".env.example").read_text().splitlines()
+    at = lines.index("BIRKA_EDGE_SUBNET=")
+    assert lines[at - 1].startswith("#")
 
 
 def test_the_api_is_never_published_by_compose() -> None:
-    """Trusting any sender is safe only while nothing but Caddy reaches the
-    API: compose exposes its port on its own network and never publishes it."""
+    """Only Caddy reaches the API from outside: compose exposes its port on
+    its own networks and never publishes it."""
     api = _services()["api"]
     assert "ports" not in api
     assert [str(port) for port in api["expose"]] == ["8000"]
@@ -441,6 +488,30 @@ def test_caddy_answers_the_apis_internals_itself_with_404() -> None:
     block = re.search(r"^\thandle @internal \{\n(.*?)\n\t\}$", text, re.MULTILINE | re.DOTALL)
     assert block and block.group(1).strip() == "respond 404"
     assert block.start() < text.index("\thandle {\n"), "before the catch-all"
+
+
+def test_the_page_may_load_its_own_files_alone() -> None:
+    """The strict policy (security review 2026-12-14). Inline styles alone
+    are allowed: the page's <style> and the style attributes the app writes.
+    `frontend/e2e/csp.spec.ts` loads the built bundle under this line."""
+    text = (INFRA / "Caddyfile").read_text()
+    [policy] = re.findall(r'Content-Security-Policy "([^"]+)"', text)
+    directives = {
+        name: values
+        for name, *values in (part.split() for part in policy.split(";") if part.strip())
+    }
+    assert directives == {
+        "default-src": ["'self'"],
+        "script-src": ["'self'"],
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "img-src": ["'self'", "data:"],
+        "font-src": ["'self'"],
+        "connect-src": ["'self'"],
+        "object-src": ["'none'"],
+        "base-uri": ["'none'"],
+        "form-action": ["'self'"],
+        "frame-ancestors": ["https://web.telegram.org", "https://telegram.org"],
+    }
 
 
 # --- CI -----------------------------------------------------------------------
