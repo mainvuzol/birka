@@ -732,9 +732,9 @@ jobs:
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
       - name: Only Caddy publishes a port
-        # The API believes the X-Forwarded-For of whoever reaches it
-        # (backend/Dockerfile), and Docker opens a published port ahead of
-        # the server's firewall: the database or the API must never be one.
+        # Docker opens a published port ahead of the server's firewall: the
+        # database or the API, which believes the X-Forwarded-For of Caddy's
+        # network (backend/Dockerfile), must never be one.
         run: |
           published=$(docker compose --profile ops config --format json \
             | jq -c '[.services | to_entries[] | select((.value.ports // []) | length > 0) | .key]')
@@ -855,12 +855,15 @@ jobs:
           status_of() { curl -s -o /dev/null -w '%{http_code}' "$@" || true; }
           base=http://localhost
 
-          # The page: asked again on every open, framed only by Telegram.
+          # The page: asked again on every open, framed only by Telegram,
+          # loading its own files alone (the Caddyfile's whole policy).
           page=$(headers_of "$base/")
           echo "$page"
           grep -qix 'cache-control: no-cache' <<<"$page" || fail "the page is not revalidated on every open"
           grep -qi '^content-security-policy:.*frame-ancestors https://web.telegram.org' <<<"$page" \
             || fail "no frame-ancestors for Telegram"
+          policy=$(grep -o 'Content-Security-Policy "[^"]*"' Caddyfile | cut -d'"' -f2)
+          grep -qiFx "content-security-policy: $policy" <<<"$page" || fail "the page is not sent the Caddyfile's policy"
           grep -qix 'x-content-type-options: nosniff' <<<"$page" || fail "nosniff is missing"
 
           # The script it names: kept for a year and never asked again.
@@ -914,9 +917,10 @@ jobs:
           echo "the edge sends what the server must send"
 
       - name: Sign-ins are counted per real address, whatever a client claims
-        # The API believes X-Forwarded-For (backend/Dockerfile); Caddy writes
-        # it from the address it was reached from. A client naming a new
-        # address each time must still run out after 30 (rate_limit.py).
+        # The API believes X-Forwarded-For from Caddy's network alone
+        # (backend/Dockerfile); Caddy writes it from the address it was
+        # reached from. A client naming a new address each time must still
+        # run out after 30 (rate_limit.py).
         run: |
           limited=0
           for n in $(seq 31); do
@@ -926,6 +930,26 @@ jobs:
             if [ "$code" = 429 ]; then limited=1; break; fi
           done
           test "$limited" = 1 || { echo "::error::31 sign-ins with made-up addresses were never limited"; exit 1; }
+
+          # Whom the API counted, by its access log: the address Caddy was
+          # reached from, forwarded (port 0), never the one a client claimed.
+          # From the database's network alone (`ops`), a claimed address is
+          # not believed: the sender's own is counted, with its port.
+          counted() { docker compose logs --no-color api | grep -o '[0-9a-f.:]* - "POST /api/v1/auth/telegram' | tail -1 | cut -d' ' -f1; }
+          seen=$(counted)
+          echo "through Caddy the API counted $seen"
+          case "$seen" in 198.51.100.*|"") echo "::error::the API counted $seen, not the address Caddy forwarded"; exit 1 ;; *:0) ;; *) echo "::error::the API counted $seen: Caddy's forwarded address was not believed"; exit 1 ;; esac
+          docker compose --profile ops run --rm --no-deps ops python -c "
+          import urllib.request
+          request = urllib.request.Request('http://api:8000/api/v1/auth/telegram', data=b'{\"init_data\": \"x\"}',
+              headers={'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.9'})
+          try:
+              urllib.request.urlopen(request, timeout=5)
+          except Exception as error:
+              print('from ops:', getattr(error, 'code', error))"
+          seen=$(counted)
+          echo "from ops the API counted $seen"
+          case "$seen" in 203.0.113.9:*|*:0|"") echo "::error::the API believed an address claimed from the database's network ($seen)"; exit 1 ;; esac
 
       - name: The edge's own log keeps no query string
         # With the API down, Caddy logs the failed request itself.

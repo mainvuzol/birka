@@ -121,9 +121,12 @@ services:
       # No value here: the shell's, when it exported one, and otherwise the
       # one the image was built with — never a `dev` that hides the build.
       BIRKA_RELEASE:
-    # Reached by Caddy over the compose network, and NEVER published: the API
-    # believes the X-Forwarded-For of whoever reaches this port, which is
-    # safe only while that is Caddy alone (backend/Dockerfile).
+      # Whose X-Forwarded-For the API believes (uvicorn reads it): Caddy's
+      # network, `edge`, the same value as its subnet below. Caddy writes
+      # the address it was reached from; the watcher, also there, sends
+      # none. Nothing on `data` alone can claim an address (backend/Dockerfile).
+      FORWARDED_ALLOW_IPS: ${BIRKA_EDGE_SUBNET:-172.30.53.0/24}
+    # Reached by Caddy over the compose network, and NEVER published.
     expose:
       - "8000"
     networks: [edge, data]
@@ -288,8 +291,16 @@ services:
 # the API, `ops` and the watcher. Caddy taken over finds no database to try
 # (security review 2026-12-14). Both reach the internet: the API and the
 # watcher send to Telegram. `web` only copies the bundle, on its own.
+#
+# `edge` has a subnet of its own, so the API can be told to believe the
+# addresses Caddy forwards from there alone (FORWARDED_ALLOW_IPS above). Should
+# `docker compose up` say the pool overlaps another network, the server's
+# .env gives BIRKA_EDGE_SUBNET another private /24 (server runbook, step 2).
 networks:
   edge:
+    ipam:
+      config:
+        - subnet: ${BIRKA_EDGE_SUBNET:-172.30.53.0/24}
   data:
 
 volumes:

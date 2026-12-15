@@ -42,9 +42,9 @@ Memory is bounded: a bucket that has refilled is the same as none and is
 dropped, and past `max_keys` the longest-idle buckets go first.
 
 The address is `request.client.host`. Behind Caddy that is the client's own
-address only when uvicorn trusts Caddy's `X-Forwarded-For`
-(`--proxy-headers --forwarded-allow-ips`); otherwise every request comes from
-Caddy, and everyone shares one bucket.
+address only when uvicorn trusts Caddy's `X-Forwarded-For` (`--proxy-headers`,
+and `FORWARDED_ALLOW_IPS` naming Caddy's network: backend/Dockerfile);
+otherwise every request comes from Caddy, and everyone shares one bucket.
 """
 
 from __future__ import annotations
