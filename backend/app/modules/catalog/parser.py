@@ -138,6 +138,31 @@ _SIZES = {
     "хл": "XL",
 }
 _TOKEN = re.compile(r"\w+(?:[’'\-]\w+)*", re.UNICODE)
+_RUN = re.compile(r"[^\s/]+")
+
+
+def _slash_spans(raw_text: str) -> list[tuple[int, int]]:
+    """Each run of words joined by exactly one slash, as (start, end).
+
+    The same spans as ``[^\\s/]+(?:\\s*/\\s*[^\\s/]+)+`` found left to right,
+    in one pass: that pattern retried every letter of a long word without a
+    slash after it, so its time grew with the square of the word's length.
+    Between two runs there is only whitespace and slashes, so runs are
+    joined where that gap holds exactly one slash.
+    """
+    spans: list[tuple[int, int]] = []
+    runs = list(_RUN.finditer(raw_text))
+    first = 0
+    for index in range(1, len(runs) + 1):
+        if (
+            index < len(runs)
+            and raw_text.count("/", runs[index - 1].end(), runs[index].start()) == 1
+        ):
+            continue
+        if index - first > 1:
+            spans.append((runs[first].start(), runs[index - 1].end()))
+        first = index
+    return spans
 
 
 def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> ParsePreview:
@@ -216,14 +241,10 @@ def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> P
     groups: list[OptionGroup] = []
     # Preserve each contiguous slash enumeration literally. No claim that its
     # members are aliases, and no inferred assignment of shared descriptors.
-    for match in re.finditer(r"[^\s/]+(?:\s*/\s*[^\s/]+)+", raw_text):
+    for start, end in _slash_spans(raw_text):
+        text = raw_text[start:end]
         groups.append(
-            OptionGroup(
-                match.start(),
-                match.end(),
-                match[0],
-                tuple(part.strip() for part in match[0].split("/")),
-            )
+            OptionGroup(start, end, text, tuple(part.strip() for part in text.split("/")))
         )
         reasons.add("SLASH_OPTIONS_REQUIRE_REVIEW")
     if "/" in raw_text and not groups:

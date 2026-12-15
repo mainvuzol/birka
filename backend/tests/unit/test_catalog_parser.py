@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
-from app.modules.catalog.parser import PARSER_VERSION, parse_catalog_line
+from app.modules.catalog.parser import PARSER_VERSION, _slash_spans, parse_catalog_line
 
 # Explicit UTF-8: on Windows the default is the ANSI code page, which turns every
 # Cyrillic row into mojibake and fails 24 of these cases on the owner's machine.
@@ -162,6 +165,66 @@ def test_slash_sizes_remain_review_candidates_without_stock_allocation() -> None
     assert parsed.option_groups
     assert parsed.quantity_distribution == "UNKNOWN_DISTRIBUTION"
     assert all(candidate.confidence == "AMBIGUOUS" for candidate in parsed.fields["size"])
+
+
+# The slash pattern of parser 1.0.0 before 2026-12-15, whose time grew with
+# the square of a long word's length (CodeQL py/polynomial-redos).
+SLASH_PATTERN_1_0_0 = re.compile(r"[^\s/]+(?:\s*/\s*[^\s/]+)+")
+
+
+def groups_by_pattern(raw: str) -> list[tuple[int, int, str, tuple[str, ...]]]:
+    return [
+        (match.start(), match.end(), match[0], tuple(p.strip() for p in match[0].split("/")))
+        for match in SLASH_PATTERN_1_0_0.finditer(raw)
+    ]
+
+
+def groups_parsed(raw: str) -> list[tuple[int, int, str, tuple[str, ...]]]:
+    return [
+        (group.start, group.end, group.text, group.candidates)
+        for group in parse_catalog_line(raw).option_groups
+    ]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [row["raw_text"] for row in CORPUS["rows"]]
+    + [
+        "Лама бежевая/персик/butter 6 шт",
+        "Бомбер L / XL",
+        "a//b",
+        "a / / b",
+        "/a/b/",
+        "a/b c/d",
+        "a/b/ /c",
+        "а\u00a0/\u2003б",
+        "x/\ty\n/z",
+        "a/",
+        "/",
+    ],
+)
+def test_slash_groups_are_the_patterns_own(raw: str) -> None:
+    assert groups_parsed(raw) == groups_by_pattern(raw)
+
+
+def test_slash_groups_match_the_pattern_on_random_lines() -> None:
+    draw = random.Random(20261215)  # noqa: S311 - a fixed seed, repeatable lines
+    alphabet = ["a", "б", "M", "7", " ", " ", "/", "/", "\t", "\u00a0", "-"]
+    for _ in range(5000):
+        raw = "".join(draw.choice(alphabet) for _ in range(draw.randint(1, 40)))
+        if not raw.strip():
+            continue
+        assert groups_parsed(raw) == groups_by_pattern(raw), raw
+
+
+def test_a_long_word_without_a_slash_is_read_in_one_pass() -> None:
+    # The old pattern took about 30 ms at 2 000 letters and grew with the
+    # square: past a second on the old pattern at this length, well under
+    # a millisecond for one pass.
+    started = time.perf_counter()
+    assert _slash_spans("а" * 20_000) == []
+    assert _slash_spans("а" * 20_000 + " /") == []
+    assert time.perf_counter() - started < 0.25
 
 
 @pytest.mark.parametrize(

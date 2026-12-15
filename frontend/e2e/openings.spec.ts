@@ -25,7 +25,7 @@ import {
   nothingFound,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 /**
@@ -75,8 +75,8 @@ async function token(page: Page): Promise<string> {
 /** A name with no digits in it: a digit could be read as a count. */
 function word(): string {
   const letters = "абвгдежзиклмнопрстуфхцчшщ";
-  return Array.from(randomBytes(8), (b) =>
-    letters.charAt(b % letters.length),
+  return Array.from({ length: 8 }, () =>
+    letters.charAt(randomInt(letters.length)),
   ).join("");
 }
 

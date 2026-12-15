@@ -1970,3 +1970,13 @@ of it exploitable by someone outside the network today (as the report puts it;
   such, and none of these bodies ever lost a field a kept one could carry.
 - ~~**The CSP** still holds only `frame-ancestors`.~~ Closed on 2026-12-15
   («Before the public domain» above).
+- ~~**A pattern slow on a long word.**~~ Closed on 2026-12-15, the last
+  of seven code-scanning alerts open since 2026-10-27: the catalogue
+  parser's slash options were found by a pattern that retried every letter
+  of a word with no slash after it, its time growing with the square of the
+  word's length (2 000 letters, a line's most, about 30 ms; 16 000 about
+  1.6 s). One pass now finds the same groups: a test compares them with the
+  old pattern's on every corpus line and 5 000 random ones, and a word of
+  20 000 letters must be read in under 0.25 s
+  (`tests/unit/test_catalog_parser.py`). The other six were E2E specs'
+  random digits taken `% N`, now `randomInt`.

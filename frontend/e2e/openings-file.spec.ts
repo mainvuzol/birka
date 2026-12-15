@@ -12,7 +12,7 @@ import {
   expectWarningPlate,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 /**
@@ -130,8 +130,8 @@ async function draftKey(
 /** A name with no digits in it: a digit could be read as a count. */
 function word(): string {
   const letters = "абвгдежзиклмнопрстуфхцчшщ";
-  return Array.from(randomBytes(8), (b) =>
-    letters.charAt(b % letters.length),
+  return Array.from({ length: 8 }, () =>
+    letters.charAt(randomInt(letters.length)),
   ).join("");
 }
 
@@ -1334,7 +1334,7 @@ test("a record that may be a size with its count or a range of sizes is asked ab
   // Counts no size of the catalogue is written as, until this journey
   // makes one: four digits, no other journey's.
   const [early, late] = [1000, 5000].map((from) =>
-    String(from + (randomBytes(2).readUInt16BE() % 4000)),
+    String(from + randomInt(4000)),
   ) as [string, string];
   await noListWaits(page, fixture.file_range_location_id);
   const answers: Record<string, unknown>[] = [];
