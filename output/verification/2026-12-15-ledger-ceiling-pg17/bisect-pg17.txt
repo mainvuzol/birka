@@ -1,0 +1,6 @@
+pinned PostgreSQL 17 in Docker, first: PostgreSQL 17.11, max_stack_depth 2MB
+  reserved_quantities: takes 7274 keys, refuses 7275 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded
+  available_quantities: takes 7274 keys, refuses 7275 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded
+pinned PostgreSQL 17 in Docker, again: PostgreSQL 17.11, max_stack_depth 2MB
+  reserved_quantities: takes 7274 keys, refuses 7275 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded
+  available_quantities: takes 7274 keys, refuses 7275 (the same read again): <class 'asyncpg.exceptions.StatementTooComplexError'>: stack depth limit exceeded

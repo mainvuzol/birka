@@ -28,8 +28,8 @@ out above 5 000, the limit is raised by a separate change to the ledger
 before going live. **The count came to at most 5 000** (owner, 2026-10-09),
 so this waits for a warehouse whose list turns out larger: the validator's
 exact lines, or a list refused as full (`LIST_FULL`). The change: the
-approval and its read of the reservations, which fails above about 6 500
-answers, batched in `inventory` under their own review, and the approval
+approval and its read of the reservations, which fails above 7 274
+answers on the server's PostgreSQL 17 (about 6 500 on 16), batched in `inventory` under their own review, and the approval
 measured again. Nothing is built for it.
 
 ## An offline mode, judged on real outages

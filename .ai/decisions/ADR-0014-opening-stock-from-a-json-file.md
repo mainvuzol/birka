@@ -812,7 +812,11 @@ in process, each allocation its own stock key:
   complex, "stack depth limit exceeded" (`max_stack_depth` 2048kB): on the
   same cluster it works at 6 523 keys and fails at 6 562. 5 000 is about
   23 % under that ceiling. Raising the cap needs that read batched, or
-  `= ANY(array)`, in `inventory` first, under its own review.
+  `= ANY(array)`, in `inventory` first, under its own review. *Read on the
+  server's PostgreSQL 17 (17.11), 2026-12-15:* it takes 7 274 keys and
+  refuses 7 275; an approval of 7 200 answers passes and one of 7 300 is
+  refused by that read; 5 000 is 31 % under it
+  ([evidence](../../output/verification/2026-12-15-ledger-ceiling-pg17/README.md)).
 - **Everything else passes with room.** Adding a 1 000-line file to a full
   list takes 0.25–0.33 s and removing it about 0.05 s; every page reads in
   at most 0.118 s; the approval's reply is 1 108 bytes at every size.
@@ -1389,7 +1393,8 @@ every page.
 - **A warehouse larger than the cap cannot be taken in at all.** One list
   opens a warehouse, once (Q1), and the cap is what the approval can do in
   one transaction: 5 000 lines and 5 000 answers. Above about 6 500 answers
-  the ledger's own reservation read fails (§10). So the shops count their
+  (7 274 on the server's PostgreSQL 17) the ledger's own reservation read
+  fails (§10). So the shops count their
   largest warehouse first, and above 5 000 the limit is raised by a change
   to the ledger before going live (owner, 2026-10-08).
 - **The warehouse waits for the whole review,** possibly days. The shared
