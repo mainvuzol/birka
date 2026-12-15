@@ -924,3 +924,83 @@ and database on one machine", is the harness's own, the host's count.
   than the laptop: by these figures, six sellers' reads on cores that slow
   would go over 300 ms, and one seller's would not. A reading on the
   server itself remains the proof.
+
+## Update — 2026-12-15: after the review's fixes
+
+The security review's fixes (#291, `062dc0d`) changed the till's stock read,
+`GET /catalog/stock-options`. Receiving's order of sizes used to be a
+`CASE` of one branch per size, two parameters each, and an organization
+with some sixteen thousand sizes was refused every search. It is now one
+array parameter, read per row by `array_position`. #291 and hardening pass
+2 (#293) also made the sale's and the read's request bodies refuse unknown
+fields (`extra="forbid"`). `POST /sales` does nothing else differently.
+The release reading had last been taken on 2026-12-03, before both. Main at
+`5e425f2`. Evidence:
+[`output/verification/2026-12-15-hot-path-after-291/`](../../output/verification/2026-12-15-hot-path-after-291/README.md).
+
+Taken three ways, each three times on fresh databases, every case gated:
+on the laptop's host as on 2026-12-03; on the server's own stack on two
+CPUs, as on 2026-12-03 (its stand copied, with a session secret made at
+random, since #293 refuses the repository's); and main before #291
+(`957ae10`) against main now, alternately, on the host.
+
+| Case, p95 (worst of 3) | Host, 2026-12-03 | **Host, now** | Stack, 2 CPUs, 2026-12-03 | **Stack, 2 CPUs, now** | Budget |
+|---|---|---|---|---|---|
+| `GET /catalog/stock-options` | 14.1 | **14.7** | 31.2 | **14.5** | 300 ms |
+| `GET /catalog/stock-options`, 6 sellers | 78.1 | **80.3** | 91.1 | **96.0** | 300 ms |
+| `POST /sales`, 1 line | 13.3 | **13.6** | 18.0 | **13.8** | 500 ms |
+| `POST /sales`, 1 line, 6 sellers | 58.1 | **52.9** | 67.8 | **64.6** | 500 ms |
+| `POST /sales`, 4 lines, 6 sellers | 95.1 | **83.2** | 98.1 | **97.3** | 500 ms |
+| `POST /sales`, same coat, 6 sellers | 53.1 | **76.9** | 93.9 | **77.5** | 500 ms |
+| `POST /sales`, paid in parts | 14.2 | **17.7** | 17.7 | **17.2** | 500 ms |
+| `POST /sales`, paid in parts, 6 sellers | 69.7 | **63.7** | 82.5 | **80.2** | 500 ms |
+| `GET /catalog/stock-options · search` | 21.4 | **20.7** | 24.0 | **23.2** | 300 ms |
+| `GET /catalog/stock-options · search`, 6 sellers | 91.2 | **99.6** | 135.9 | **125.6** | 300 ms |
+| `GET /catalog/stock-options · every warehouse` | 11.3 | **26.1** | 28.2 | **26.4** | 300 ms |
+| `GET /catalog/stock-options · every warehouse`, 6 sellers | 85.9 | **92.7** | 132.4 | **122.0** | 300 ms |
+
+Main before #291 against main now, alternately on the host, each run's p95:
+
+| Case | Before #291, p95 | Now, p95 | p50, before / now (median of 3) |
+|---|---|---|---|
+| `GET /catalog/stock-options` | 14.5, 15.2, 14.5 | 15.8, 14.8, 15.6 | 13.3 / 13.2 |
+| `GET /catalog/stock-options`, 6 sellers | 73.6, 72.4, 74.2 | 70.6, 71.7, 73.0 | 24.9 / 24.8 |
+| `POST /sales`, 1 line | 11.9, 13.0, 12.5 | 15.7, 12.0, 12.2 | 10.9 / 10.8 |
+| `POST /sales`, 1 line, 6 sellers | 51.7, 52.0, 51.9 | 50.9, 53.0, 54.1 | 33.6 / 33.5 |
+| `POST /sales`, 4 lines, 6 sellers | 75.9, 79.7, 79.8 | 76.4, 80.8, 73.5 | 51.0 / 52.6 |
+| `POST /sales`, same coat, 6 sellers | 87.1, 88.9, 90.8 | 56.6, 53.5, 52.7 | 40.6 / 40.8 |
+| `POST /sales`, paid in parts | 12.8, 14.0, 14.0 | 13.4, 18.6, 14.5 | 11.7 / 11.7 |
+| `POST /sales`, paid in parts, 6 sellers | 64.0, 62.8, 64.4 | 64.7, 85.6, 65.4 | 38.7 / 39.2 |
+| `GET /catalog/stock-options · search` | 20.2, 19.7, 20.1 | 19.6, 18.4, 20.1 | 16.9 / 15.7 |
+| `GET /catalog/stock-options · search`, 6 sellers | 94.4, 88.1, 93.9 | 90.0, 91.3, 91.9 | 29.1 / 27.3 |
+| `GET /catalog/stock-options · every warehouse` | 24.2, 17.4, 24.7 | 17.9, 17.3, 23.7 | 11.3 / 13.6 |
+| `GET /catalog/stock-options · every warehouse`, 6 sellers | 93.2, 86.6, 87.9 | 86.7, 85.6, 88.6 | 24.7 / 24.1 |
+
+- **Every case passes in every run, all 12 runs.** On the server's
+  stack the worst p95 is 125.6 ms against 300 (the search by six sellers),
+  2.4 times inside, and 97.3 against 500 (four lines by six sellers); on
+  the host 99.6 and 83.2. The stack's figures are at or under 2026-12-03's
+  but one, the stock by six sellers, 96.0 against 91.1.
+  On the host, one seller's every-warehouse read is 26.1 against 11.3 then,
+  and the same coat 76.9 against 53.1; main before #291 read 24.2 and 24.7
+  and up to 90.8 for them the same hour, so it is today's laptop, not the
+  change.
+- **Before and after #291 the reads cannot be told apart.** The six reads
+  of the stock, by one seller and by six, overlap run for run; their
+  medians are within 2.3 ms. One p95 moved: the same coat by six sellers,
+  87–91 ms before and 53–57 after. Its median is the same on both sides
+  (40.6, 40.8), nothing in a sale changed, and this case's p95 has moved
+  between about 50 and 90 ms before (53.1 on 2026-12-03, 85.9 and 87.7
+  before that; 52.5–76.9 on today's host runs): six sellers waiting on one
+  coat's lock.
+- **Where the two CPUs go:** the API reached 98–99 % in each run, one
+  uvicorn process; PostgreSQL 115–117 %; together they nearly fill both,
+  as on 2026-12-03. Memory peaked at 246 MiB of 768 for the API, 108 of
+  1 024 for PostgreSQL, 24 of 256 for Caddy; nothing killed or restarted.
+- **What it does not show.** The harness's world has six sizes. The new
+  order reads an array of every size the organization keeps, once a row;
+  with hundreds of sizes (the new limit is 1 000) it is not measured here,
+  and neither was the old `CASE` at that count. The rest is as on
+  2026-12-03: this laptop's CPUs against a hosting's vCPU are not compared,
+  Caddy speaks plain HTTP, and a reading on the server itself remains the
+  proof.

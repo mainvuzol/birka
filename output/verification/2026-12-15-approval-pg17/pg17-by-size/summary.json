@@ -1,0 +1,82 @@
+{
+  "result": {
+    "allocations": 5000,
+    "approvals": [
+      {
+        "seconds": 21.0916,
+        "statements": 35049,
+        "slowest_statement_s": 0.2367,
+        "slowest_sql": "UPDATE inventory_snapshot_allocation SET stock_lot_id=$1::UUID WHERE inventory_snapshot_allocation.id = $2::UUID",
+        "reply_bytes": 1131
+      },
+      {
+        "seconds": 20.1584,
+        "statements": 35049,
+        "slowest_statement_s": 0.3412,
+        "slowest_sql": "UPDATE inventory_snapshot_allocation SET stock_lot_id=$1::UUID WHERE inventory_snapshot_allocation.id = $2::UUID",
+        "reply_bytes": 1131
+      },
+      {
+        "seconds": 21.3143,
+        "statements": 35049,
+        "slowest_statement_s": 0.2696,
+        "slowest_sql": "UPDATE inventory_snapshot_allocation SET stock_lot_id=$1::UUID WHERE inventory_snapshot_allocation.id = $2::UUID",
+        "reply_bytes": 1131
+      }
+    ],
+    "pages": {
+      "GET /snapshots/{id}": {
+        "seconds": 0.0554,
+        "statements": 11,
+        "slowest_statement_s": 0.0055,
+        "slowest_sql": "SELECT anon_1.basis, count(*) AS count_1, sum(anon_1.allocations) AS sum_1, sum(anon_1.units) AS sum_2, sum(CASE WHEN (anon_1.stated IS NOT NULL AND anon_1.stat",
+        "reply_bytes": 1044
+      },
+      "GET lines, last page": {
+        "seconds": 0.0234,
+        "statements": 16,
+        "slowest_statement_s": 0.0032,
+        "slowest_sql": "SELECT inventory_snapshot_row.inventory_snapshot_id, inventory_snapshot_row.part_id, inventory_snapshot_row.line_no, inventory_snapshot_row.raw_input_id, invent",
+        "reply_bytes": 63157
+      },
+      "GET parts": {
+        "seconds": 0.013,
+        "statements": 10,
+        "slowest_statement_s": 0.004,
+        "slowest_sql": "SELECT anon_1.part_id, count(*) AS count_1 FROM (SELECT inventory_snapshot_row.part_id AS part_id, min(CAST(inventory_snapshot_row.part_id AS TEXT)) OVER (PARTI",
+        "reply_bytes": 3327
+      },
+      "GET application, first 500": {
+        "seconds": 0.0202,
+        "statements": 8,
+        "slowest_statement_s": 0.0056,
+        "slowest_sql": "SELECT inventory_snapshot_allocation.snapshot_row_id, inventory_snapshot_allocation.product_variant_id, inventory_snapshot_allocation.size_id, inventory_snapsho",
+        "reply_bytes": 149919
+      }
+    },
+    "add_part": {
+      "seconds": 0.3772,
+      "statements": 32,
+      "slowest_statement_s": 0.0648,
+      "slowest_sql": "INSERT INTO inventory_snapshot_row (inventory_snapshot_id, part_id, line_no, raw_input_id, parse_result_id, quantity_total, quantity_state, status, quantity_bas",
+      "reply_bytes": 1622
+    },
+    "remove_part": {
+      "seconds": 0.0656,
+      "statements": 28,
+      "slowest_statement_s": 0.0315,
+      "slowest_sql": "UPDATE inventory_snapshot_row SET status=$1::snapshot_row_status, quantity_basis=$2::snapshot_quantity_basis, resolution_note=$3::VARCHAR, resolved_by_user_id=$",
+      "reply_bytes": 1688
+    },
+    "slowest_approval_s": 21.3143,
+    "slowest_statement_s": 0.3412,
+    "approval_passes": false,
+    "add_part_passes": true,
+    "pages_pass": true
+  },
+  "recheck_s": [
+    0.12227237492334098,
+    0.11554154194891453,
+    0.12543908401858062
+  ]
+}

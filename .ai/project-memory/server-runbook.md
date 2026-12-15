@@ -1006,9 +1006,11 @@ outage's paper sale and return; reopened, it was the new page.)
      on 2026-10-09 and 2026-12-03). The night's archive is opened on the
      owner's computer as restoring for real's steps 1–2 say, and
      `birka.dump` copied to the server as a file only you read, never into
-     `backups/`, which the owner's computer collects from (`install -m 600
-     birka.dump ~/birka.dump`; security review 2026-12-14). **Before the
-     database goes,** where
+     `backups/`, which the owner's computer collects from (security review
+     2026-12-14): from the owner's computer, `ssh <you>@<server> 'umask 077
+     && cat > ~/birka.dump' < birka.dump`, readable by you alone from its
+     first byte, and no other copy left on the server (restoring for real's
+     step 3). **Before the database goes,** where
      the commands below say, list the customers erased on request since
      the backup being restored, and the access changed since it:
      restoring for real's step 7, its first query, and step 8's query,
@@ -1042,8 +1044,11 @@ outage's paper sale and return; reopened, it was the new page.)
      already before `up -d`, a store's state now on «Магазини». Cron and the
      owner's computer go on as before. Delete `birka.dump`, here
      (`rm ~/birka.dump`) and on the owner's computer. **Rehearsed as
-     printed** on 2026-12-06, before the copy moved out of `backups/`
-     (2026-12-14), from `0041` back to `0040`'s code
+     printed** on 2026-12-15 with the copy in `~/birka.dump`, made by the
+     one command above
+     ([report](restore-copy-moved-rehearsal-2026-12-15-report.md)), and on
+     2026-12-06, before the copy moved out of `backups/`, from `0041` back
+     to `0040`'s code
      ([report](restore-deeper-rehearsal-2026-12-06-report.md)): the block
      read from this page and run in its three parts, steps 7's and 8's
      queries at its first `# here`, step 8's people (the sign-out first,

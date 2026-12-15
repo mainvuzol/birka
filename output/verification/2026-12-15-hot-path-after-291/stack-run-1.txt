@@ -1,0 +1,173 @@
+gate: all; 10 CPUs; harness, API and database on one machine
+python: 3.12.14 (CPython)
+postgresql: PostgreSQL 17.11 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit; fsync on, synchronous_commit on
+api: http://127.0.0.1:58080, environment production
+seeding 400 variants × 6 sizes …
+2026-12-15 01:23:56 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:23:57 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:23:58 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:23:59 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:24:00 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=400 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:24:01 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:24:02 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=500 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+2026-12-15 01:24:03 [info     ] inventory.movements_applied    [app.modules.inventory.service] lines=200 organization_id=c2fc6ffa-20af-41a5-a1f5-68b648f84057 types=['DELIVERY']
+seeded 2400 stock keys
+GET /catalog/stock-options               n=200  p50=   11.6  p95=   12.8  p99=   14.4  max=   42.3  pass
+GET /catalog/stock-options (6 sellers)   n=300  p50=   38.8  p95=   79.5  p99=   97.8  max=  104.2  pass
+POST /sales · 1 line                     n=200  p50=   11.3  p95=   13.5  p99=   16.1  max=   65.9  pass
+POST /sales · 1 line (6 sellers)         n=300  p50=   40.9  p95=   64.6  p99=  110.7  max=  126.8  pass
+POST /sales · 4 lines (6 sellers)        n=200  p50=   60.6  p95=   97.3  p99=  136.0  max=  153.7  pass
+POST /sales · same coat, 6 sellers       n=120  p50=   46.7  p95=   77.5  p99=  102.3  max=  110.7  pass
+POST /sales · paid in parts              n=200  p50=   14.4  p95=   17.2  p99=   19.9  max=   75.6  pass
+POST /sales · paid in parts (6 sellers)  n=300  p50=   50.7  p95=   80.2  p99=  124.6  max=  166.5  pass
+GET /catalog/stock-options · search      n=200  p50=   19.1  p95=   23.2  p99=   79.7  max=   81.7  pass
+GET /catalog/stock-options · search (6 sellers) n=300  p50=   51.1  p95=  124.9  p99=  135.3  max=  213.7  pass
+GET /catalog/stock-options · every warehouse n=200  p50=   14.2  p95=   26.4  p99=   89.6  max=   89.7  pass
+GET /catalog/stock-options · every warehouse (6 sellers) n=300  p50=   49.9  p95=  118.2  p99=  139.8  max=  154.9  pass
+
+[
+  {
+    "case": "GET /catalog/stock-options",
+    "concurrency": 1,
+    "n": 200,
+    "p50": 11.579999991226941,
+    "p95": 12.802209006622434,
+    "p99": 14.424166991375387,
+    "max": 42.25579195190221,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "GET /catalog/stock-options (6 sellers)",
+    "concurrency": 6,
+    "n": 300,
+    "p50": 38.787353958468884,
+    "p95": 79.50074994005263,
+    "p99": 97.78941702097654,
+    "max": 104.1537499986589,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 1 line",
+    "concurrency": 1,
+    "n": 200,
+    "p50": 11.314812523778528,
+    "p95": 13.523750007152557,
+    "p99": 16.108624986372888,
+    "max": 65.94058300834149,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 1 line (6 sellers)",
+    "concurrency": 6,
+    "n": 300,
+    "p50": 40.88139603845775,
+    "p95": 64.57054102793336,
+    "p99": 110.73062499053776,
+    "max": 126.75666704308242,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 4 lines (6 sellers)",
+    "concurrency": 6,
+    "n": 200,
+    "p50": 60.64602098194882,
+    "p95": 97.30708401184529,
+    "p99": 135.99308393895626,
+    "max": 153.6790420068428,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 same coat, 6 sellers",
+    "concurrency": 6,
+    "n": 120,
+    "p50": 46.68552108341828,
+    "p95": 77.51795800868422,
+    "p99": 102.319874917157,
+    "max": 110.69474997930229,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 paid in parts",
+    "concurrency": 1,
+    "n": 200,
+    "p50": 14.374687511008233,
+    "p95": 17.199499998241663,
+    "p99": 19.93950002361089,
+    "max": 75.57179196737707,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "POST /sales \u00b7 paid in parts (6 sellers)",
+    "concurrency": 6,
+    "n": 300,
+    "p50": 50.6941665080376,
+    "p95": 80.2296670153737,
+    "p99": 124.56291692797095,
+    "max": 166.51725000701845,
+    "budget": 500.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "GET /catalog/stock-options \u00b7 search",
+    "concurrency": 1,
+    "n": 200,
+    "p50": 19.08752101007849,
+    "p95": 23.19687500130385,
+    "p99": 79.7495829174295,
+    "max": 81.68608299456537,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "GET /catalog/stock-options \u00b7 search (6 sellers)",
+    "concurrency": 6,
+    "n": 300,
+    "p50": 51.069937471766025,
+    "p95": 124.94608398992568,
+    "p99": 135.32508292701095,
+    "max": 213.72508304193616,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "GET /catalog/stock-options \u00b7 every warehouse",
+    "concurrency": 1,
+    "n": 200,
+    "p50": 14.168645546305925,
+    "p95": 26.432416052557528,
+    "p99": 89.56987503916025,
+    "max": 89.72862490918487,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  },
+  {
+    "case": "GET /catalog/stock-options \u00b7 every warehouse (6 sellers)",
+    "concurrency": 6,
+    "n": 300,
+    "p50": 49.86295796697959,
+    "p95": 118.211374967359,
+    "p99": 139.82537493575364,
+    "max": 154.87529197707772,
+    "budget": 300.0,
+    "verdict": "pass",
+    "gated": true
+  }
+]
