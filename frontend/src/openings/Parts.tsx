@@ -521,9 +521,15 @@ function MainMimic({
   );
 }
 
-function partKey(listId: string, read: StockFileRead): string | null {
+/** `person`, «{organization}:{user}»: what one person sent is theirs, on a
+ * phone others sign in on too, as every journal is (2026-12-15). */
+function partKey(
+  person: string,
+  listId: string,
+  read: StockFileRead,
+): string | null {
   return read.ok && read.sha256 !== null
-    ? `birka:stock-list-part:${listId}:${read.sha256}:${read.name}`
+    ? `birka:stock-list-part:${person}:${listId}:${read.sha256}:${read.name}`
     : null;
 }
 
@@ -542,6 +548,7 @@ export function AddFile({
   list,
   store,
   token,
+  person,
   title,
   warehouse,
   blocked,
@@ -552,6 +559,8 @@ export function AddFile({
   list: StockList;
   store: Store;
   token: string;
+  /** «{organization}:{user}», whose command this phone keeps. */
+  person: string;
   /** The list's name, its «←». */
   title: string;
   warehouse: string;
@@ -603,7 +612,7 @@ export function AddFile({
   /** `again`: sent once more, the kept command having named a removed part. */
   async function send(again = false): Promise<void> {
     if (!read?.ok) return;
-    const key = partKey(list.snapshot_id, read);
+    const key = partKey(person, list.snapshot_id, read);
     const body = {
       command_id: commandId(key),
       file: read.file,
@@ -759,13 +768,13 @@ function sameBody(one: LinesSent, other: LinesSent): boolean {
   );
 }
 
-function linesKey(listId: string): string {
-  return `birka:stock-list-lines:${listId}`;
+function linesKey(person: string, listId: string): string {
+  return `birka:stock-list-lines:${person}:${listId}`;
 }
 
-function loadLines(listId: string): LinesDraft {
+function loadLines(person: string, listId: string): LinesDraft {
   try {
-    const stored = window.localStorage.getItem(linesKey(listId));
+    const stored = window.localStorage.getItem(linesKey(person, listId));
     if (stored) return JSON.parse(stored) as LinesDraft;
   } catch {
     /* Fresh lines: the server has not seen these. */
@@ -773,11 +782,18 @@ function loadLines(listId: string): LinesDraft {
   return { command_id: crypto.randomUUID(), text: "", source: "", counted: "" };
 }
 
-function saveLines(listId: string, draft: LinesDraft | null): void {
+function saveLines(
+  person: string,
+  listId: string,
+  draft: LinesDraft | null,
+): void {
   try {
     if (draft)
-      window.localStorage.setItem(linesKey(listId), JSON.stringify(draft));
-    else window.localStorage.removeItem(linesKey(listId));
+      window.localStorage.setItem(
+        linesKey(person, listId),
+        JSON.stringify(draft),
+      );
+    else window.localStorage.removeItem(linesKey(person, listId));
   } catch {
     /* Typing still works; only a reload loses it. */
   }
@@ -806,6 +822,7 @@ export function AddLines({
   list,
   store,
   token,
+  person,
   title,
   blocked,
   done,
@@ -815,6 +832,8 @@ export function AddLines({
   list: StockList;
   store: Store;
   token: string;
+  /** «{organization}:{user}», whose lines this phone keeps. */
+  person: string;
   /** The list's name, its «←». */
   title: string;
   blocked: boolean;
@@ -826,7 +845,7 @@ export function AddLines({
   leave: () => void;
 }): JSX.Element {
   const [draft, setDraftState] = useState<LinesDraft>(() =>
-    loadLines(list.snapshot_id),
+    loadLines(person, list.snapshot_id),
   );
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
@@ -851,7 +870,7 @@ export function AddLines({
     setDraftState((current) => {
       const next = { ...current, ...change };
       if (next.command_id !== answered.current)
-        saveLines(list.snapshot_id, next);
+        saveLines(person, list.snapshot_id, next);
       return next;
     });
   }
@@ -877,7 +896,11 @@ export function AddLines({
    * never a third copy (review of goods Н1). */
   function sendAgain(): string {
     const next = crypto.randomUUID();
-    saveLines(list.snapshot_id, { ...draft, command_id: next, sent: null });
+    saveLines(person, list.snapshot_id, {
+      ...draft,
+      command_id: next,
+      sent: null,
+    });
     setDraft({ command_id: next, sent: null });
     return next;
   }
@@ -902,7 +925,11 @@ export function AddLines({
       ? before
       : [...before, body];
     if (sent !== before) {
-      saveLines(list.snapshot_id, { ...draft, command_id: command, sent });
+      saveLines(person, list.snapshot_id, {
+        ...draft,
+        command_id: command,
+        sent,
+      });
       setDraft({ sent });
     }
     try {
@@ -915,7 +942,7 @@ export function AddLines({
         again = sendAgain();
       } else {
         answered.current = command;
-        saveLines(list.snapshot_id, null);
+        saveLines(person, list.snapshot_id, null);
         // Added: felt and said, by the write's answer (audit 2026-11-25,
         // goods P1-1).
         const part = added.part.removed_at === null ? added.part : null;
@@ -958,7 +985,7 @@ export function AddLines({
           // as new: they would be added twice (typed lines have no content
           // check). The draft is gone, the form empty.
           answered.current = command;
-          saveLines(list.snapshot_id, null);
+          saveLines(person, list.snapshot_id, null);
           setDraftState({
             command_id: crypto.randomUUID(),
             text: "",

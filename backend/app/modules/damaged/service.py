@@ -57,7 +57,11 @@ from app.modules.damaged.models import IN_BIN, DamagedStatus, DamagedUnit
 from app.modules.inventory.models import MovementReason
 from app.modules.inventory.service import current_variants, record_adjustment
 from app.modules.suppliers import service as suppliers
-from app.modules.tenancy.service import LocationCapability, back_on_sale_locations
+from app.modules.tenancy.service import (
+    LocationCapability,
+    back_on_sale_locations,
+    hold_trading_stores,
+)
 from app.modules.transfers.service import TransferLineInput, move_goods
 
 logger = get_logger(__name__)
@@ -135,15 +139,29 @@ async def units_in_bin(
     )
 
 
-async def _locked(session: AsyncSession, *, scope: RequestScope, unit_id: uuid.UUID) -> DamagedUnit:
-    unit = await session.scalar(
-        select(DamagedUnit)
-        .where(DamagedUnit.id == unit_id, DamagedUnit.organization_id == scope.organization_id)
-        .with_for_update()
-    )
-    if unit is None:
+async def _locked(
+    session: AsyncSession,
+    *,
+    scope: RequestScope,
+    unit_id: uuid.UUID,
+    also: Permission | None = None,
+) -> DamagedUnit:
+    """The unit, its row locked, for whoever may handle «Брак» in its store
+    (and do `also` there, when a step needs more).
+
+    The rights are checked first, on the store read without the lock (a unit
+    never changes store): its refusal answers nothing, so whoever may not
+    handle «Брак» there never holds a colleague's step (security review
+    2026-12-14)."""
+    where = (DamagedUnit.id == unit_id, DamagedUnit.organization_id == scope.organization_id)
+    store_id = await session.scalar(select(DamagedUnit.store_id).where(*where))
+    if store_id is None:
         raise NotFoundError("Damaged unit not found", damaged_unit_id=str(unit_id))
-    scope.require(Permission.DAMAGED_HANDLE, unit.store_id)
+    scope.require(Permission.DAMAGED_HANDLE, store_id)
+    if also is not None:
+        scope.require(also, store_id)
+    unit = await session.scalar(select(DamagedUnit).where(*where).with_for_update())
+    assert unit is not None  # a unit is never deleted
     return unit
 
 
@@ -211,6 +229,11 @@ async def take(session: AsyncSession, *, scope: RequestScope, unit_id: uuid.UUID
         return unit
     if unit.status not in {DamagedStatus.AWAITING, DamagedStatus.CONFIRMED}:
         _refuse(unit, DamagedStatus.AWAITING, DamagedStatus.CONFIRMED)
+    # Its store keeps trading until this commits: a block that races the step
+    # is honoured, as every other step's ledger command honours it.
+    await hold_trading_stores(
+        session, organization_id=scope.organization_id, store_ids={unit.store_id}
+    )
     return await _moved(
         session,
         scope=scope,
@@ -230,6 +253,9 @@ async def confirm(
         return unit
     if unit.status != DamagedStatus.INSPECTING:
         _refuse(unit, DamagedStatus.INSPECTING)
+    await hold_trading_stores(
+        session, organization_id=scope.organization_id, store_ids={unit.store_id}
+    )
     return await _moved(
         session,
         scope=scope,
@@ -387,8 +413,7 @@ async def return_to_supplier(
 ) -> DamagedUnit:
     """A confirmed unit back to its supplier instead of written off: gone from
     «Брак» while that return stands. The owner's and managers' to do."""
-    unit = await _locked(session, scope=scope, unit_id=unit_id)
-    scope.require(Permission.SUPPLIER_RETURN, unit.store_id)
+    unit = await _locked(session, scope=scope, unit_id=unit_id, also=Permission.SUPPLIER_RETURN)
     if unit.status == DamagedStatus.SUPPLIER:
         return unit
     if unit.status != DamagedStatus.CONFIRMED:
@@ -452,8 +477,7 @@ async def cancel_supplier_return(
 ) -> DamagedUnit:
     """That return cancelled, saying why: the unit is back in «Брак», damage
     confirmed. Once: cancelling it again answers with the unit as it is."""
-    unit = await _locked(session, scope=scope, unit_id=unit_id)
-    scope.require(Permission.SUPPLIER_RETURN, unit.store_id)
+    unit = await _locked(session, scope=scope, unit_id=unit_id, also=Permission.SUPPLIER_RETURN)
     why = suppliers.clean_reason(reason)
     row = await suppliers.locked_return(
         session, organization_id=scope.organization_id, supplier_return_id=supplier_return_id

@@ -858,7 +858,9 @@ lines. The app reads only the units.
 ### 11. The body and the edge
 
 **The edge.** Caddy refuses a body over `1MB`. go-humanize reads that as
-1 000 000 bytes, not 1 048 576.
+1 000 000 bytes, not 1 048 576. *Amended 2026-12-15:* on the two paths a
+part is sent to (`/api/v1/snapshots`, `/api/v1/snapshots/*/parts`); every
+other path is refused past 64 000 bytes (ADR-0010 §2).
 
 **The arithmetic.**
 - **A file part** is at most 950 000 bytes as compact UTF-8 JSON without

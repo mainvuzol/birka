@@ -62,12 +62,20 @@ The owner decided:
 - **A body of at most 1 MB**, refused by Caddy with 413. The largest
   legitimate body, one part of an opening stock list from a file, is under
   0.96 MB (ADR-0014 §11; amended 2026-10-08). `1MB` is 1 000 000 bytes.
+  *Amended 2026-12-15:* 1 MB on the two paths that part goes to alone
+  (`/api/v1/snapshots` and `/api/v1/snapshots/*/parts`); every other path
+  at most `64KB`, 64 000 bytes. The largest valid body of each, computed
+  from the API's schemas at six bytes a character, is at most 53 522 (a
+  sale); a unit test fails should one outgrow it
+  (`backend/tests/unit/test_edge_bodies.py`), and CI's edge job sends one
+  byte past each limit.
 - **30 sign-ins a minute from one address**, with a burst of 30, in the API
   (`app/core/rate_limit.py`, one process, in memory, bounded). A shop behind
   one address never reaches it. Refused with 429 `RATE_LIMITED` and
   `Retry-After`; the app says «Забагато спроб входу…».
 - **The API sees the client's address:** uvicorn believes X-Forwarded-For
-  from any sender, which is safe only because nothing but Caddy reaches its
+  from Caddy's network alone (`FORWARDED_ALLOW_IPS`, the `edge` subnet,
+  since 2026-12-15; from any sender before), nothing but Caddy reaches its
   port (never published; a test and CI check it), and Caddy writes that
   header itself from the address it was reached from.
 - **A client cannot choose the request id** written into the audit log:

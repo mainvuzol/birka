@@ -217,6 +217,25 @@ async def _locked(
     return invoice
 
 
+async def _store_of(
+    session: AsyncSession, *, organization_id: uuid.UUID, invoice_id: uuid.UUID
+) -> uuid.UUID:
+    """The store that owes an invoice, read without its lock: an invoice
+    never changes store. Whoever may not act there at all is refused on it
+    before the invoice's row is locked, so a refusal that answers nothing
+    never holds a colleague's payment (security review 2026-12-14). A
+    refusal that answers a resend (`_own_entry`) is made under the lock,
+    which is what makes its answer conclusive (as `credit.service`)."""
+    store_id = await session.scalar(
+        select(SupplierInvoice.store_id).where(
+            SupplierInvoice.id == invoice_id, SupplierInvoice.organization_id == organization_id
+        )
+    )
+    if store_id is None:
+        raise NotFoundError("Unknown invoice", invoice_id=str(invoice_id))
+    return store_id
+
+
 def _settle_if_paid(invoice: SupplierInvoice, owed: Decimal) -> None:
     if owed == ZERO and invoice.status == InvoiceStatus.OPEN.value:
         invoice.status = InvoiceStatus.SETTLED.value
@@ -590,9 +609,12 @@ async def pay(
     """A payment on one invoice, never more than is owed. `at_store_id` is
     the store paying, when it is not the one that owes."""
     paid = _amount(amount, reason="NOTHING_PAID")
-    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
-    paying = at_store_id or invoice.store_id
+    paying = at_store_id or await _store_of(
+        session, organization_id=scope.organization_id, invoice_id=invoice_id
+    )
+    # A store not theirs, or not trading, is raised before the lock.
     refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, paying)
+    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
     elsewhere = paying != invoice.store_id
     fingerprint = idempotency.fingerprint(
         {
@@ -689,8 +711,10 @@ async def set_off(
     counted against it for the sum the supplier counted (owner decisions,
     2026-10-01). One return may be counted against several invoices."""
     counted = _amount(amount, reason="AMOUNT")
+    owing = await _store_of(session, organization_id=scope.organization_id, invoice_id=invoice_id)
+    # A store not theirs, or not trading, is raised before the lock.
+    refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, owing)
     invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
-    refusal = _right_refused(scope, Permission.SUPPLIER_DEBT, invoice.store_id)
     fingerprint = idempotency.fingerprint(
         {
             "set_off": str(invoice.id),
@@ -806,12 +830,14 @@ async def write_off(
     """The owner writes off everything still owed, saying why: the supplier
     forgave it (owner decision, 2026-10-01). Final."""
     why = clean_reason(reason)
-    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
+    owing = await _store_of(session, organization_id=scope.organization_id, invoice_id=invoice_id)
+    # Refusals that answer nothing are raised before the invoice's lock
+    # (`_store_of`); its own write-off resent is answered under it.
     if (
-        await store_state(session, organization_id=scope.organization_id, store_id=invoice.store_id)
+        await store_state(session, organization_id=scope.organization_id, store_id=owing)
         is StoreState.ACTIVE
     ):
-        refusal = _right_refused(scope, Permission.SUPPLIER_WRITE_OFF, invoice.store_id)
+        refusal = _right_refused(scope, Permission.SUPPLIER_WRITE_OFF, owing)
     else:
         # Nothing is done in a store that does not trade, but what it owes is
         # still the owner's to write off: the network's owner, whose role
@@ -821,6 +847,7 @@ async def write_off(
         # `credit.write_off`).
         scope.require(Permission.SUPPLIER_WRITE_OFF)
         refusal = None
+    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
     fingerprint = idempotency.fingerprint(
         {"write_off": str(invoice.id), "reason": why},
         actor_user_id=scope.user_id,
@@ -895,20 +922,23 @@ async def cancel_entry(
     again answers with the invoice as it is.
 
     A payment is cancelled where it may be made now (`_paying_store`); a
-    set-off in the store that owes. A write-off is final."""
-    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
+    set-off in the store that owes. A write-off is final.
+
+    Every refusal here answers nothing, so all are made before the invoice's
+    row is locked (`_store_of`): an entry never changes its invoice or its
+    kind."""
+    owing = await _store_of(session, organization_id=scope.organization_id, invoice_id=invoice_id)
     entry = await session.scalar(
         select(SupplierInvoiceEntry).where(
-            SupplierInvoiceEntry.id == entry_id, SupplierInvoiceEntry.invoice_id == invoice.id
+            SupplierInvoiceEntry.id == entry_id, SupplierInvoiceEntry.invoice_id == invoice_id
         )
     )
     if entry is None:
-        scope.require(Permission.SUPPLIER_DEBT, at_store_id or invoice.store_id)
+        scope.require(Permission.SUPPLIER_DEBT, at_store_id or owing)
         raise NotFoundError("Unknown entry of this invoice", entry_id=str(entry_id))
     payment = entry.kind == InvoiceEntryKind.PAYMENT.value
-    scope.require(
-        Permission.SUPPLIER_DEBT, (at_store_id or invoice.store_id) if payment else invoice.store_id
-    )
+    scope.require(Permission.SUPPLIER_DEBT, (at_store_id or owing) if payment else owing)
+    invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
     why = clean_reason(reason)
     cancelled = await _cancellation_of(session, entry_id=entry.id)
     if cancelled is not None:
@@ -982,8 +1012,12 @@ async def cancel_invoice(
     """An invoice recorded by mistake, cancelled saying why — only once no
     payment or set-off on it stands (owner decision, 2026-10-01), so no money
     disappears by accident. Once: cancelling it again answers with it."""
+    # The refusal answers nothing: made before the invoice's lock (`_store_of`).
+    scope.require(
+        Permission.SUPPLIER_DEBT,
+        await _store_of(session, organization_id=scope.organization_id, invoice_id=invoice_id),
+    )
     invoice = await _locked(session, organization_id=scope.organization_id, invoice_id=invoice_id)
-    scope.require(Permission.SUPPLIER_DEBT, invoice.store_id)
     why = clean_reason(reason)
     if invoice.status == InvoiceStatus.CANCELLED.value:
         return await view(session, invoice)
