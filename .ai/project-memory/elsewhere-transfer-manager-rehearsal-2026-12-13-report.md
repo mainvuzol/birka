@@ -65,7 +65,11 @@ The pages' consoles logged no errors.
 
 ## Not rehearsed
 
-- **A manager of the blocked store** fixing it: not run.
+- **A manager of the blocked store** fixing it: not run. Run on
+  2026-12-15: a manager of that store alone has no way to it — her app
+  shows the block, then her «Каса» lists her own store's operations only —
+  and sent through the API it is refused as a store not hers, blocked or
+  not ([report](elsewhere-blocked-manager-rehearsal-2026-12-15-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

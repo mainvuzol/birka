@@ -77,6 +77,9 @@ The page's console logged no errors.
 ## Not rehearsed
 
 - **A part of each debt** paid, both left open: the same choice; not run.
+  Run on 2026-12-15: «Внесок» asked which debt both times, each part was
+  its own debt's, and «Покупці» kept her on one row with what was left
+  ([report](two-debts-part-each-rehearsal-2026-12-15-report.md)).
 - **A phone in Telegram:** Chromium pages, as before; there «Внесок» is
   Telegram's own button.
 
