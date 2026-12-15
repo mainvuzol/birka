@@ -247,9 +247,15 @@ passed restores with them.
    Copy `birka.dump` to the server as a file only you read, **never into
    `infra/backups/`**: the owner's computer collects from there (step 3 of
    setting up), and a plaintext copy is the whole database with every
-   customer's name and phone (security review 2026-12-14). For example
-   `install -m 600 birka.dump ~/birka.dump`. Then build and bring up `db`
-   only:
+   customer's name and phone (security review 2026-12-14). From the
+   owner's computer, in one command:
+   ```sh
+   ssh <you>@<server> 'umask 077 && cat > ~/birka.dump' < birka.dump
+   ```
+   The file is yours alone from its first byte, and no other copy is left
+   on the server. A copy sent with `scp` first, then copied again with a
+   new mode, leaves the first behind, with the mode it came with
+   (rehearsal, 2026-12-15). Then build and bring up `db` only:
    ```sh
    export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
    docker compose build

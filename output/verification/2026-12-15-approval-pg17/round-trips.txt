@@ -1,0 +1,2 @@
+this Mac, through Docker's port forward: 5 000 round trips in 0.93 s, 0.185 ms each
+a container on the same Docker network: 5 000 round trips in 0.19 s, 0.038 ms each

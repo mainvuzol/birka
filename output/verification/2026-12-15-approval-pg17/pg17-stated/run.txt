@@ -1,0 +1,13 @@
+5 000 allocations, every line answered STATED (the 2026-10-08 method)
+machine: macOS-26.7.3-arm64-arm-64bit (arm64), 10 CPUs, Apple M5, 32 GiB
+python: 3.12.14 (CPython)
+postgresql: PostgreSQL 17.11 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+settings: fsync on, synchronous_commit on, shared_buffers 128MB, work_mem 4MB, max_wal_size 1GB, statement_timeout 30s
+  run 1: built 5000 lines in 138.8 s (slowest part added through the service 0.27 s)
+  run 1: approve 21.06 s, 35048 statements, slowest 0.228 s, reply 1131 bytes
+  run 2: built 5000 lines in 149.6 s (slowest part added through the service 0.29 s)
+  run 2: approve 19.80 s, 35048 statements, slowest 0.270 s, reply 1131 bytes
+  run 3: built 5000 lines in 145.1 s (slowest part added through the service 0.30 s)
+  run 3: approve 21.62 s, 35048 statements, slowest 0.288 s, reply 1131 bytes
+slowest approval 21.62 s, slowest statement 0.288 s -> FAIL
+re-check (_splits_unsaid) per approval: 0.002 s, 0.002 s, 0.002 s

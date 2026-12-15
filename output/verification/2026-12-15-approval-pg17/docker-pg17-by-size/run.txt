@@ -1,0 +1,13 @@
+5 000 allocations, every line answered STATED_BY_SIZE (re-check reads all)
+machine: Linux-7.0.14-linuxkit-aarch64-with-glibc2.41 (aarch64), 10 CPUs, unknown, unknown GiB
+python: 3.12.14 (CPython)
+postgresql: PostgreSQL 17.11 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+settings: fsync on, synchronous_commit on, shared_buffers 128MB, work_mem 4MB, max_wal_size 1GB, statement_timeout 30s
+  run 1: built 5000 lines in 57.5 s (slowest part added through the service 0.28 s)
+  run 1: approve 7.97 s, 35049 statements, slowest 0.238 s, reply 1131 bytes
+  run 2: built 5000 lines in 57.2 s (slowest part added through the service 0.32 s)
+  run 2: approve 8.28 s, 35049 statements, slowest 0.276 s, reply 1131 bytes
+  run 3: built 5000 lines in 63.1 s (slowest part added through the service 0.32 s)
+  run 3: approve 8.53 s, 35049 statements, slowest 0.272 s, reply 1131 bytes
+slowest approval 8.53 s, slowest statement 0.276 s -> PASS
+re-check (_splits_unsaid) per approval: 0.117 s, 0.126 s, 0.128 s

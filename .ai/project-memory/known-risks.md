@@ -67,7 +67,7 @@ Found by the independent code reviews (2026-09-28). The fixes are in the report;
 - **The catalog parser is superlinear.** Two things scale badly with a line's length: size tokens are rescanned per token, and the slash pattern backtracks. A 2 000-character hostile line costs about 70 ms. The stock-list import is bounded (500 characters a line, 100 000 a part: a pasted text or a file) and parses off the event loop. A linear parser needs a parser version and the evaluation gate. The catalog preview and decisions take one line of up to 2 000 characters per request, bounds that predate this.
 - **No request-size limit or rate limit in front of the API.** Closed on 2026-10-03: Caddy refuses a body over 1 MB, and the API limits sign-ins per address ([before the public domain](#before-the-public-domain--2026-10-03)). Since 2026-10-10 signed-in requests are limited per person too ([ADR-0020](../decisions/ADR-0020-requests-per-person.md)).
 - **A parse is stored twice.** `ParseResult` keeps `unclassified` beside the full `parsed` document. This is bounded by the import limits, and changing it is a parser-storage change.
-- **An approval holds its warehouse exclusively while it writes.** That is up to 5 000 lots and movements, with no `lock_timeout`. By definition nothing else has written to that warehouse yet. **Measured on 2026-10-08** (ADR-0014 §10, [evidence](../../output/verification/2026-10-08-json-import-approval/README.md)): 7.6 s at 5 000 answers on the local PostgreSQL 16; on 2026-10-09, with every answer by size read again at the approval, at most 8.6 s, and the 2026-10-08 method up to 9.5 s the same hour on a busier laptop; measured again in the review's third round the same day, by size at most 8.48 s and the 2026-10-08 method up to 9.87 s, 0.13 s under the 10 s rule ([evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md)); see [the JSON stock import](#the-json-stock-import--2026-10-08).
+- **An approval holds its warehouse exclusively while it writes.** That is up to 5 000 lots and movements, with no `lock_timeout`. By definition nothing else has written to that warehouse yet. **Measured on 2026-10-08** (ADR-0014 §10, [evidence](../../output/verification/2026-10-08-json-import-approval/README.md)): 7.6 s at 5 000 answers on the local PostgreSQL 16; on 2026-10-09, with every answer by size read again at the approval, at most 8.6 s, and the 2026-10-08 method up to 9.5 s the same hour on a busier laptop; measured again in the review's third round the same day, by size at most 8.48 s and the 2026-10-08 method up to 9.87 s, 0.13 s under the 10 s rule ([evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md)); on 2026-12-15 on PostgreSQL 17, the server's image, with the app in a container beside it on the same two CPUs, at most 8.12 s by the 2026-10-08 method and 8.53 s by size ([evidence](../../output/verification/2026-12-15-approval-pg17/README.md)); see [the JSON stock import](#the-json-stock-import--2026-10-08).
 - **The catalog check at approval is unlocked.** `require_active_variants` reads variant status without a lock. No command retires or merges a variant today; one that does must serialize with approval. **Closed by ADR-0008 (2026-10-03):** resolving a line and approving a list hold their models `FOR KEY SHARE`, which a merge and a retirement wait for; the refusal names the lines.
 - **Lines are stored verbatim, including bidirectional and zero-width characters.** Since 2026-10-08 «Початкові залишки» shows every line, and every string from a file, through a guard that marks them visibly (ADR-0014 §15). The catalogue screens showed raw text unguarded until 2026-10-10; now every screen marks text from outside (ADR-0018), and what is stored still holds the characters.
 - **The freeze and the ledger triggers guard rows, not `TRUNCATE`**, like `0002`'s append-only triggers. Since 2026-10-09 the API's own role may not truncate at all (ADR-0016); the owner still may. For the same reason, hard-deleting a user or an organization that a decided list names is refused. The app never hard-deletes either.
@@ -231,7 +231,11 @@ daily, 7 days plus 3 monthly, encrypted, collected by the owner's machine.
   own disk and cron. *(Again on 2026-12-03, at `0041`, after a first
   install: every step held, and step 3 now says how the new server gets
   its code and build without the install's migration; the same not
-  rehearsed ([report](install-restore-rehearsal-2026-12-03-report.md)).)*
+  rehearsed ([report](install-restore-rehearsal-2026-12-03-report.md)).
+  Again on 2026-12-15, with the night's copy in the administrator's home
+  since the security review: going back whole and onto a new server, as
+  printed, the copy made by the runbook's one command and readable by the
+  administrator alone; its `ssh` hop not run, on one machine ([report](restore-copy-moved-rehearsal-2026-12-15-report.md)).)*
 - **`.env` is not in the backup.** Keep it in the password manager too.
 
 ## Returns at the till — 2026-10-01
@@ -1314,19 +1318,28 @@ person; the same day the owner answered the design's questions.
   (`inventory.repository.reserved_quantities`) fails with "stack depth
   limit exceeded", whatever the limit is set to. 5 000 is about 23 % under
   that ceiling.
-- **Measured on PostgreSQL 16 on the laptop, not on the server.** The
+- **Measured on the laptop, not on the server.** The
   approval took 7.6 s at 5 000 answers on the local 16.2 cluster, and up to
   9.5 s on 2026-10-09 with the laptop busier (every answer by size: 8.6 s).
   Measured again in the review's third round, after the re-check's text
   read stopped depending on the planner's statistics, it took up to 9.87 s
   by the 2026-10-08 method, 0.13 s under the 10 s rule, and 8.48 s by size
   (the
-  [evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md));
-  the server runs 17, on hardware not yet chosen (release checklist, row
-  16). Both the timing and the ledger's ceiling may differ there, and the
-  room under the 10 s rule is smaller than the first figure said. The client
-  waits 60 s for the approval, six times the slowest figure measured
-  (9.87 s).
+  [evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md)).
+  **On PostgreSQL 17, 2026-12-15:** the server's pinned image in Docker on
+  two of the laptop's CPUs, the app in a container of the server's `ops`
+  image on the same network and the same two CPUs: at most 8.12 s by the
+  2026-10-08 method and 8.53 s by size, 1.5 s under the rule; the laptop's
+  16.2 took 8.43 s the same hour. From this Mac, through Docker's port
+  forward, the same database took 21.6 s: a round trip there costs five
+  times a container's, and an approval sends 35 048 statements, so a
+  database reached over a slower link than a server's own network loses
+  the rule ([evidence](../../output/verification/2026-12-15-approval-pg17/README.md)).
+  The server's hardware is not yet chosen (release checklist, row 16), and
+  how a hosting's vCPU compares with this laptop's is not measured; the
+  ledger's ceiling of about 6 500 answers was not read on 17. The client
+  waits 60 s for the approval, six times the slowest figure measured on a
+  database reached as a server reaches it (9.87 s).
 - **The warehouse is held for the whole review,** even for days (owner,
   2026-10-08). The shared warehouse sells only on paper meanwhile, and those
   sales are typed after the approval. Nothing reminds anyone of a list left
