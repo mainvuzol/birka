@@ -929,6 +929,18 @@ jobs:
           refused 64001 /api/v1/auth/telegram
           refused 64001 "/api/v1/snapshots/$some/approve"
           refused 64001 "/api/v1/snapshots/$some/x/parts"
+          # A dot segment: Caddy measures the path cleaned of it, here the
+          # stock file's, so its 1 MB passes the edge; the API answers a
+          # path with `.` or `..` as one that names nothing, 404, its body
+          # unread (app/core/dot_segments.py). Sent as written, as a crafted
+          # request is, and encoded, as past a client that cleans `..`.
+          dotted() {
+            code=$(head -c "$1" /dev/zero | status_of --path-as-is -H 'Expect:' \
+              -H 'Content-Type: application/json' --data-binary @- "$base$2")
+            test "$code" = 404 || fail "$1 bytes to $2 got $code, not the 404 of a path that names nothing"
+          }
+          dotted 999000 /api/v1/orders/../snapshots
+          dotted 999000 /api/v1/orders/%2e%2e/snapshots
           echo "the edge sends what the server must send"
 
       - name: Sign-ins are counted per real address, whatever a client claims

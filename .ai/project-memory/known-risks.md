@@ -21,7 +21,7 @@
 Stock is keyed by warehouse as of `0006_stock_rekey`, and location access is enforced on every read and write. Live risks, in order:
 
 - **PostgreSQL 17 is verified for this change set** (2026-09-17, isolated Docker run: 6 revisions, round trip, 394 tests, invariant sweep — [report](docker-postgresql17-verification.md#run-2--2026-09-17--the-m1-029-stock-re-key)). No longer a risk; kept here so nobody re-opens it.
-- **`POST /sales` p95 was not re-measured** with the added access join, against the ≤ 500 ms budget the design sets. Still open: a functional run on PostgreSQL 17 is not a load profile.
+- ~~**`POST /sales` p95 was not re-measured** with the added access join, against the ≤ 500 ms budget the design sets.~~ Closed on 2026-09-29, written here on 2026-12-16: the hot path was measured with the join in place, and again at every release reading since ([hot path report](hot-path-budget-report.md)). The last, on 2026-12-15, ran on the server's own stack (PostgreSQL 17, the API's production image, two CPUs): `POST /sales` at most 97.3 ms at p95, four lines sold by six sellers at once, against 500.
 - **`0006` refuses to run if `stock_location` or `store_location_access` already has rows.** Do not provision a warehouse by hand on a database still at `0005`.
 - **Rollback of `0006` has hard bounds** and refuses outside them: a shared warehouse, a store with two warehouses, or a warehouse no store reaches. All three are states normal operation will reach — the shared-access data step and M1-018 both close the window. Prefer rolling back application code while keeping the schema, as ADR-0003 already prefers.
 - **A migrated warehouse is always active**, never inheriting the store's flag; do not read a location's state as a statement about a shop.
@@ -55,7 +55,7 @@ See the [report](m1-023-snapshot-import-report.md) and [ADR-0005](../decisions/A
 - **A size misread at the counter has no paired reversal.** Reclassifying back into "size not known" is refused by design, because that size enters only from a list. It is corrected like any wrong sale: a return and a new sale, or an adjustment.
 - **Retries across this deploy are refused, not replayed.** Both fingerprints of a sale now include `size_clarified`, so a retry of a sale made before the deploy that arrives after it gets `409 IDEMPOTENCY_CONFLICT`. Nothing is sold twice, and there is no production data yet.
 - **Some plainly single-piece lines need a note.** A line with a bare number (`Куртка 1636`, `Куртка 46`) or two counts cannot be taken as one piece without saying how that is known, because the number may be a count, a size or an item code.
-- **Every stock command takes one more lock**: a shared advisory lock per warehouse. Cheap, but on the `POST /sales` hot path, whose p95 is still unmeasured.
+- **Every stock command takes one more lock**: a shared advisory lock per warehouse, on the `POST /sales` hot path. ~~Its p95 is still unmeasured.~~ Measured on 2026-09-29 and at every release reading since ([hot path report](hot-path-budget-report.md)): six sellers selling the same coat are no slower at p95 than six selling different ones, so the lock's cost does not show.
 - **No review screen.** Answering hundreds of lines through the API is not practical for staff. A UI is the next increment if the owner decides to import.
 - **Transcription is manual.** Photos and PDFs are typed into lines by a person; there is no OCR and no LLM (M1 decision).
 - **Receipts are narrower.** They no longer accept `TRANSFER`, `RETURN`, `ADJUSTMENT` or `OPENING_BALANCE` lots. No client sent them; a script that did now gets 422.
@@ -64,7 +64,7 @@ See the [report](m1-023-snapshot-import-report.md) and [ADR-0005](../decisions/A
 
 Found by the independent code reviews (2026-09-28). The fixes are in the report; these remain.
 
-- **The catalog parser is superlinear.** Two things scale badly with a line's length: size tokens are rescanned per token, and the slash pattern backtracks. A 2 000-character hostile line costs about 70 ms. The stock-list import is bounded (500 characters a line, 100 000 a part: a pasted text or a file) and parses off the event loop. A linear parser needs a parser version and the evaluation gate. The catalog preview and decisions take one line of up to 2 000 characters per request, bounds that predate this.
+- ~~**The catalog parser is superlinear.** Two things scale badly with a line's length: size tokens are rescanned per token, and the slash pattern backtracks. A 2 000-character hostile line costs about 70 ms.~~ Closed on 2026-12-16. The slash pattern became one pass on 2026-12-15 ([below](#security-review--2026-12-14)). The rest followed: each descriptor found read the text before it again for «не», a capital «С» looked through every word after it, a value seen again copied every place it had been seen, and every place was compared with every slash group. Each is now one pass or a halving search. A line of 2 000 sizes, the limit, took about 20 ms on the laptop before and about 1.3 ms now. At 100 000 characters, a limit raised for a test alone, each old path took 2 s or more, and one pass takes under 0.1 s (`tests/unit/test_catalog_parser.py`, which fails with any one of them put back). Nothing a line is read as changed: the old and new parser gave the same parse of the 103 fixture lines and 40 000 random ones, and the tests compare the rewritten «не» and slash checks with the old patterns. The parser version stays 1.0.0, and the evaluation gate passes unchanged. Still so: the stock-list import is bounded (500 characters a line, 100 000 a part: a pasted text or a file) and parses off the event loop; the catalog preview and decisions take one line of up to 2 000 characters per request.
 - **No request-size limit or rate limit in front of the API.** Closed on 2026-10-03: Caddy refuses a body over 1 MB (since 2026-12-15, over 64 000 bytes on every path but the stock file's two), and the API limits sign-ins per address ([before the public domain](#before-the-public-domain--2026-10-03)). Since 2026-10-10 signed-in requests are limited per person too ([ADR-0020](../decisions/ADR-0020-requests-per-person.md)).
 - **A parse is stored twice.** `ParseResult` keeps `unclassified` beside the full `parsed` document. This is bounded by the import limits, and changing it is a parser-storage change.
 - **An approval holds its warehouse exclusively while it writes.** That is up to 5 000 lots and movements, with no `lock_timeout`. By definition nothing else has written to that warehouse yet. **Measured on 2026-10-08** (ADR-0014 §10, [evidence](../../output/verification/2026-10-08-json-import-approval/README.md)): 7.6 s at 5 000 answers on the local PostgreSQL 16; on 2026-10-09, with every answer by size read again at the approval, at most 8.6 s, and the 2026-10-08 method up to 9.5 s the same hour on a busier laptop; measured again in the review's third round the same day, by size at most 8.48 s and the 2026-10-08 method up to 9.87 s, 0.13 s under the 10 s rule ([evidence](../../output/verification/2026-10-09-json-import-approval-by-size/README.md)); on 2026-12-15 on PostgreSQL 17, the server's image, with the app in a container beside it on the same two CPUs, at most 8.12 s by the 2026-10-08 method and 8.53 s by size ([evidence](../../output/verification/2026-12-15-approval-pg17/README.md)); see [the JSON stock import](#the-json-stock-import--2026-10-08).
@@ -1889,6 +1889,16 @@ of it exploitable by someone outside the network today (as the report puts it;
   (a sale). A unit test fails should one outgrow the limit
   (`tests/unit/test_edge_bodies.py`), and CI's edge job sends one byte past
   each. Still so: up to those sizes, a body is parsed for anyone.
+  **Narrowed again on 2026-12-16** (hardening pass 5): Caddy measures a
+  body against its path cleaned of `.` and `..`, but passes the path on as
+  it came, and the router took `..` for a path parameter, so
+  `/api/v1/orders/../snapshots` came through with the stock file's 1 MB and
+  reached an endpoint that reads its body before anything refuses it. The
+  API now answers any path with a `.` or `..` segment as one that names
+  nothing, 404, before its body is read (`app/core/dot_segments.py`,
+  `tests/unit/test_dot_segments.py`); CI's edge job sends 999 000 bytes to
+  it as written and percent-encoded. Run locally against Caddy without the
+  change, the API parsed them and answered 422.
 - **Launch data older than a sign-out.** A sign-out raises the epoch to the
   seconds since 2026-01-01, so launch data signed before it could be
   refused by its `auth_date`. Not done: a phone that is lost with Telegram
@@ -1918,7 +1928,14 @@ of it exploitable by someone outside the network today (as the report puts it;
   of «Брак»; anyone but the owner writing off in a store that does not
   trade; a right missing in «Брак» and on an invoice's cancels. «Брак»'s
   take and confirm now hold the store's state, as every other step does
-  (`tests/integration/test_refused_before_the_lock.py`). **Kept, by
+  (`tests/integration/test_refused_before_the_lock.py`). **On 2026-12-16**
+  (hardening pass 5) a debt's and an invoice's write-offs were found not to:
+  each read its store's state before the row's lock and never held it, so
+  an owner of that store alone, whose write-off had read it trading, could
+  write off in it once it was blocked while the write-off waited. Both now
+  hold the store's state under the row's lock, as a payment does, and
+  refuse anyone but the network's owner where nothing is done, saying
+  nothing was recorded (same file). **Kept, by
   design:** a refusal that answers a resend by whoever made it
   (`credit.service._own`, `invoices._own_entry`, a store's state, a
   drawer's close) is looked up under the row's lock, which a first sending
@@ -1962,7 +1979,11 @@ of it exploitable by someone outside the network today (as the report puts it;
   a session secret written in the repository (a test finds every one CI
   and `infra/` write), and the server's compose file marks the API as on a
   server, where `local` or `ci` is refused. CI's edge job makes its secret
-  with `openssl rand`, as the runbook's step 2 does.
+  with `openssl rand`, as the runbook's step 2 does. **On 2026-12-16**
+  (hardening pass 5) the list took in 20 more: the test read CI and
+  `infra/` alone, and missed the secrets of 32 bytes or more that tests,
+  rehearsals and one document write. It now reads every file the
+  repository tracks, the name in either case.
 - ~~**Request models that ignore extra fields.**~~ Closed the same day:
   every request body refuses a field it does not know (a test walks every
   route's body, nested ones included), except the app's crash report, which

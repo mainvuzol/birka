@@ -19,6 +19,7 @@ from app.api.v1.router import router as v1_router
 from app.core.config import Settings, get_settings
 from app.core.correlation import CorrelationIdMiddleware
 from app.core.db import dispose_engine, init_engine
+from app.core.dot_segments import DotSegmentMiddleware
 from app.core.errors import DomainError
 from app.core.logging import configure_logging, get_logger
 from app.core.sentry import install_sentry
@@ -68,6 +69,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Also answers an error nothing handled, with its request id
     # (app/core/correlation.py): 503 when the database does not answer or
     # its schema is behind this code, else 500 (ADR-0013 §2).
+    # Inside the request id's, so its 404 carries the id as every answer
+    # does: a path with `.` or `..` is refused before its body is read
+    # (app/core/dot_segments.py).
+    app.add_middleware(DotSegmentMiddleware)
     app.add_middleware(CorrelationIdMiddleware, unavailable=classify)
     app.include_router(v1_router, prefix="/api/v1")
     # Not under /api: Caddy passes only /api/* on, so only the compose

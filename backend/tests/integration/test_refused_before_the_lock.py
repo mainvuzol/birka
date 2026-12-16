@@ -5,7 +5,8 @@ write-off, an invoice's commands, and every step of «Брак». A refusal that
 answers a resend by whoever made it is made under the row's lock, which a
 first sending still running holds: that one still waits, and is conclusive
 (ADR-0013, `credit.service._own`). «Брак»'s take and confirm honour a block
-that races them, as every other step's ledger command does.
+that races them, as every other step's ledger command does, and so do a
+debt's and an invoice's write-offs (hardening pass 5).
 
 Each refusal is asked while another transaction holds the row `FOR UPDATE`,
 as a colleague's command in flight would. Over HTTP against real PostgreSQL;
@@ -27,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
 
 from app.modules.authz.permissions import DEFAULT_ROLE_PERMISSIONS, Permission, RoleCode
+from app.modules.authz.scope import RequestScope
 from app.modules.tenancy.models import Store
 from tests.conftest import requires_database
 from tests.integration.test_customer_credit import on_credit
@@ -39,6 +41,7 @@ pytestmark = [pytest.mark.integration, requires_database()]
 
 SELLER = DEFAULT_ROLE_PERMISSIONS[RoleCode.SELLER]
 MANAGER = DEFAULT_ROLE_PERMISSIONS[RoleCode.MANAGER]
+OWNER = DEFAULT_ROLE_PERMISSIONS[RoleCode.OWNER]
 
 # Long enough that a request which waits for the lock is never mistaken for
 # one that did not; a refusal made before it takes milliseconds.
@@ -210,6 +213,61 @@ async def test_a_block_that_races_a_damaged_step_is_honoured(maker, action):
         )
     status = {"take": "AWAITING", "confirm": "INSPECTING"}[action]
     assert (await listed(maker, shops))[0]["status"] == status
+
+
+@pytest.mark.parametrize("what", ["debt", "invoice"])
+@pytest.mark.parametrize("network", [False, True], ids=["store's owner", "network's owner"])
+async def test_a_block_that_races_a_write_off_is_honoured(maker, what, network):
+    """A write-off read its store trading, then waited for the row while the
+    store was blocked. An owner of that store alone is then refused, saying
+    nothing was recorded; the network's owner, who writes off where nothing
+    is done, is not (owner decision, 2026-10-01)."""
+    shops = await _shops(maker)
+    if what == "debt":
+        sale, _, _ = await on_credit(maker, shops)
+        row, table, path = sale["credit"]["credit_id"], "customer_credit", "credits"
+    else:
+        belardi = (await supplier(maker, shops)).json()["id"]
+        made = await record(maker, shops, invoice_body(shops.primary_store, belardi, "900.00"))
+        assert made.status_code == 201, made.text
+        row, table, path = made.json()["id"], "supplier_invoice", "supplier-invoices"
+    # Built as the store traded, as a request already past its check is.
+    scope = RequestScope(
+        user_id=shops.user_id,
+        organization_id=shops.organization_id,
+        org_permissions=OWNER if network else frozenset(),
+        store_permissions={shops.primary_store: OWNER},
+    )
+    async with api(maker, scope) as client:
+        async with held(maker, table, row):
+            task = asyncio.ensure_future(
+                client.post(f"/api/v1/{path}/{row}/write-off", json=command(reason="не віддасть"))
+            )
+            done, _ = await asyncio.wait({task}, timeout=PATIENCE)
+            assert not done, "the write-off did not wait for its row"
+            async with maker() as session, session.begin():
+                await session.execute(
+                    update(Store).where(Store.id == shops.primary_store).values(state="BLOCKED")
+                )
+        answer = await task
+    async with maker() as session, session.begin():
+        await session.execute(
+            update(Store).where(Store.id == shops.primary_store).values(state="ACTIVE")
+        )
+        status = (
+            await session.execute(
+                text(f"SELECT status FROM {table} WHERE id = :id"),  # noqa: S608
+                {"id": uuid.UUID(row)},
+            )
+        ).scalar_one()
+    if network:
+        assert answer.status_code == 200, answer.text
+        assert status == "WRITTEN_OFF"
+    else:
+        assert answer.status_code == 403, answer.text
+        assert answer.json()["code"] == "STORE_NOT_TRADING"
+        assert answer.json()["details"]["recorded"] is False
+        assert status == "OPEN"
 
 
 async def _shops(maker) -> TwoShops:

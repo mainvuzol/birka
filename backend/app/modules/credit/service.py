@@ -691,6 +691,17 @@ async def write_off(
         return replay
     # The same as a payment: after the lookup, nothing recorded (ADR-0013 §1).
     with nothing_recorded():
+        # The store keeps its state until this write-off ends, as a
+        # payment's stores do: the state read before the debt's lock may
+        # have changed while this waited for it. Where nothing is done, the
+        # network's owner alone writes off (hardening pass 5).
+        state = (
+            await hold_stores(
+                session, organization_id=scope.organization_id, store_ids={credit.store_id}
+            )
+        )[credit.store_id]
+        if state is not StoreState.ACTIVE and not scope.can(Permission.CREDIT_WRITE_OFF):
+            raise StoreNotTradingError(store_id=str(credit.store_id), state=state.value)
         if credit.status != CreditStatus.OPEN.value:
             raise ValidationFailedError(
                 "Nothing is owed on this sale any more", reason="NOT_OWED", status=credit.status
