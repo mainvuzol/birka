@@ -75,6 +75,9 @@ it as `first-run.md`.
 
 - **«Переказ» for one of them:** the same button row; it shows beside the
   drawer as the card does (2026-12-13's close showed «Переказ 300,00 грн»).
+  Run later the same day: so it did, «Переказ 400,00 грн» beside the
+  drawer, the card's line 0
+  ([report](two-debts-cash-and-transfer-rehearsal-2026-12-16-report.md)).
 - **A phone in Telegram:** Chromium pages, as before; there «Внесок» is
   Telegram's own button.
 

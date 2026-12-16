@@ -56,7 +56,12 @@ The pages' consoles logged no errors.
 
 ## Not rehearsed
 
-- **A day before the store's first count** on the calendar: not run.
+- **A day before the store's first count** on the calendar: not run. Run
+  on 2026-12-16: the payment was in the first count's period, fixed the
+  same way, moving no expected cash; the screens said it explains the
+  first count's difference, which it has none of, words the user chose
+  to have fixed
+  ([report](before-first-count-fix-rehearsal-2026-12-16-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
