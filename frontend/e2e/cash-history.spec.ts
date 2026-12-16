@@ -533,6 +533,49 @@ test("twenty closes to a page, «Показати ще» for the rest; the first
   await expect(page.getByText(/наступного разу/)).toHaveCount(0);
 });
 
+test("a first count with a way fixed after it lists the fix as changed after the count, never as explaining a difference it does not have (rehearsal 2026-12-16)", async ({
+  page,
+}) => {
+  await stub(page);
+  // Money taken before the first count, its way fixed later: the server
+  // names the first count, which has no difference (ADR-0012 §4.8).
+  const fixed = {
+    ...first,
+    explained: "300.00",
+    explanations: [
+      {
+        kind: "CORRECTION",
+        at: "2026-09-12T10:30:00Z",
+        by: "Лариса",
+        cash: "300.00",
+        text: null,
+      },
+    ],
+  };
+  await page.route("**/api/v1/cash/closes/*", async (route) => {
+    await route.fulfill({ json: fixed });
+  });
+  await page.route("**/api/v1/cash/closes?**", async (route) => {
+    await route.fulfill({ json: { items: [fixed], has_more: false } });
+  });
+  const list = await history(page);
+  await row(list, "11.09").getByRole("button").click();
+  await expect(
+    page.getByRole("heading", { name: "Перший підрахунок 11.09" }),
+  ).toBeVisible();
+  const thread = page.getByRole("list", {
+    name: "Що змінили після підрахунку",
+  });
+  await expect(thread.locator(":scope > li.timeline-row")).toHaveCount(1);
+  await expect(thread.locator(".timeline-what")).toHaveText(
+    "виправлення способу оплати",
+  );
+  await expect(
+    page.getByRole("list", { name: "Що пояснює різницю" }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Пояснено/)).toHaveCount(0);
+});
+
 test("a page of closes that could not be read is one plate where «Показати ще» stood, its «Спробувати ще раз» reading that page, the closes read kept (orders and «Каса» task list after stage 2, P2-6)", async ({
   page,
 }) => {

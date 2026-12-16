@@ -183,6 +183,9 @@ export interface Correction {
   to_method: PaymentMethod;
   explains_close_id: string | null;
   explains_day: string | null;
+  /** That close is a first count, which has no difference to explain: the
+   * money was before it (rehearsal 2026-12-16). */
+  explains_opening: boolean;
   at: string;
   by: string;
   note: string | null;
@@ -205,6 +208,9 @@ export interface DayEvent {
    * as no phone can tell it from the closes it has read (review,
    * 2026-10-23). */
   close_day: string | null;
+  /** That close is a first count: a change explains no difference, as a
+   * first count has none (rehearsal 2026-12-16). */
+  close_opening: boolean;
   label: string;
   is_order: boolean;
   may_change: boolean;

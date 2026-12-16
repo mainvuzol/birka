@@ -266,6 +266,7 @@ function correctionOf(
     to_method: "CASH",
     explains_close_id: null,
     explains_day: null,
+    explains_opening: false,
     at: new Date().toISOString(),
     by: "Оля",
     note: null,
@@ -426,6 +427,7 @@ for (const kept of [
     answer: correctionOf({
       explains_close_id: lastClose.id,
       explains_day: "2026-10-20",
+      explains_opening: false,
     }),
     done: "Зміну способу оплати записано один раз: Картка → Готівка. Пояснює різницю закриття 20.10.",
   },

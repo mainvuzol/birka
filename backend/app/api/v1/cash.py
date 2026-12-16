@@ -217,6 +217,8 @@ class CorrectionResponse(BaseModel):
     to_method: str
     explains_close_id: uuid.UUID | None
     explains_day: date | None
+    # The close it falls to is an opening count: no difference to explain.
+    explains_opening: bool
     at: datetime
     by: str
     note: str | None
@@ -235,6 +237,8 @@ class EventResponse(BaseModel):
     closed: bool
     # The business day of the close it fell in, once closed.
     close_day: date | None
+    # That close is an opening count: a correction explains no difference.
+    close_opening: bool
     # The goods, never a customer's name.
     label: str
     is_order: bool

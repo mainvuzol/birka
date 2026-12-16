@@ -249,6 +249,14 @@ append-only `cash_movement` row.
     frozen row.
   - The next period started from the count, which already held that money.
     Counting it again today would double it.
+  - Money taken before a store's first count is in the period that count
+    closes, so a correction of it names the first count, which has no
+    difference to explain (§4.8). The day's events say so
+    (`close_opening`), and so does the correction's answer
+    (`explains_opening`); the screens then say it was before the first
+    count and moves no sum in the drawer, never that it explains a
+    difference (rehearsed 2026-12-16; the user chose to have the words
+    fixed).
   - In «Звіт» a correction counts on the day it is made. A past day never
     changes.
 - **A card the terminal refuses:** the seller fixes the way before the

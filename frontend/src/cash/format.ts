@@ -114,7 +114,9 @@ export function correctionDone(correction: Correction, once = false): string {
   const ways = `${wayName(correction.from_method)} → ${wayName(correction.to_method)}`;
   return `${once ? `Зміну способу оплати записано один раз: ${ways}` : `Спосіб оплати змінено: ${ways}`}.${
     correction.explains_day
-      ? ` Пояснює різницю закриття ${dayOf(correction.explains_day)}.`
+      ? correction.explains_opening
+        ? ` Це було до першого підрахунку ${dayOf(correction.explains_day)} — суму в касі не змінює.`
+        : ` Пояснює різницю закриття ${dayOf(correction.explains_day)}.`
       : ""
   }`;
 }

@@ -18,8 +18,9 @@ import { readFileSync } from "node:fs";
  * «Інший день» on a calendar — its operations a row each, the way under
  * the goods and the sum on the right, one that may not be changed saying
  * so; one chosen, the card of P1-3 with the line of the close it explains
- * under it, as the server names it. The drawer and the day's events are
- * stubbed.
+ * under it, as the server names it — or, for a store's first count, which
+ * has no difference, that the change moves no sum in the drawer (rehearsal
+ * 2026-12-16). The drawer and the day's events are stubbed.
  */
 
 interface Fixture {
@@ -144,6 +145,7 @@ function event(over: Record<string, unknown>): Record<string, unknown> {
     corrected: false,
     closed: false,
     close_day: null,
+    close_opening: false,
     label: "Лоран шоколад · M",
     is_order: false,
     may_change: true,
@@ -197,7 +199,23 @@ const longAgo = [
     close_day: dayOf(20),
   }),
 ];
-/** A day before the drawer was first counted: nothing to explain. */
+/** A day before the store's first count: its money fell into that count,
+ * which has no difference to explain (rehearsal 2026-12-16). */
+const firstCountDay = dayOf(3);
+const beforeFirstCount = [
+  event({
+    target: "PAYMENT",
+    at: momentOf(4, "17:45"),
+    by: "Оксана",
+    amount: "300.00",
+    closed: true,
+    close_day: firstCountDay,
+    close_opening: true,
+    label: "Лоран шоколад · L",
+  }),
+];
+/** A day before the drawer existed (recorded before its periods, revision
+ * 0035): in no close, nothing to explain. */
 const beforeCash = [
   event({
     at: momentOf(40, "13:20"),
@@ -208,6 +226,7 @@ const beforeCash = [
 const byDay: Record<string, Record<string, unknown>[]> = {
   [dayOf(0)]: today,
   [dayOf(1)]: yesterday,
+  [dayOf(4)]: beforeFirstCount,
   [dayOf(20)]: longAgo,
   [dayOf(40)]: beforeCash,
 };
@@ -257,6 +276,9 @@ async function stub(page: Page): Promise<Server> {
   await page.route("**/api/v1/cash/corrections", async (route, request) => {
     const body = request.postDataJSON() as Record<string, unknown>;
     server.sent.push(body);
+    const first = beforeFirstCount.some(
+      (one) => one.target_id === body.target_id,
+    );
     await route.fulfill({
       status: 201,
       json: {
@@ -269,8 +291,9 @@ async function stub(page: Page): Promise<Server> {
         direction: "IN",
         from_method: body.from_method,
         to_method: body.to_method,
-        explains_close_id: yesterdayClose.id,
-        explains_day: yesterdayClose.business_day,
+        explains_close_id: first ? randomUUID() : yesterdayClose.id,
+        explains_day: first ? firstCountDay : yesterdayClose.business_day,
+        explains_opening: first,
         at: new Date().toISOString(),
         by: "Власник",
         note: null,
@@ -609,6 +632,50 @@ test("another day is chosen on the calendar: nothing is read until one is, and a
   );
 });
 
+test("an operation of a day before the store's first count fell into that count: its row names «перший підрахунок», its card and answer that the change moves no sum in the drawer, never a difference (rehearsal 2026-12-16)", async ({
+  page,
+}) => {
+  const server = await stub(page);
+  await open(page);
+  await correct(page);
+  await page
+    .getByRole("group", { name: "Який день" })
+    .getByRole("button", { name: "Інший день", exact: true })
+    .click();
+  await page.getByLabel("День", { exact: true }).fill(dayOf(4));
+  await expect.poll(() => server.days.at(-1)).toBe(dayOf(4));
+  const row = rows(page).getByRole("button");
+  await expect(row).toHaveCount(1);
+  await expect(row.locator(".sale-meta")).toHaveText(
+    `Лоран шоколад · L · перший підрахунок ${short(firstCountDay)}`,
+  );
+  await row.click();
+  await expect(page.locator(".fix-note")).toHaveText(
+    `Це було до першого підрахунку ${short(firstCountDay)} — суму в касі не змінить`,
+  );
+  await page
+    .getByRole("group", { name: "Новий спосіб оплати" })
+    .getByRole("button", { name: "Готівка", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Змінити на «Готівка»" }).click();
+  await expect(
+    page.getByText(
+      `Спосіб оплати змінено: Картка → Готівка. Це було до першого підрахунку ${short(firstCountDay)} — суму в касі не змінює.`,
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Поясн\S+ різницю/)).toHaveCount(0);
+  expect(server.sent).toEqual([
+    {
+      command_id: expect.any(String) as string,
+      target: "PAYMENT",
+      target_id: beforeFirstCount[0]?.target_id,
+      from_method: "CARD",
+      to_method: "CASH",
+    },
+  ]);
+});
+
 test("a refusal is said over the day it was about, and goes with another day (cash task list, P2-4)", async ({
   page,
 }) => {
@@ -644,7 +711,7 @@ test("a refusal is said over the day it was about, and goes with another day (ca
   await expect(refused).toHaveCount(0);
 });
 
-test("an operation from before the drawer was first counted says it may not be changed, as readable as any (cash task list, P2-4)", async ({
+test("an operation from before the drawer existed says it may not be changed, as readable as any (cash task list, P2-4)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });

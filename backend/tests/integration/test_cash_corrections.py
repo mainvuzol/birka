@@ -67,6 +67,7 @@ CORRECTION_KEYS = {
     "to_method",
     "explains_close_id",
     "explains_day",
+    "explains_opening",
     "at",
     "by",
     "note",
@@ -227,9 +228,10 @@ async def test_a_seller_fixes_her_own_sale_before_the_close_and_not_after(maker,
     assert figures(
         made, "seq", "target", "target_id", "amount", "direction", "from_method", "to_method"
     ) == (1, "SALE", sale["id"], "1500.00", "IN", "CARD", "CASH")
-    assert figures(made, "explains_close_id", "explains_day", "by", "note") == (
+    assert figures(made, "explains_close_id", "explains_day", "explains_opening", "by", "note") == (
         None,
         None,
+        False,
         "Марина",
         "термінал",
     )
@@ -240,11 +242,43 @@ async def test_a_seller_fixes_her_own_sale_before_the_close_and_not_after(maker,
     refusal(too_late, "DAY_CLOSED")
     manager = await fix(maker, net, net.manager, "SALE", sale["id"], "CASH", "CARD")
     assert manager.status_code == 201, manager.text
-    assert figures(manager.json(), "seq", "explains_close_id", "explains_day") == (
-        2,
-        str(closed.id),
-        closed.business_day.isoformat(),
+    assert figures(
+        manager.json(), "seq", "explains_close_id", "explains_day", "explains_opening"
+    ) == (2, str(closed.id), closed.business_day.isoformat(), False)
+
+
+async def test_money_before_the_first_count_is_fixed_into_that_count(maker, till):
+    """Money taken before a store's first count is in the period that count
+    closes (`birka_drawer_period`); a manager's fix of it names that count,
+    which has no difference to explain (ADR-0012 §4.8), and says so, for the
+    screens' words (rehearsal 2026-12-16). Nothing expected moves: the next
+    close expects what the first count counted."""
+    net, variant, size = till
+    sale = await sell(maker, net, variant, size, "CARD")
+    first = await close(maker, net, "1500.00", now=days_ago(1))
+    assert (first.is_opening, first.number) == (True, 1)
+
+    async with as_(maker, net, net.manager) as client:
+        day = await client.get(f"/api/v1/cash/events?store_id={net.store}")
+    assert day.status_code == 200, day.text
+    [listed] = [item for item in day.json()["items"] if item["target_id"] == sale["id"]]
+    assert figures(listed, "closed", "close_day", "close_opening", "may_change") == (
+        True,
+        first.business_day.isoformat(),
+        True,
+        True,
     )
+
+    fixed = await fix(maker, net, net.manager, "SALE", sale["id"], "CARD", "CASH")
+    assert fixed.status_code == 201, fixed.text
+    assert figures(fixed.json(), "explains_close_id", "explains_day", "explains_opening") == (
+        str(first.id),
+        first.business_day.isoformat(),
+        True,
+    )
+
+    following = await close(maker, net, "1500.00", now=None)
+    assert (following.expected, following.difference) == (d("1500.00"), d("0.00"))
 
 
 async def test_a_seller_fixes_her_own_debt_payment_and_return_and_no_one_elses(maker, till):
@@ -551,7 +585,8 @@ async def test_a_closed_operation_names_the_close_it_fell_in(maker, till):
     from the closes it has read; an open one names none (cash task list,
     P2-4)."""
     net, variant, size = till
-    await close(maker, net, "0.00", now=days_ago(1))
+    before = await sell(maker, net, variant, size, "CARD")
+    first = await close(maker, net, "0.00", now=days_ago(1))
     closed = await sell(maker, net, variant, size, "CARD")
     ended = await close(maker, net, "0.00", now=None)
     still_open = await sell(maker, net, variant, size, "CARD")
@@ -562,11 +597,21 @@ async def test_a_closed_operation_names_the_close_it_fell_in(maker, till):
         )
     assert day.status_code == 200, day.text
     items = {item["target_id"]: item for item in day.json()["items"]}
-    assert figures(items[closed["id"]], "closed", "close_day") == (
+    assert figures(items[before["id"]], "closed", "close_day", "close_opening") == (
+        True,
+        first.business_day.isoformat(),
+        True,
+    )
+    assert figures(items[closed["id"]], "closed", "close_day", "close_opening") == (
         True,
         ended.business_day.isoformat(),
+        False,
     )
-    assert figures(items[still_open["id"]], "closed", "close_day") == (False, None)
+    assert figures(items[still_open["id"]], "closed", "close_day", "close_opening") == (
+        False,
+        None,
+        False,
+    )
 
 
 async def test_the_money_of_one_operation_is_for_its_own_screen(maker, till):

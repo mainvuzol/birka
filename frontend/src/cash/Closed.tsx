@@ -251,8 +251,14 @@ export function PeriodDetails({ close }: { close: Close }): JSX.Element {
         // before its day, its time in the meta, as «Каса»'s —, a filled
         // eyelet on the thread, what it was 16/600, its words a line in ink
         // under it, who in the meta, the sum on the right with its sign. In
-        // the order the server answers.
-        <ul className="timeline explain-thread" aria-label="Що пояснює різницю">
+        // the order the server answers. A first count has no difference:
+        // what was changed after it (rehearsal 2026-12-16).
+        <ul
+          className="timeline explain-thread"
+          aria-label={
+            close.opening ? "Що змінили після підрахунку" : "Що пояснює різницю"
+          }
+        >
           {close.explanations.map((item, index) => {
             const today =
               new Date(item.at).toDateString() === new Date().toDateString();

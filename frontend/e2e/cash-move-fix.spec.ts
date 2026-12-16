@@ -264,6 +264,7 @@ async function stub(
                 to_method: body.to_method,
                 explains_close_id: null,
                 explains_day: null,
+                explains_opening: false,
                 at: new Date().toISOString(),
                 by: "Оля",
                 note: body.note ?? null,
