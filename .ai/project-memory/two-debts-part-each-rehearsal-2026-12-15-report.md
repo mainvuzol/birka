@@ -65,7 +65,10 @@ The page's console logged no errors.
 ## Not rehearsed
 
 - **A part of one debt by card and of the other in cash:** the same choice
-  and the same payment screen; only cash was run.
+  and the same payment screen; only cash was run. Run on 2026-12-16: each
+  part went in its own way, the close expected the cash alone and named
+  the card's sum for the terminal
+  ([report](two-debts-card-and-cash-rehearsal-2026-12-16-report.md)).
 - **A phone in Telegram:** Chromium pages, as before; there «Внесок» is
   Telegram's own button.
 

@@ -82,7 +82,9 @@ outside the person's with «FORBIDDEN_STORE» before any right is looked at
 ## Not rehearsed
 
 - **A manager of both stores:** she would have MAIN's «Каса» and fix it
-  there, as Лариса did; not run.
+  there, as Лариса did; not run. Run on 2026-12-16: she did, SECOND still
+  blocked, and MAIN's close was explained
+  ([report](elsewhere-both-stores-manager-rehearsal-2026-12-16-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
