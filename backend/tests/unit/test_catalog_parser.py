@@ -13,7 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.catalog.parser import PARSER_VERSION, _slash_spans, parse_catalog_line
+from app.modules.catalog.parser import (
+    PARSER_VERSION,
+    _negated_ends,
+    _slash_spans,
+    parse_catalog_line,
+)
 
 # Explicit UTF-8: on Windows the default is the ANSI code page, which turns every
 # Cyrillic row into mojibake and fails 24 of these cases on the owner's machine.
@@ -225,6 +230,52 @@ def test_a_long_word_without_a_slash_is_read_in_one_pass() -> None:
     assert _slash_spans("а" * 20_000) == []
     assert _slash_spans("а" * 20_000 + " /") == []
     assert time.perf_counter() - started < 0.25
+
+
+NEGATION_1_0_0 = re.compile(r"(?<!\w)(?:не|not)\s*$", re.IGNORECASE)
+
+
+@pytest.mark.parametrize(
+    ("raw", "ends"),
+    [
+        ("не черная", {2, 3}),
+        ("НЕ  S", {2, 3, 4}),
+        ("Not\u00a0\tS", {3, 4, 5}),
+        ("нет", {2}),
+        ("xне S", set()),
+        ("не\nне S", {2, 3, 5, 6}),
+        ("", set()),
+    ],
+)
+def test_negated_ends_are_where_the_pattern_closes(raw: str, ends: set[int]) -> None:
+    assert _negated_ends(raw) == ends
+    assert {end for end in range(len(raw) + 1) if NEGATION_1_0_0.search(raw[:end])} == ends
+
+
+def test_negated_ends_match_the_pattern_on_random_lines() -> None:
+    draw = random.Random(20261216)  # noqa: S311 - a fixed seed, repeatable lines
+    alphabet = ["н", "е", "Н", "Е", "n", "o", "t", "N", "O", "T", "x", "1"]
+    alphabet += [" ", " ", "\t", "\n", "\u00a0", "-", "'", "/"]
+    for _ in range(5000):
+        raw = "".join(draw.choice(alphabet) for _ in range(draw.randint(0, 30)))
+        expected = {end for end in range(len(raw) + 1) if NEGATION_1_0_0.search(raw[:end])}
+        assert _negated_ends(raw) == expected, raw
+
+
+@pytest.mark.parametrize("word", ["S ", "С ", "Куртка ", "не S ", "S a/b "])
+def test_a_long_line_of_one_word_is_read_in_one_pass(
+    word: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every descriptor found used to read again the text before it, every
+    # earlier place its value was seen and every slash group, and a size
+    # every word after it. At 100 000 characters each of those alone took
+    # 2 s or more; one pass takes under a tenth of a second. A line's limit
+    # is raised for the test alone, to make the difference plain.
+    monkeypatch.setattr("app.modules.catalog.parser.MAX_INPUT_LENGTH", 100_000)
+    raw = (word * 100_000)[:100_000].strip()
+    started = time.perf_counter()
+    parse_catalog_line(raw)
+    assert time.perf_counter() - started < 1
 
 
 @pytest.mark.parametrize(

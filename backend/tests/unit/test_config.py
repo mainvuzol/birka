@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from app.core.config import MIN_SESSION_SECRET_BYTES, PUBLIC_SESSION_SECRETS, Settings
 
-# `BIRKA_SESSION_SECRET: value`, `=value`, `= 'value'`: a literal of 32 or more.
-WRITTEN_SECRET = re.compile(r"SESSION_SECRET['\"]?\s*[:=]\s*['\"]?([^'\"\s$]{32,})")
+# `BIRKA_SESSION_SECRET: value`, `=value`, `session_secret='value'`: a literal
+# of 32 or more, in either case. Code that makes one (`secrets.token_bytes`,
+# `{…}`) is not a literal.
+WRITTEN_SECRET = re.compile(r"SESSION_SECRET['\"]?\s*[:=]\s*['\"]?([^'\"\s$]{32,})", re.IGNORECASE)
 GOOD_SECRET = "x" * MIN_SESSION_SECRET_BYTES
 
 
@@ -67,15 +70,25 @@ def test_production_refuses_a_session_secret_written_in_the_repository(secret: s
         settings.require_runtime_secrets()
 
 
-def test_every_session_secret_ci_and_infra_write_is_known_public() -> None:
-    """A new one added to CI or the local stack is refused on a server too."""
+def test_every_session_secret_the_repository_writes_is_known_public() -> None:
+    """A new one written anywhere the repository tracks — CI, the local
+    stack, a test, a rehearsal, a document — is refused on a server too.
+    Until hardening pass 5 this read CI and `infra/` alone."""
     root = Path(__file__).resolve().parents[3]
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"],  # noqa: S607 — whichever git is on PATH
+        cwd=root,
+        capture_output=True,
+        check=True,
+    ).stdout.decode()
     written = set()
-    for path in [root / ".github" / "workflows" / "ci.yml", *sorted((root / "infra").iterdir())]:
+    for name in filter(None, tracked.split("\0")):
+        path = root / name
         if path.is_file():
-            text = path.read_text(errors="ignore")
-            written |= set(WRITTEN_SECRET.findall(text))
-    assert written, "the pattern finds none: it no longer reads these files"
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            written |= {s for s in WRITTEN_SECRET.findall(text) if not set("(){}") & set(s)}
+    own = {"ci-session-secret-that-is-long-enough-32", "adjustment-secret-32-bytes-long!"}
+    assert own <= written, "the pattern misses CI's and the tests' own: it does not read them"
     assert written <= PUBLIC_SESSION_SECRETS, written - PUBLIC_SESSION_SECRETS
 
 

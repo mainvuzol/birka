@@ -20,16 +20,40 @@ AppEnv = Literal["local", "ci", "staging", "production"]
 MIN_SESSION_SECRET_BYTES = 32
 
 # Session secrets written in this repository, which is public: CI's, the
-# local stack's. A server started with one signs tokens anyone could forge,
-# so a deployed environment refuses them (security review 2026-12-14).
-# `tests/unit/test_config.py` finds every one CI and `infra/` write.
+# local stack's, the tests', a rehearsal's. A server started with one signs
+# tokens anyone could forge, so a deployed environment refuses them
+# (security review 2026-12-14). `tests/unit/test_config.py` finds every one
+# written in any file the repository tracks (hardening pass 5: it read CI
+# and `infra/` alone, and missed the tests' and the documents').
 PUBLIC_SESSION_SECRETS = frozenset(
     {
-        "local-session-secret-that-is-long-enough-32",
-        "ci-session-secret-that-is-long-enough-32",
+        "adjustment-secret-32-bytes-long!",
+        "birka-e2e-only-not-a-real-secret-20260924",
+        "cash-schema-secret-at-least-32-bytes-long",
         "ci-e2e-session-secret-long-enough-32",
+        # CI's edge job's, before it made one with `openssl rand`: still in
+        # the repository's history.
         "ci-edge-session-secret-that-is-long-enough-32",
+        "ci-perf-session-secret-long-enough-32",
         "ci-perf-session-secret-that-is-long-enough-32",
+        "ci-session-secret-that-is-long-enough-32",
+        "edge-bodies-secret-at-least-32-bytes",
+        "inventory-regression-secret-at-least-32-bytes",
+        "local-session-secret-that-is-long-enough-32",
+        "privacy-test-session-secret-at-least-32-bytes",
+        "private-test-secret-at-least-32-bytes",
+        "product-lifecycle-secret-at-least-32-bytes",
+        "readiness-secret-at-least-32-bytes",
+        "receipt-units-secret-32-bytes!!!",
+        "receiving-reads-secret-32-bytes!",
+        "retry-contract-secret-32-bytes!!",
+        "server-unavailable-secret-at-least-32-bytes",
+        "shared-warehouse-secret-at-least-32-bytes",
+        "sign-in-outcomes-secret-at-least-32-bytes",
+        "snapshot-test-secret-at-least-32-bytes",
+        "till-search-secret-32-bytes-long!",
+        "transfer-command-secret-at-least-32-bytes",
+        "unit-test-session-secret-at-least-32-bytes",
     }
 )
 

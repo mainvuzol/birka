@@ -871,6 +871,17 @@ async def write_off(
     # refusal from here on proves it recorded nothing, and says so (ADR-0013
     # §1).
     with nothing_recorded():
+        # The store keeps its state until this write-off ends, as a payment's
+        # stores do (`_paying_store`): the state read before the invoice's
+        # lock may have changed while this waited for it. Where nothing is
+        # done, the network's owner alone writes off (hardening pass 5).
+        state = (
+            await hold_stores(
+                session, organization_id=scope.organization_id, store_ids={invoice.store_id}
+            )
+        )[invoice.store_id]
+        if state is not StoreState.ACTIVE and not scope.can(Permission.SUPPLIER_WRITE_OFF):
+            raise StoreNotTradingError(store_id=str(invoice.store_id), state=state.value)
         _still_owed(invoice)
         owed = await _owed(session, invoice)
         session.add(

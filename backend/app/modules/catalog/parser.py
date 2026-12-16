@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass, replace
+from bisect import bisect_left
+from dataclasses import asdict, dataclass
 from typing import Literal
 
 PARSER_VERSION = "1.0.0"
@@ -139,6 +140,24 @@ _SIZES = {
 }
 _TOKEN = re.compile(r"\w+(?:[’'\-]\w+)*", re.UNICODE)
 _RUN = re.compile(r"[^\s/]+")
+_NEGATION = re.compile(r"(?<!\w)(?:не|not)(\s*)", re.IGNORECASE)
+
+
+def _negated_ends(raw_text: str) -> set[int]:
+    """Every ``end`` at which ``raw_text[:end]`` closes on «не» or «not».
+
+    The same ends as ``(?<!\\w)(?:не|not)\\s*$`` searched in
+    ``raw_text[:end]``, found once for the line: searching the text before
+    every descriptor read the line again for each, so a line of sizes took
+    time growing with the square of its length. «не» and «not» cannot
+    begin inside each other, so the matches found left to right are all of
+    them, and each closes the text at its word's end and at every
+    whitespace after it.
+    """
+    ends: set[int] = set()
+    for match in _NEGATION.finditer(raw_text):
+        ends.update(range(match.start(1), match.end(1) + 1))
+    return ends
 
 
 def _slash_spans(raw_text: str) -> list[tuple[int, int]]:
@@ -179,10 +198,11 @@ def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> P
     covered: set[int] = set()
     extracted: dict[str, list[FieldCandidate]] = {}
     reasons: set[str] = set()
+    negated_ends = _negated_ends(raw_text)
 
     def add(field: str, value: str, start: int, end: int) -> None:
         evidence = Evidence(start, end, raw_text[start:end])
-        negated = re.search(r"(?<!\w)(?:не|not)\s*$", raw_text[:start], re.IGNORECASE)
+        negated = start in negated_ends
         if negated:
             reasons.add("NEGATED_DESCRIPTOR")
         extracted.setdefault(field, []).append(
@@ -221,7 +241,7 @@ def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> P
             add(field, value, match.start(), match.end())
 
     tokens = list(_TOKEN.finditer(raw_text))
-    for token in tokens:
+    for number, token in enumerate(tokens):
         if any(index in covered for index in range(token.start(), token.end())):
             continue
         normalized = token[0].casefold()
@@ -233,8 +253,10 @@ def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> P
             # Lowercase Cyrillic "с" is a preposition, not a size.
             # Other size aliases are exact token mappings, never transliteration.
             if normalized in _SIZES and (normalized != "с" or token[0].isupper()):
-                next_token = next((t for t in tokens if t.start() > token.end()), None)
-                if normalized == "с" and next_token is not None:
+                # A capital «С» is a size only as the line's last word. Two
+                # tokens never touch (each is a whole run of letters), so the
+                # word after this one, if any, is the next token.
+                if normalized == "с" and number + 1 < len(tokens):
                     continue
                 add("size", _SIZES[normalized], token.start(), token.end())
 
@@ -250,46 +272,43 @@ def parse_catalog_line(raw_text: str, parser_version: str = PARSER_VERSION) -> P
     if "/" in raw_text and not groups:
         reasons.add("SLASH_OPTIONS_REQUIRE_REVIEW")
 
+    group_starts = [group.start for group in groups]
+
+    def in_a_group(evidence: Evidence) -> bool:
+        # Groups are found left to right and never overlap, so only the last
+        # one to start before the evidence ends can reach back into it.
+        last = bisect_left(group_starts, evidence.end) - 1
+        return last >= 0 and groups[last].end > evidence.start
+
     fields: dict[str, tuple[FieldCandidate, ...]] = {}
     for field in sorted(extracted):
-        by_value: dict[str, FieldCandidate] = {}
+        # Each value's evidence in the order it was found, gathered in one
+        # list: joining tuples at every repeat copied all of it again.
+        found: dict[str, list[Evidence]] = {}
+        ambiguous: set[str] = set()
         for candidate in extracted[field]:
-            old = by_value.get(candidate.value)
-            by_value[candidate.value] = (
-                candidate
-                if old is None
-                else replace(
-                    old,
-                    evidence=old.evidence + candidate.evidence,
-                    confidence=(
-                        "AMBIGUOUS"
-                        if "AMBIGUOUS" in (old.confidence, candidate.confidence)
-                        else "EXPLICIT"
-                    ),
-                )
-            )
-        conflicting = len(by_value) > 1
+            found.setdefault(candidate.value, []).extend(candidate.evidence)
+            if candidate.confidence == "AMBIGUOUS":
+                ambiguous.add(candidate.value)
+        conflicting = len(found) > 1
         if conflicting:
             reasons.add(f"CONFLICTING_{field.upper()}")
         if field == "concept":
             reasons.add("CONCEPT_REQUIRES_REVIEW")
         fields[field] = tuple(
-            replace(
-                candidate,
-                confidence=(
+            FieldCandidate(
+                value,
+                (
                     "AMBIGUOUS"
                     if conflicting
-                    or candidate.confidence == "AMBIGUOUS"
+                    or value in ambiguous
                     or field == "concept"
-                    or any(
-                        evidence.start < group.end and evidence.end > group.start
-                        for evidence in candidate.evidence
-                        for group in groups
-                    )
+                    or any(in_a_group(item) for item in evidence)
                     else "EXPLICIT"
                 ),
+                tuple(evidence),
             )
-            for candidate in by_value.values()
+            for value, evidence in found.items()
         )
 
     unknown = tuple(
