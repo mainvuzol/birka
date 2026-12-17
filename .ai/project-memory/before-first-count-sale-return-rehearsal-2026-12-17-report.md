@@ -87,7 +87,8 @@ The pages' consoles logged no errors.
 - **«Звіт» counts a refund's fix the other way, today,** and leaves both
   past days as they were.
 
-**One thing seen, not judged.** The first count's page still shows the card
+**One thing seen, not judged.** Asked since as owner question № 109
+(2026-12-18). The first count's page still shows the card
 line as it was counted: «Картка оплати 1 200,00 грн · повернення 800,00 грн
 · звірте з чеком терміналу 400,00 грн». The two fixes are listed under it.
 The run of 2026-12-16 showed the same for a payment. No rule says whether a
@@ -97,9 +98,11 @@ drawer said at the time. Nothing here is wrong in the money.
 ## Not rehearsed
 
 - **A manager** fixing a sale or a return before the first count: the same
-  right; a manager fixed a payment on 2026-12-16.
+  right; a manager fixed a payment on 2026-12-16. Run on 2026-12-18: held
+  ([report](before-first-count-elsewhere-manager-rehearsal-2026-12-18-report.md)).
 - **A return taken at another store** before either store's first count:
-  not run.
+  run on 2026-12-18, as above: it falls to the first count of the store
+  that paid it back.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
