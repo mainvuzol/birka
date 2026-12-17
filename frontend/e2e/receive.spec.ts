@@ -504,12 +504,17 @@ test("a delivery whose outcome is unknown blocks the app until it is resent unch
 }) => {
   const keys: (string | null)[] = [];
   const commands: string[] = [];
+  // Every send lost until «Перевірити» is pressed: the phone sends again by
+  // itself as soon as anything answers (ADR-0013 §4.3), and that send,
+  // answered, recorded the delivery before its kept stub was looked at
+  // (CI, main, 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/inventory/receipts", async (route) => {
     keys.push(await route.request().headerValue("Idempotency-Key"));
     commands.push(
       (route.request().postDataJSON() as { command_id: string }).command_id,
     );
-    if (keys.length === 1) {
+    if (lost) {
       await route.abort("connectionfailed");
       return;
     }
@@ -535,6 +540,7 @@ test("a delivery whose outcome is unknown blocks the app until it is resent unch
   await expect(
     page.getByRole("button", { name: "Продаж", exact: true }),
   ).toBeDisabled();
+  lost = false;
   await page
     .getByRole("button", { name: "Перевірити результат приймання" })
     .click();
@@ -547,8 +553,10 @@ test("a delivery whose outcome is unknown blocks the app until it is resent unch
   await expect(
     page.getByRole("heading", { name: "Приймання ще не підтверджено" }),
   ).toHaveCount(0);
-  expect(keys[1]).toBe(keys[0]);
-  expect(commands[1]).toBe(commands[0]);
+  // Every send, by itself or pressed, the same delivery unchanged.
+  expect(keys.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(keys)).toEqual(new Set([keys[0]]));
+  expect(new Set(commands)).toEqual(new Set([commands[0]]));
   await expect(
     page.getByRole("button", { name: "Продаж", exact: true }),
   ).toBeEnabled();
@@ -571,12 +579,12 @@ test("a kept delivery confirmed while the phone keeps an invoice operation it ca
       store.permissions = [...new Set([...store.permissions, "supplier:debt"])];
     await route.fulfill({ response, json: body });
   });
-  let first = true;
+  // Every send lost until Бірка is opened again: the phone sends again by
+  // itself as soon as anything answers (ADR-0013 §4.3).
+  let lost = true;
   await page.route("**/api/v1/inventory/receipts", async (route) => {
-    if (first) {
-      first = false;
-      await route.abort("connectionfailed");
-    } else await route.continue();
+    if (lost) await route.abort("connectionfailed");
+    else await route.continue();
   });
   await enter(page);
   await receiveInto(page, "Каса-склад");
@@ -599,6 +607,7 @@ test("a kept delivery confirmed while the phone keeps an invoice operation it ca
       "{not an invoice",
     );
   });
+  lost = false;
   await page.goto("about:blank");
   await page.goto(launch());
   await openStore(page, "Основний MAIN");
