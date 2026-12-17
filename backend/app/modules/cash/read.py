@@ -207,6 +207,10 @@ class CorrectionView:
     to_method: str
     explains_close_id: uuid.UUID | None
     explains_day: date | None
+    # The close it falls to is an opening count, which has no difference to
+    # explain (ADR-0012 §4.8): money before a store's first count, fixed
+    # later (rehearsal 2026-12-16).
+    explains_opening: bool
     at: datetime
     by: str
     note: str | None
@@ -248,6 +252,9 @@ class EventView:
     # The business day of the close it fell in, once closed: what a
     # correction of it explains (G7).
     close_day: date | None
+    # That close is an opening count: a correction of it explains no
+    # difference, as an opening count has none (ADR-0012 §4.8).
+    close_opening: bool
     # The goods, never a customer's name.
     label: str
     is_order: bool
@@ -712,10 +719,16 @@ async def correction_view(
     await session.refresh(correction, ["created_at"])
     names = await _names(session, {correction.actor_user_id})
     day = None
+    opening = False
     if correction.explains_close_id is not None:
-        day = await session.scalar(
-            select(CashClose.business_day).where(CashClose.id == correction.explains_close_id)
-        )
+        explained = (
+            await session.execute(
+                select(CashClose.business_day, CashClose.is_opening).where(
+                    CashClose.id == correction.explains_close_id
+                )
+            )
+        ).one()
+        day, opening = explained.business_day, explained.is_opening
     return CorrectionView(
         id=correction.id,
         seq=correction.seq,
@@ -728,6 +741,7 @@ async def correction_view(
         to_method=correction.to_method,
         explains_close_id=correction.explains_close_id,
         explains_day=day,
+        explains_opening=opening,
         at=correction.created_at,
         by=names[correction.actor_user_id],
         note=correction.note,
@@ -1076,7 +1090,7 @@ async def day_events(
     names = await _names(session, {event.row.owner for event in events})
     labels = await _labels(session, events)
     ways = await _ways(session, events)
-    days = await _close_days(
+    days, openings = await _close_days(
         session,
         store.id,
         {
@@ -1098,6 +1112,7 @@ async def day_events(
             corrected=ways[event.row.row_id][1],
             closed=is_closed(event.row.period, last),
             close_day=None if event.row.period is None else days.get(event.row.period),
+            close_opening=event.row.period in openings,
             label=labels[event.shown_id],
             is_order=event.row.for_order,
             may_change=may_correct(scope, event.row, last=last, state=state),
@@ -1108,17 +1123,21 @@ async def day_events(
 
 async def _close_days(
     session: AsyncSession, store_id: uuid.UUID, periods: set[int]
-) -> dict[int, date]:
-    """The business day of the close that ended each of these periods:
-    close k ends period k."""
+) -> tuple[dict[int, date], set[int]]:
+    """The business day of the close that ended each of these periods —
+    close k ends period k — and which of them are opening counts."""
     if not periods:
-        return {}
-    rows = await session.execute(
-        select(CashClose.number, CashClose.business_day).where(
-            CashClose.store_id == store_id, CashClose.number.in_(periods)
+        return {}, set()
+    rows = (
+        await session.execute(
+            select(CashClose.number, CashClose.business_day, CashClose.is_opening).where(
+                CashClose.store_id == store_id, CashClose.number.in_(periods)
+            )
         )
-    )
-    return {row.number: row.business_day for row in rows}
+    ).all()
+    return {row.number: row.business_day for row in rows}, {
+        row.number for row in rows if row.is_opening
+    }
 
 
 async def _ways(

@@ -1102,9 +1102,14 @@ function CorrectStep({
               corrected={chosen.corrected}
               ways={waysFor(chosen.is_order)}
               closedNote={
+                // A first count has no difference to explain: the money was
+                // before it, and it counted the drawer as it was (rehearsal
+                // 2026-12-16).
                 chosen.closed
                   ? chosen.close_day
-                    ? `Пояснить різницю закриття ${dayOf(chosen.close_day)}`
+                    ? chosen.close_opening
+                      ? `Це було до першого підрахунку ${dayOf(chosen.close_day)} — суму в касі не змінить`
+                      : `Пояснить різницю закриття ${dayOf(chosen.close_day)}`
                     : "Пояснить різницю закриття, у яке потрапила"
                   : null
               }
@@ -1256,7 +1261,7 @@ function CorrectStep({
                           {[
                             visible(event.label),
                             event.close_day
-                              ? `закриття ${dayOf(event.close_day)}`
+                              ? `${event.close_opening ? "перший підрахунок" : "закриття"} ${dayOf(event.close_day)}`
                               : null,
                             event.may_change ? null : "змінити не можна",
                           ]
