@@ -95,9 +95,10 @@ pull request of its own, rather than as a question for the owner.
 ## Not rehearsed
 
 - **The owner** fixing it: the same right, any row with a period; a manager
-  was run.
+  was run. Run on 2026-12-17, the owner fixing a sale and a return
+  ([report](before-first-count-sale-return-rehearsal-2026-12-17-report.md)).
 - **A sale or a return** before the first count, rather than a payment: the
-  same period; not run.
+  same period. Run on 2026-12-17, as above: both held.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
