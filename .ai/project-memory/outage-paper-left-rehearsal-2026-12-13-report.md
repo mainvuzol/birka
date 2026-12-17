@@ -92,7 +92,16 @@ What else the run shows:
   цьому магазині…») without reading it again. Run later that night: the
   same ([report](outage-paper-left-more-rehearsal-2026-12-13-report.md)).
 - **A person whose role changed** to one that may not sell, rather than
-  taken out of the store: the same check; not run.
+  taken out of the store: the same check; not run. Looked at on
+  2026-12-16, not run: no such change can be made. Every role the install
+  makes — owner, manager, seller — may sell, take a return and take a
+  debt's payment (`authz/permissions.py`, `DEFAULT_ROLE_PERMISSIONS`), and
+  nothing the app or its scripts offer composes another; a person's role
+  changed among those three keeps the right. A role that sells nothing,
+  named on paper, and a role that loses the right to take returns while a
+  return waits are the server's tests
+  (`test_outage_mark.py::test_only_someone_who_may_sell_here_now_is_named`,
+  `test_outage_mark_returns_payments.py::test_a_marked_return_replays_to_whoever_took_it_once_they_may_not`).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
