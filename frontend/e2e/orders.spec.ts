@@ -456,7 +456,12 @@ test("uncertain command stays blocked after access denial, then reconciles", asy
 }) => {
   await enter(page);
   await draft(page);
+  // Recorded, its answer lost; then lost again until the journey asks, as
+  // the phone sends a kept operation again by itself as soon as anything
+  // answers (ADR-0013 §4.3; CI, 2026-12-17); refused when the journey
+  // asks first; let through when it asks again.
   let attempts = 0;
+  let answer: "lose" | "deny" | "pass" = "lose";
   const commands: string[] = [];
   await context.route("**/api/v1/orders", async (route) => {
     if (route.request().method() !== "POST") {
@@ -470,7 +475,8 @@ test("uncertain command stays blocked after access denial, then reconciles", asy
     if (attempts === 1) {
       await route.fetch();
       await route.abort("failed");
-    } else if (attempts === 2)
+    } else if (answer === "lose") await route.abort("failed");
+    else if (answer === "deny")
       await route.fulfill({
         status: 403,
         contentType: "application/json",
@@ -483,16 +489,18 @@ test("uncertain command stays blocked after access denial, then reconciles", asy
     name: "Перевірити результат замовлення",
   });
   await expect(retry).toBeEnabled();
+  answer = "deny";
   await retry.click();
   await expect(page.getByRole("alert")).toContainText("Немає доступу");
   // A task screen: the menu, every other section held, steps aside
   // (stage 2, orders task list, P0-5; В-ЗП6 (а)).
   await expect(menu(page)).toBeHidden();
   await expect(retry).toBeEnabled();
+  answer = "pass";
   await retry.click();
   await expect(page.locator(".order-number")).toBeVisible();
   expect(new Set(commands).size).toBe(1);
-  expect(commands).toHaveLength(3);
+  expect(commands.length).toBeGreaterThanOrEqual(3);
 });
 
 test("first definitive rejection leaves draft editable", async ({

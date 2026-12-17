@@ -119,6 +119,21 @@ export async function resultJustStood(
   );
 }
 
+/**
+ * A kept command's `check` pressed — unless the phone, answered meanwhile by
+ * another read, asked again by itself first (ADR-0013 §4.3): either way the
+ * same attempt, and then `settled` is said. As `checked` in «Моделі»'s
+ * journeys (CI, 2026-12-17).
+ */
+export async function checkKept(
+  check: Locator,
+  settled: Locator,
+): Promise<void> {
+  const pressed = check.click().catch(() => undefined);
+  await Promise.race([pressed, settled.waitFor()]);
+  await expect(settled).toBeVisible();
+}
+
 /** The banner of a command kept on the phone, under its `heading`, says
  * what waits for it, as the till's does (sale-slice TZ, P2-2). */
 export async function waitsFor(page: Page, heading: RegExp): Promise<void> {

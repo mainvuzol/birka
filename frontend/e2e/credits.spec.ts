@@ -3,6 +3,7 @@ import {
   expect,
   basketDone,
   basketSheet,
+  checkKept,
   expectHeldLook,
   expectOwed,
   expectStub,
@@ -691,13 +692,19 @@ test("a payment whose answer is lost blocks the app until it is resent unchanged
   const { sale, token } = await onCredit(page, name);
   const payments = posts(page, "/payments");
   let first = true;
+  // Every send lost until the journey reloads: the phone sends a kept
+  // operation again by itself as soon as anything answers (ADR-0013 §4.3),
+  // and that send, answered, would settle it before it is looked at (CI,
+  // 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/credits/*/payments", async (route) => {
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
       await route.fetch();
       await route.abort("connectionreset");
-    } else await route.continue();
+    } else if (lost) await route.abort("connectionreset");
+    else await route.continue();
   });
   await debt(page, name);
   await deposit(page);
@@ -722,6 +729,7 @@ test("a payment whose answer is lost blocks the app until it is resent unchanged
   );
   // Written down before it was sent: a reload still knows what to ask
   // about, and asks at once, with no tap (ADR-0013 §4.3).
+  lost = false;
   await page.reload();
   await openStore(page, "Основний MAIN");
   await expect(
@@ -735,9 +743,10 @@ test("a payment whose answer is lost blocks the app until it is resent unchanged
   await expect(
     page.getByRole("button", { name: "Продаж", exact: true }),
   ).toBeEnabled();
-  expect(payments.bodies).toHaveLength(2);
-  expect(payments.bodies[1]).toEqual(payments.bodies[0]);
-  expect(payments.keys[1]).toBe(payments.keys[0]);
+  // Every send, by itself or on reload, the same payment unchanged.
+  expect(payments.bodies.length).toBeGreaterThanOrEqual(2);
+  for (const body of payments.bodies) expect(body).toEqual(payments.bodies[0]);
+  expect(new Set(payments.keys)).toEqual(new Set([payments.keys[0]]));
   // The goods are kept for the banner only, never sent.
   expect(payments.bodies[0]).not.toHaveProperty("goods");
   expect(
@@ -946,13 +955,13 @@ test("a return of a sale paid in parts lowers the debt first, and says what cash
   ).toBeVisible();
 
   // The last coat back, with its answer lost: the settled return still says
-  // what to give back.
-  let first = true;
+  // what to give back. Every send lost until the journey asks: the phone
+  // sends a kept operation again by itself as soon as anything answers
+  // (ADR-0013 §4.3; CI, 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/sales/*/refunds", async (route) => {
-    if (first) {
-      first = false;
-      await route.abort("connectionreset");
-    } else await route.continue();
+    if (lost) await route.abort("connectionreset");
+    else await route.continue();
   });
   await page.getByRole("button", { name: "Ще повернення" }).click();
   await page.getByRole("button", { name: "Оформити повернення" }).click();
@@ -972,12 +981,11 @@ test("a return of a sale paid in parts lowers the debt first, and says what cash
   // «Повернення ще не підтверджено», or «Перевіряємо повернення…» while the
   // phone checks it by itself.
   await waitsFor(page, /повернення/i);
-  await page
-    .getByRole("button", { name: "Перевірити результат повернення" })
-    .click();
-  await expect(
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат повернення" }),
     page.getByText("Борг покупця зменшено на 500,00 грн."),
-  ).toBeVisible();
+  );
   // Confirmed later: to give the cash back only if nobody did (owner,
   // 2026-10-08), never plainly.
   await expect(

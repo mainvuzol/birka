@@ -171,17 +171,22 @@ test("a new sale refused for too many requests is not done, says how long to wai
 test("a sale kept on the phone, refused for too many requests when checked, stays kept until checked again", async ({
   page,
 }) => {
+  // Lost until the journey asks, as the phone sends a kept operation again
+  // by itself as soon as anything answers (ADR-0013 §4.3; CI, 2026-12-17);
+  // refused for too many when it asks first; sold when it asks again.
   const keys: (string | null)[] = [];
+  let answer: "lose" | "refuse" | "sell" = "lose";
   await page.route("**/api/v1/sales", async (route) => {
     keys.push(await route.request().headerValue("Idempotency-Key"));
-    if (keys.length === 1) await route.abort("connectionfailed");
-    else if (keys.length === 2) await tooMany(route);
+    if (answer === "lose") await route.abort("connectionfailed");
+    else if (answer === "refuse") await tooMany(route);
     else await sold(route);
   });
   await basket(page);
   await page.getByRole("button", { name: "Готівка", exact: true }).click();
   await expect(page.getByText("Продаж ще не підтверджено")).toBeVisible();
 
+  answer = "refuse";
   await page
     .getByRole("button", { name: "Перевірити результат продажу" })
     .click();
@@ -194,6 +199,7 @@ test("a sale kept on the phone, refused for too many requests when checked, stay
     page.getByRole("button", { name: "Замовлення", exact: true }),
   ).toBeDisabled();
 
+  answer = "sell";
   await page
     .getByRole("button", { name: "Перевірити результат продажу" })
     .click();
@@ -204,7 +210,7 @@ test("a sale kept on the phone, refused for too many requests when checked, stay
   await expect(page.getByText("Продаж ще не підтверджено")).toHaveCount(0);
   // Every check resent the very attempt it kept.
   expect(new Set(keys).size).toBe(1);
-  expect(keys).toHaveLength(3);
+  expect(keys.length).toBeGreaterThanOrEqual(3);
 });
 
 test("a correction refused for too many requests keeps its count, and is written when sent again", async ({
