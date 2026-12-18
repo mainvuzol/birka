@@ -109,7 +109,10 @@ until answered.
 ## Not rehearsed
 
 - **A debt's payment taken at another store** before either first count:
-  its drawer is the store that took it, as a return's; not run.
+  its drawer is the store that took it, as a return's. Run later on
+  2026-12-18, fixed by MAIN's manager and by the owner: it falls to the
+  first count of the store that took it
+  ([report](before-first-count-elsewhere-debt-rehearsal-2026-12-18-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
