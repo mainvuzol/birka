@@ -24,10 +24,14 @@ MIN_SESSION_SECRET_BYTES = 32
 # tokens anyone could forge, so a deployed environment refuses them
 # (security review 2026-12-14). `tests/unit/test_config.py` finds every one
 # written in any file the repository tracks (hardening pass 5: it read CI
-# and `infra/` alone, and missed the tests' and the documents').
+# and `infra/` alone, and missed the tests' and the documents'), under any
+# name with SECRET in it (review of #301, 2026-12-19: a test's `SECRET =`
+# and `secret=` were missed).
 PUBLIC_SESSION_SECRETS = frozenset(
     {
+        "a-different-secret-of-adequate-length",
         "adjustment-secret-32-bytes-long!",
+        "another-secret-that-is-at-least-32-bytes",
         "birka-e2e-only-not-a-real-secret-20260924",
         "cash-schema-secret-at-least-32-bytes-long",
         "ci-e2e-session-secret-long-enough-32",
@@ -53,6 +57,7 @@ PUBLIC_SESSION_SECRETS = frozenset(
         "snapshot-test-secret-at-least-32-bytes",
         "till-search-secret-32-bytes-long!",
         "transfer-command-secret-at-least-32-bytes",
+        "unit-test-session-secret-32-bytes-min",
         "unit-test-session-secret-at-least-32-bytes",
     }
 )
