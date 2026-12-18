@@ -11,10 +11,13 @@ import pytest
 
 from app.core.config import MIN_SESSION_SECRET_BYTES, PUBLIC_SESSION_SECRETS, Settings
 
-# `BIRKA_SESSION_SECRET: value`, `=value`, `session_secret='value'`: a literal
-# of 32 or more, in either case. Code that makes one (`secrets.token_bytes`,
-# `{…}`) is not a literal.
-WRITTEN_SECRET = re.compile(r"SESSION_SECRET['\"]?\s*[:=]\s*['\"]?([^'\"\s$]{32,})", re.IGNORECASE)
+# `BIRKA_SESSION_SECRET: value`, `=value`, `session_secret='value'`, a test's
+# `SECRET = "value"` or `secret="value"`: a literal of 32 or more, under any
+# name with SECRET in it, in either case (review of #301, 2026-12-19: one
+# read only names ending in SESSION_SECRET and missed the tests' signing
+# secrets). Code that makes one (`secrets.token_bytes`, `{…}`) is not a
+# literal.
+WRITTEN_SECRET = re.compile(r"\w*SECRET\w*['\"]?\s*[:=]\s*['\"]?([^'\"\s$]{32,})", re.IGNORECASE)
 GOOD_SECRET = "x" * MIN_SESSION_SECRET_BYTES
 
 
@@ -87,8 +90,14 @@ def test_every_session_secret_the_repository_writes_is_known_public() -> None:
         if path.is_file():
             text = path.read_text(encoding="utf-8", errors="ignore")
             written |= {s for s in WRITTEN_SECRET.findall(text) if not set("(){}") & set(s)}
-    own = {"ci-session-secret-that-is-long-enough-32", "adjustment-secret-32-bytes-long!"}
-    assert own <= written, "the pattern misses CI's and the tests' own: it does not read them"
+    own = {
+        "ci-session-secret-that-is-long-enough-32",
+        "adjustment-secret-32-bytes-long!",
+        # A test's `SECRET = …` and `secret=…`, which sign its tokens.
+        "unit-test-session-secret-32-bytes-min",
+        "another-secret-that-is-at-least-32-bytes",
+    }
+    assert own <= written, own - written
     assert written <= PUBLIC_SESSION_SECRETS, written - PUBLIC_SESSION_SECRETS
 
 
