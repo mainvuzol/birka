@@ -3,6 +3,7 @@ import {
   expect,
   basketDone,
   basketSheet,
+  checkKept,
   expectStub,
   fillLine,
   grn,
@@ -516,12 +517,15 @@ test("a reserved shortfall is not offered as correctable", async ({ page }) => {
 test("a sale whose outcome is unknown blocks the till until it is settled", async ({
   page,
 }) => {
-  let attempts = 0;
   const keys: (string | null)[] = [];
+  // Every send lost until the journey asks: the phone sends a kept
+  // operation again by itself as soon as anything answers (ADR-0013 §4.3),
+  // and that send, answered, would settle it before it is looked at (CI,
+  // 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/sales", async (route) => {
-    attempts += 1;
     keys.push(await route.request().headerValue("Idempotency-Key"));
-    if (attempts === 1) {
+    if (lost) {
       await route.abort("connectionfailed");
       return;
     }
@@ -572,18 +576,17 @@ test("a sale whose outcome is unknown blocks the till until it is settled", asyn
   await expect(
     page.getByRole("button", { name: "Замовлення", exact: true }),
   ).toBeDisabled();
-  await page
-    .getByRole("button", { name: "Перевірити результат продажу" })
-    .click();
-  await expect(page.getByText("Продаж ще не підтверджено")).toHaveCount(0);
-  await expect(
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат продажу" }),
     // The stubbed answer names no way, as one recorded before ways did.
-    page.getByText("Разом 150,00 грн.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  // The journal replays the attempt it wrote down, under its own key.
-  expect(keys[0]).toBe(keys[1]);
+    page.getByText("Разом 150,00 грн.", { exact: true }),
+  );
+  await expect(page.getByText("Продаж ще не підтверджено")).toHaveCount(0);
+  // The journal replays the attempt it wrote down, under its own key, every
+  // time.
+  expect(keys.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(keys)).toEqual(new Set([keys[0]]));
   await expect(
     page.getByRole("button", { name: "Замовлення", exact: true }),
   ).toBeEnabled();

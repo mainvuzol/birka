@@ -6,6 +6,7 @@ import {
   expect,
   addModel,
   blockRow,
+  checkKept,
   expectFold,
   expectNoticeLead,
   FAILED_REQUEST_ID,
@@ -934,12 +935,17 @@ test("a sale whose answer was lost settles when its model was merged meanwhile",
   const colour = colours();
   const { stays, typo } = await duplicate(page, bearer, name, colour);
   // The first attempt never reaches the server: nothing is recorded, and the
-  // till does not know it.
-  let attempts = 0;
+  // till does not know it. Nor does any after it until the journey asks:
+  // the phone sends a kept operation again by itself as soon as anything
+  // answers (ADR-0013 §4.3; CI, 2026-12-17).
+  let lost = true;
+  let reached = 0;
   await page.route("**/api/v1/sales", async (route) => {
-    attempts += 1;
-    if (attempts === 1) await route.abort("connectionfailed");
-    else await route.continue();
+    if (lost) await route.abort("connectionfailed");
+    else {
+      reached += 1;
+      await route.continue();
+    }
   });
   await sellsFrom(page, fixture.returns_location_id);
   const options = page.waitForResponse(
@@ -970,9 +976,11 @@ test("a sale whose answer was lost settles when its model was merged meanwhile",
   // Asking again is refused as proof nothing was recorded: the till is the
   // seller's again, and says why, and what to do with goods already given
   // (ADR-0013 §8).
-  await page
-    .getByRole("button", { name: "Перевірити результат продажу" })
-    .click();
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат продажу" }),
+    page.getByText(/^Продаж не записано \(цю модель об’єднано/),
+  );
   await expect(page.getByText("Продаж ще не підтверджено")).toHaveCount(0);
   await expect(
     page.getByText(
@@ -982,7 +990,7 @@ test("a sale whose answer was lost settles when its model was merged meanwhile",
   await expect(
     page.getByRole("button", { name: "Замовлення", exact: true }),
   ).toBeEnabled();
-  expect(attempts).toBe(2);
+  expect(reached).toBe(1);
   expect(await held(page, bearer, stays.variant)).toBe(5);
 });
 
@@ -1621,12 +1629,18 @@ test("a delivery whose answer was lost settles when its model was retired meanwh
     { concept: name, variant: { color: "графіт" } },
     0,
   );
-  // The first attempt never reaches the server: nothing is recorded.
-  let attempts = 0;
+  // The first attempt never reaches the server: nothing is recorded. Nor
+  // does any after it until the journey asks: the phone sends a kept
+  // operation again by itself as soon as anything answers (ADR-0013 §4.3;
+  // CI, 2026-12-17).
+  let lost = true;
+  let reached = 0;
   await page.route("**/api/v1/inventory/receipts", async (route) => {
-    attempts += 1;
-    if (attempts === 1) await route.abort("connectionfailed");
-    else await route.continue();
+    if (lost) await route.abort("connectionfailed");
+    else {
+      reached += 1;
+      await route.continue();
+    }
   });
   await enter(page, "Приймання");
   await receiveInto(page, "Склад повернень");
@@ -1649,9 +1663,11 @@ test("a delivery whose answer was lost settles when its model was retired meanwh
     },
   );
   expect(retired.status()).toBe(200);
-  await page
-    .getByRole("button", { name: "Перевірити результат приймання" })
-    .click();
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат приймання" }),
+    page.getByText(/^Приймання не записано\./),
+  );
   await expect(
     page.getByRole("heading", { name: "Приймання ще не підтверджено" }),
   ).toHaveCount(0);
@@ -1665,7 +1681,7 @@ test("a delivery whose answer was lost settles when its model was retired meanwh
   await expect(
     page.getByRole("button", { name: "Продаж", exact: true }),
   ).toBeEnabled();
-  expect(attempts).toBe(2);
+  expect(reached).toBe(1);
   expect(await held(page, bearer, made.variant)).toBe(0);
 });
 

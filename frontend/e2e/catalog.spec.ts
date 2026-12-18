@@ -6,6 +6,7 @@ import {
   expect,
   addModel,
   blockRow,
+  checkKept,
   expectFold,
   expectWarningPlate,
   feels,
@@ -460,7 +461,12 @@ test("a proposal kept on the phone is felt once, a warning; its later checks, lo
   await openStore(page, "Основний MAIN");
   await section(page, "Перевірка каталогу");
   const sheet = await draft(page, "Запис, що чекає відповіді");
+  // Recorded, its answer lost; every check after it lost, its look at the
+  // proposal too, until the journey lets one through: the phone checks a
+  // kept operation by itself as soon as anything answers (ADR-0013 §4.3;
+  // CI, 2026-12-17).
   let posts = 0;
+  let lost = true;
   await page.route("**/api/v1/catalog/match-decisions", async (route) => {
     if (route.request().method() !== "POST") {
       await route.continue();
@@ -470,14 +476,15 @@ test("a proposal kept on the phone is felt once, a warning; its later checks, lo
     if (posts === 1) {
       await route.fetch();
       await route.abort("failed");
-    } else if (posts === 2) await route.abort("failed");
+    } else if (lost) await route.abort("failed");
     else await route.continue();
   });
-  // The second check's look at the proposal is lost too: kept still.
   let looks = 0;
   await page.route("**/api/v1/catalog/match-decisions/*", async (route) => {
-    if (posts === 2 && looks++ === 0) await route.abort("failed");
-    else await route.continue();
+    if (lost && posts >= 2) {
+      looks += 1;
+      await route.abort("failed");
+    } else await route.continue();
   });
   // Telegram's MainButton is the sheet's «Далі» here.
   await expect(sheet.getByRole("button", { name: "Далі" })).toHaveCount(0);
@@ -488,12 +495,13 @@ test("a proposal kept on the phone is felt once, a warning; its later checks, lo
   await expect(again).toBeEnabled();
   const warned = [{ type: "notification", notification_type: "warning" }];
   expect(await buzzes()).toEqual(warned);
+  const before = looks;
   await again.click();
-  await expect.poll(() => looks).toBe(1);
+  await expect.poll(() => looks).toBeGreaterThan(before);
   await expect(again).toBeEnabled();
   expect(await buzzes()).toEqual(warned);
-  await again.click();
-  await expect(sheet.getByText("Може, це модель, що вже є?")).toBeVisible();
+  lost = false;
+  await checkKept(again, sheet.getByText("Може, це модель, що вже є?"));
   expect(await buzzes()).toEqual(warned);
 });
 

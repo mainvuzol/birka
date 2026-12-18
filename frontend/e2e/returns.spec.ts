@@ -1,6 +1,7 @@
 import {
   test,
   expect,
+  checkKept,
   expectStub,
   menu,
   more,
@@ -335,12 +336,14 @@ test("a return whose outcome is unknown blocks the app until it is resent unchan
 }) => {
   const { model } = await sold(page, 1);
   const sent = returns(page);
-  let first = true;
+  // Every send lost until the journey asks: the phone sends a kept
+  // operation again by itself as soon as anything answers (ADR-0013 §4.3),
+  // and that send, answered, would settle it before it is looked at (CI,
+  // 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/sales/*/refunds", async (route) => {
-    if (first) {
-      first = false;
-      await route.abort("connectionreset");
-    } else await route.continue();
+    if (lost) await route.abort("connectionreset");
+    else await route.continue();
   });
   await find(page, model);
   await page.getByRole("button", { name: "Оформити повернення" }).click();
@@ -380,11 +383,14 @@ test("a return whose outcome is unknown blocks the app until it is resent unchan
   await expect(
     page.getByRole("button", { name: "Цілі: менше" }),
   ).toBeDisabled();
-  await page
-    .getByRole("button", { name: "Перевірити результат повернення" })
-    .click();
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат повернення" }),
+    page.getByRole("heading", { name: "Повернення записано один раз" }),
+  );
   await expect(banner).toHaveCount(0);
-  expect(sent.bodies).toHaveLength(2);
+  expect(sent.bodies.length).toBeGreaterThanOrEqual(2);
+  const settled = sent.bodies.length;
   // What the banner named is the phone's own: never sent.
   expect(sent.bodies[0]).not.toHaveProperty("shown");
   await expect(
@@ -392,8 +398,9 @@ test("a return whose outcome is unknown blocks the app until it is resent unchan
   ).toBeVisible();
   // «Повернення» opened afresh: torn off under its title, «Продаж».
   await ownStub(page, "Продаж", "Повернення записано один раз");
-  expect(sent.bodies[1]).toEqual(sent.bodies[0]);
-  expect(sent.keys[1]).toBe(sent.keys[0]);
+  // Every send, by itself or pressed, the same return unchanged.
+  for (const body of sent.bodies) expect(body).toEqual(sent.bodies[0]);
+  expect(new Set(sent.keys)).toEqual(new Set([sent.keys[0]]));
   await expect(
     page.getByRole("button", { name: "Продаж", exact: true }),
   ).toBeEnabled();
@@ -408,7 +415,7 @@ test("a return whose outcome is unknown blocks the app until it is resent unchan
       name: "Повернути покупцю 3 000,00 грн готівкою",
     }),
   ).toHaveCount(0);
-  expect(sent.bodies).toHaveLength(2);
+  expect(sent.bodies).toHaveLength(settled);
 });
 
 test("a kept return confirmed while the phone keeps an invoice operation it cannot read leaves «Повернення» held, as the till and «Внесок» are (audit 2026-11-13, frame Д4)", async ({

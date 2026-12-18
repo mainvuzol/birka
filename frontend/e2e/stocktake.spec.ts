@@ -3,6 +3,7 @@ import {
   expect,
   expectListMore,
   blockRow,
+  checkKept,
   gridCell,
   countTaps,
   dockOnMenu,
@@ -749,10 +750,15 @@ test("a count whose outcome is unknown blocks the app until it is resent unchang
 }) => {
   const keys: (string | null)[] = [];
   const commands: string[] = [];
+  // Every send lost until the journey asks: the phone sends a kept
+  // operation again by itself as soon as anything answers (ADR-0013 §4.3),
+  // and that send, answered, would settle it before it is looked at (CI,
+  // 2026-12-17).
+  let lost = true;
   await page.route("**/api/v1/stocktakes/*/counts", async (route) => {
     keys.push(await route.request().headerValue("Idempotency-Key"));
     commands.push((route.request().postDataJSON() as CountBody).command_id);
-    if (keys.length === 1) {
+    if (lost) {
       await route.abort("connectionfailed");
       return;
     }
@@ -782,21 +788,22 @@ test("a count whose outcome is unknown blocks the app until it is resent unchang
   ).toBeDisabled();
   await expect(cell(page)).toBeDisabled();
   await expect(menu(page)).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Перевірити результат підрахунку" })
-    .click();
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат підрахунку" }),
+    kept.getByRole("heading", { name: "Підрахунок записано один раз" }),
+  );
   // Confirmed: torn off, once (В-ЗП2 (а)).
   await expect(kept).toHaveClass(/\bstub-recorded\b/);
-  await expect(
-    kept.getByRole("heading", { name: "Підрахунок записано один раз" }),
-  ).toBeVisible();
   await expect(
     kept.getByText(`Облік ${String(system)} → ${String(system - 1)}.`, {
       exact: true,
     }),
   ).toBeVisible();
-  expect(keys[1]).toBe(keys[0]);
-  expect(commands[1]).toBe(commands[0]);
+  // Every send, by itself or pressed, the same count unchanged.
+  expect(keys.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(keys)).toEqual(new Set([keys[0]]));
+  expect(new Set(commands)).toEqual(new Set([commands[0]]));
   await expect(
     page.getByRole("button", { name: "Завершити", exact: true }),
   ).toBeEnabled();

@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dockOnMenu,
+  checkKept,
   expectStub,
   fillLine,
   haptics,
@@ -305,14 +306,22 @@ test("an empty shelf whose answer was lost is checked, and not recorded twice; k
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const empty = await model(page, 1);
+  // The sends that reached the server. Every send after the first lost
+  // until the journey asks: the phone sends a kept operation again by
+  // itself as soon as anything answers (ADR-0013 §4.3; CI, 2026-12-17).
   let calls = 0;
+  let lost = true;
   await page.route("**/api/v1/shelf-shortages", async (route) => {
-    calls += 1;
-    if (calls === 1) {
+    if (calls === 0) {
+      calls += 1;
       // Recorded on the server, and the answer lost on the way back.
       await route.fetch();
       await route.abort("failed");
-    } else await route.continue();
+    } else if (lost) await route.abort("failed");
+    else {
+      calls += 1;
+      await route.continue();
+    }
   });
   await till(page);
   await add(page, empty, 2);
@@ -338,9 +347,11 @@ test("an empty shelf whose answer was lost is checked, and not recorded twice; k
   // 2026-11-15, frame P2-9).
   await ownStub(page, "Продаж", "Запис нестачі ще не підтверджено");
 
-  await page
-    .getByRole("button", { name: "Перевірити результат продажу" })
-    .click();
+  lost = false;
+  await checkKept(
+    page.getByRole("button", { name: "Перевірити результат продажу" }),
+    page.getByRole("heading", { name: "Продажу не було" }),
+  );
   // Nothing sold: the same stub torn, as «Продаж записано один раз», still
   // under «Продаж» and its line — never a plate over the title (audit
   // 2026-11-18, frame P2-3).
@@ -426,14 +437,18 @@ test("inside Telegram «Продажу немає» is felt as a sale is: the sh
   await expect.poll(since).toEqual([success]);
   await page.getByRole("button", { name: "Новий продаж" }).click();
 
-  // Recorded, its answer lost: kept, a warning.
+  // Recorded, its answer lost: kept, a warning. Every send after it lost
+  // until the journey lets one through: the phone sends a kept operation
+  // again by itself as soon as anything answers (ADR-0013 §4.3; CI,
+  // 2026-12-17).
   let calls = 0;
+  let lost = true;
   await page.route("**/api/v1/shelf-shortages", async (route) => {
     calls += 1;
     if (calls === 1) {
       await route.fetch();
       await route.abort("failed");
-    } else if (calls === 2) await route.abort("failed");
+    } else if (lost) await route.abort("failed");
     else await route.continue();
   });
   await add(page, second, 2);
@@ -448,15 +463,21 @@ test("inside Telegram «Продажу немає» is felt as a sale is: the sh
     name: "Перевірити результат продажу",
   });
   // Checked with no answer: still kept, nothing felt.
+  await expect(check).toBeEnabled();
+  const before = calls;
   await check.click();
-  await expect.poll(() => calls).toBe(2);
+  await expect.poll(() => calls).toBeGreaterThan(before);
   await expect(check).toBeEnabled();
   expect(await since()).toEqual([success, warning]);
   // Confirmed: «Продажу не було», a success.
-  await check.click();
+  lost = false;
+  await checkKept(
+    check,
+    page.getByRole("heading", { name: "Продажу не було" }),
+  );
   await ownStub(page, "Продаж", "Продажу не було");
   await expect.poll(since).toEqual([success, warning, success]);
-  expect(calls).toBe(3);
+  expect(calls).toBeGreaterThanOrEqual(3);
   // Left and come back to: nothing more.
   await more(page);
   await menu(page).getByRole("button", { name: "Продаж", exact: true }).click();
