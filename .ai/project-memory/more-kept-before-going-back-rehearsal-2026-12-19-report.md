@@ -70,6 +70,8 @@ with its own storage.
 
 - **An invoice's set-off or write-off** opened before going back: the
   same journal and button as the payment; not run.
+  Rehearsed later that day: each went at its own button, as the payment
+  did ([report](set-off-write-off-before-going-back-rehearsal-2026-12-19-report.md)).
 - **A phone that was opened but whose button was not pressed** before
   going back: on 2026-12-12 such a payment held its phone with «not found».
 - **A phone in Telegram:** Chromium pages, as before.

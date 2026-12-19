@@ -1,0 +1,796 @@
+# Rehearsal: five years with the drawers' closes, orders, invoices and stocktakes, and the owner's screens on them
+
+Main, `d9877b7`; started 2026-12-19 15:12:27 Kyiv. Compose project `birka-kept-check`, Caddy on 127.0.0.1:58280/58643; `edge` and `data` internal; test secrets. Years: 1825 days of two stores, 150 sales a day each, and the evening's work (this rehearsal's choice). The phone: a headless Chromium page, a Pixel 7's screen in Kyiv's time.
+
+# Part 1. Installed at main, `d9877b7`; both drawers' first counts; one day through the API
+
+**Install step 2: .env from the example** — held (exit 0, 0.0 s)
+
+```sh
+cp .env.example .env && chmod 600 .env
+```
+
+```
+
+```
+
+**POSTGRES_PASSWORD: `openssl rand -base64 32`** — held (exit 0, 0.0 s)
+
+```sh
+openssl rand -base64 32
+```
+
+```
+(not logged)
+```
+
+**BIRKA_APP_DB_PASSWORD: `openssl rand -base64 32`** — held (exit 0, 0.0 s)
+
+```sh
+openssl rand -base64 32
+```
+
+```
+(not logged)
+```
+
+**BIRKA_SESSION_SECRET: `openssl rand -base64 48`** — held (exit 0, 0.0 s)
+
+```sh
+openssl rand -base64 48
+```
+
+```
+(not logged)
+```
+
+**Install step 3, the images, at `d9877b7`** — held (exit 0, 1.8 s)
+
+```sh
+docker compose build
+docker compose --profile ops build ops
+```
+
+```
+#16 unpacking to docker.io/library/birka-kept-check-ops:latest 0.1s done
+#16 DONE 0.1s
+
+#17 resolving provenance for metadata file
+#17 DONE 0.0s
+ Image birka-kept-check-ops Built
+```
+
+The owner's backup key made on the owner's computer (`age-keygen`, this project's ops image, `--network none`); its public half in `.env`.
+
+**Install step 4 and 8's directory, at `d9877b7`** — held (exit 0, 10.5 s)
+
+```sh
+docker compose up -d --wait db
+docker compose --profile ops run --rm --no-deps ops alembic upgrade head
+docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role
+mkdir -p backups
+docker compose up -d
+curl -kfsS --retry 30 --retry-delay 2 --retry-all-errors https://localhost:58643/api/v1/ready; echo
+```
+
+```
+ Container birka-kept-check-db-1 Healthy 
+ Container birka-kept-check-backup-watch-1 Starting 
+ Container birka-kept-check-api-1 Starting 
+ Container birka-kept-check-web-1 Started 
+ Container birka-kept-check-web-1 Waiting 
+ Container birka-kept-check-backup-watch-1 Started 
+ Container birka-kept-check-api-1 Started 
+ Container birka-kept-check-web-1 Exited 
+ Container birka-kept-check-caddy-1 Starting 
+ Container birka-kept-check-caddy-1 Started 
+curl: (35) LibreSSL SSL_connect: SSL_ERROR_SYSCALL in connection to localhost:58643 
+{"status":"ready"}
+```
+
+**Install steps 6 and 7: the owner, the places, the second store's own warehouse; Оксана, Дарина, Ніна and Віра, sellers of MAIN; Лариса, Олена and Богдана, its managers; Тетяна and Зоряна, sellers of SECOND alone; Марко, a seller of both** — held (exit 0, 10.8 s)
+
+```sh
+docker compose run --rm --no-deps api python -m scripts.seed_organization \
+  --telegram-user-id 700000401 --owner-name "Власниця" --org-name "Репетиція" \
+  --main-name "Магазин на Ринку" --second-name "Магазин у ТЦ" --with-child-warehouse
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000402 --store MAIN --role SELLER --name "Оксана"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000406 --store MAIN --role SELLER --name "Дарина"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000407 --store MAIN --role SELLER --name "Ніна"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000431 --store MAIN --role SELLER --name "Віра"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000432 --store MAIN --role MANAGER --name "Лариса"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000435 --store MAIN --role MANAGER --name "Олена"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000436 --store MAIN --role MANAGER --name "Богдана"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000433 --store SECOND --role SELLER --name "Тетяна"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000437 --store SECOND --role SELLER --name "Зоряна"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000434 --store MAIN --role SELLER --name "Марко"
+docker compose run --rm --no-deps api python -m scripts.people grant \
+  --approved-by 700000401 --telegram-user-id 700000434 --store SECOND --role SELLER
+
+```
+
+```
+2026-12-19 13:12:46 [info     ] people.granted                 [app.modules.identity.people] membership_id=e3617d18-1f0a-4a23-8800-b425dc259cc1 role=SELLER
+granted: 700000431 is SELLER in MAIN
+ Container birka-kept-check-api-run-cce1ab370e0f Creating 
+ Container birka-kept-check-api-run-cce1ab370e0f Created 
+2026-12-19 13:12:47 [info     ] people.granted                 [app.modules.identity.people] membership_id=2fca0296-fa6e-41d1-a375-f02d83a1e5bf role=MANAGER
+granted: 700000432 is MANAGER in MAIN
+ Container birka-kept-check-api-run-98a3973a2c2c Creating 
+ Container birka-kept-check-api-run-98a3973a2c2c Created 
+2026-12-19 13:12:48 [info     ] people.granted                 [app.modules.identity.people] membership_id=d82d372c-1288-4a8c-9e2a-1d2862c54882 role=MANAGER
+granted: 700000435 is MANAGER in MAIN
+ Container birka-kept-check-api-run-a110f189a455 Creating 
+ Container birka-kept-check-api-run-a110f189a455 Created 
+2026-12-19 13:12:48 [info     ] people.granted                 [app.modules.identity.people] membership_id=c1e61add-943d-46c5-8454-a1e21915bc74 role=MANAGER
+granted: 700000436 is MANAGER in MAIN
+ Container birka-kept-check-api-run-7c3b960b8511 Creating 
+ Container birka-kept-check-api-run-7c3b960b8511 Created 
+2026-12-19 13:12:50 [info     ] people.granted                 [app.modules.identity.people] membership_id=7c8e310a-734e-43dc-ae30-40e3de1d8593 role=SELLER
+granted: 700000433 is SELLER in SECOND
+ Container birka-kept-check-api-run-378887a12252 Creating 
+ Container birka-kept-check-api-run-378887a12252 Created 
+2026-12-19 13:12:51 [info     ] people.granted                 [app.modules.identity.people] membership_id=1c66d214-7265-4b91-b490-04ba8341ed09 role=SELLER
+granted: 700000437 is SELLER in SECOND
+ Container birka-kept-check-api-run-b20ef991bf94 Creating 
+ Container birka-kept-check-api-run-b20ef991bf94 Created 
+2026-12-19 13:12:51 [info     ] people.granted                 [app.modules.identity.people] membership_id=8dc5dba3-9655-4146-98a9-e202746da9a4 role=SELLER
+granted: 700000434 is SELLER in MAIN
+ Container birka-kept-check-api-run-56ad7f2db9df Creating 
+ Container birka-kept-check-api-run-56ad7f2db9df Created 
+2026-12-19 13:12:52 [info     ] people.granted                 [app.modules.identity.people] membership_id=e5db2607-4d8f-49f8-b760-39341850c23f role=SELLER
+granted: 700000434 is SELLER in SECOND
+```
+
+**The second store's own warehouse** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+SELECT id FROM stock_location WHERE code = 'BOOTSTRAP-CHILD';
+SQL
+```
+
+```
+87dffc68-e64c-46d5-8612-4f39c6276b12
+```
+
+**Staging: the first counts moved to the day before** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SET session_replication_role = replica;
+UPDATE cash_close SET business_day = business_day - 1, closed_at = closed_at - interval '1 day' WHERE is_opening;
+SET session_replication_role = origin;
+SELECT number || ' ' || business_day || ' ' || counted FROM cash_close ORDER BY store_id;
+SQL
+```
+
+```
+SET
+UPDATE 2
+SET
+1 2026-12-18 1000.00
+1 2026-12-18 1000.00
+```
+
+**The day starts (the database's clock)** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+SELECT clock_timestamp();
+SQL
+```
+
+```
+2026-12-19 13:12:53.573229+00
+```
+
+The day through the API: {'sales': 300, 'credit': 20, 'returns': 10, 'payments': 20}; deliveries per key [30, 30, 30, 33, 33, 33, 33, 34, 34]
+
+**The drawer's money of the day (a reading)** — held (exit 0, 0.3 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+WITH p AS (SELECT '3ec1245e-cc36-47fe-a899-729d9d802cfc'::uuid AS st, coalesce(max(number), 0) + 1 AS n FROM cash_close
+           WHERE store_id = '3ec1245e-cc36-47fe-a899-729d9d802cfc')
+SELECT coalesce((SELECT sum(s.total) FROM sale s, p WHERE s.store_id = p.st AND s.drawer_period = p.n
+                 AND s.status = 'COMPLETED' AND s.payment_method = 'CASH'
+                 AND NOT EXISTS (SELECT 1 FROM customer_credit c WHERE c.sale_id = s.id)), 0)
+     + coalesce((SELECT sum(e.amount) FROM credit_entry e JOIN customer_credit c ON c.id = e.credit_id, p
+                 WHERE e.kind = 'PAYMENT' AND e.drawer_period = p.n AND e.payment_method = 'CASH'
+                 AND coalesce(e.taken_at_store_id, c.store_id) = p.st), 0)
+     - coalesce((SELECT sum(coalesce(x.cash_back, r.total_amount)) FROM refund r
+                 LEFT JOIN credit_entry x ON x.refund_id = r.id, p
+                 WHERE r.taken_at_store_id = p.st AND r.drawer_period = p.n AND r.payment_method = 'CASH'), 0)
+     + coalesce((SELECT sum(CASE WHEN m.direction = 'IN' THEN m.amount ELSE -m.amount END) FROM cash_movement m, p
+                 WHERE m.store_id = p.st AND m.drawer_period = p.n AND m.for_close_id IS NULL), 0);
+SQL
+```
+
+```
+205350.00
+```
+
+**The drawer's money of the day (a reading)** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+WITH p AS (SELECT '0d9f3268-df90-472f-810e-e95dead64833'::uuid AS st, coalesce(max(number), 0) + 1 AS n FROM cash_close
+           WHERE store_id = '0d9f3268-df90-472f-810e-e95dead64833')
+SELECT coalesce((SELECT sum(s.total) FROM sale s, p WHERE s.store_id = p.st AND s.drawer_period = p.n
+                 AND s.status = 'COMPLETED' AND s.payment_method = 'CASH'
+                 AND NOT EXISTS (SELECT 1 FROM customer_credit c WHERE c.sale_id = s.id)), 0)
+     + coalesce((SELECT sum(e.amount) FROM credit_entry e JOIN customer_credit c ON c.id = e.credit_id, p
+                 WHERE e.kind = 'PAYMENT' AND e.drawer_period = p.n AND e.payment_method = 'CASH'
+                 AND coalesce(e.taken_at_store_id, c.store_id) = p.st), 0)
+     - coalesce((SELECT sum(coalesce(x.cash_back, r.total_amount)) FROM refund r
+                 LEFT JOIN credit_entry x ON x.refund_id = r.id, p
+                 WHERE r.taken_at_store_id = p.st AND r.drawer_period = p.n AND r.payment_method = 'CASH'), 0)
+     + coalesce((SELECT sum(CASE WHEN m.direction = 'IN' THEN m.amount ELSE -m.amount END) FROM cash_movement m, p
+                 WHERE m.store_id = p.st AND m.drawer_period = p.n AND m.for_close_id IS NULL), 0);
+SQL
+```
+
+```
+227450.00
+```
+
+The evening through the API: {'orders': 2, 'invoices': 2, 'stocktakes': 1, 'expenses': 2, 'taken': 2, 'closes': 2}
+
+**The day ends** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+SELECT clock_timestamp();
+SQL
+```
+
+```
+2026-12-19 13:13:15.508596+00
+```
+
+The day took 22 s through the API.
+
+**The closes the day made** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+SELECT number || ' ' || business_day || ' ' || is_opening || ' ' || counted || ' ' || coalesce(expected::text, '-') || ' ' || coalesce(difference::text, '-') FROM cash_close ORDER BY store_id, number;
+SQL
+```
+
+```
+1 2026-12-18 true 1000.00 - -
+2 2026-12-19 false 1000.00 1000.00 0.00
+1 2026-12-18 true 1000.00 - -
+2 2026-12-19 false 1000.00 1000.00 0.00
+```
+
+- held: the day: {'sales': 300, 'credit': 20, 'returns': 10, 'payments': 20, 'orders': 2, 'invoices': 2, 'stocktakes': 1, 'expenses': 2, 'taken': 2, 'closes': 2}; its closes, each counting what it expected: `1 2026-12-18 true 1000.00 - -
+2 2026-12-19 false 1000.00 1000.00 0.00
+1 2026-12-18 true 1000.00 - -
+2 2026-12-19 false 1000.00 1000.00 0.00`
+
+# Part 2. The day copied for each of the 1824 days before it (staging)
+
+**Staging: the first counts moved before the five years** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SET session_replication_role = replica;
+UPDATE cash_close SET business_day = business_day - 1824, closed_at = closed_at - make_interval(days => 1824) WHERE is_opening;
+SET session_replication_role = origin;
+SELECT number || ' ' || business_day || ' ' || counted || ' ' || coalesce(difference::text, '-') FROM cash_close ORDER BY store_id, number;
+SQL
+```
+
+```
+SET
+UPDATE 2
+SET
+1 2021-12-20 1000.00 -
+2 2026-12-19 1000.00 0.00
+1 2021-12-20 1000.00 -
+2 2026-12-19 1000.00 0.00
+```
+
+**Tables with `created_at`** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t
+  ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema = 'public' AND c.column_name = 'created_at';
+SQL
+```
+
+```
+inventory_snapshot_allocation
+goods_receipt
+stock_adjustment
+backup_run
+backup_alert
+damaged_unit
+shelf_shortage
+customer_credit
+credit_entry
+store_state_change
+supplier
+supplier_return
+supplier_return_cancel
+supplier_invoice
+supplier_invoice_entry
+supplier_invoice_entry_cancel
+supplier_invoice_cancel
+customer_order_shipping_change
+opening_list_hold
+catalog_correction
+server_incident
+cash_close
+cash_close_reason
+cash_movement
+payment_correction
+cash_message
+inventory_snapshot_part
+stocktake
+stocktake_count
+stocktake_message
+```
+
+**The day's rows, table by table** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT 'alias_evidence', count(*) FROM alias_evidence WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'app_user', count(*) FROM app_user WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'attribute_term', count(*) FROM attribute_term WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'audit_log', count(*) FROM audit_log WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'backup_alert', count(*) FROM backup_alert WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'backup_run', count(*) FROM backup_run WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'business_category', count(*) FROM business_category WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'canonical_concept', count(*) FROM canonical_concept WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'cash_close', count(*) FROM cash_close WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'cash_close_reason', count(*) FROM cash_close_reason WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'cash_message', count(*) FROM cash_message WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'cash_movement', count(*) FROM cash_movement WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'catalog_correction', count(*) FROM catalog_correction WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'catalog_match_decision', count(*) FROM catalog_match_decision WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'credit_entry', count(*) FROM credit_entry WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'customer_credit', count(*) FROM customer_credit WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'customer_order', count(*) FROM customer_order WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'customer_order_shipping_change', count(*) FROM customer_order_shipping_change WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'damaged_unit', count(*) FROM damaged_unit WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'garment_type', count(*) FROM garment_type WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'goods_receipt', count(*) FROM goods_receipt WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'idempotency_record', count(*) FROM idempotency_record WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'inventory_snapshot', count(*) FROM inventory_snapshot WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'inventory_snapshot_allocation', count(*) FROM inventory_snapshot_allocation WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'inventory_snapshot_part', count(*) FROM inventory_snapshot_part WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'inventory_snapshot_row', count(*) FROM inventory_snapshot_row WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'membership', count(*) FROM membership WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'opening_list_hold', count(*) FROM opening_list_hold WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'order_command', count(*) FROM order_command WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'organization', count(*) FROM organization WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'parse_result', count(*) FROM parse_result WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'payment_correction', count(*) FROM payment_correction WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'product_alias', count(*) FROM product_alias WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'product_family', count(*) FROM product_family WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'product_variant', count(*) FROM product_variant WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'raw_input', count(*) FROM raw_input WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'raw_input_processing', count(*) FROM raw_input_processing WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'refund', count(*) FROM refund WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'role', count(*) FROM role WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'sale', count(*) FROM sale WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'server_incident', count(*) FROM server_incident WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'shelf_shortage', count(*) FROM shelf_shortage WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'size', count(*) FROM size WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'size_alias', count(*) FROM size_alias WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'size_system', count(*) FROM size_system WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'source_identity', count(*) FROM source_identity WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stock_adjustment', count(*) FROM stock_adjustment WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stock_location', count(*) FROM stock_location WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stock_lot', count(*) FROM stock_lot WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stock_movement', count(*) FROM stock_movement WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stock_reservation', count(*) FROM stock_reservation WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stocktake', count(*) FROM stocktake WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stocktake_count', count(*) FROM stocktake_count WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'stocktake_message', count(*) FROM stocktake_message WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'store', count(*) FROM store WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'store_location_access', count(*) FROM store_location_access WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'store_state_change', count(*) FROM store_state_change WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier', count(*) FROM supplier WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_invoice', count(*) FROM supplier_invoice WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_invoice_cancel', count(*) FROM supplier_invoice_cancel WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_invoice_entry', count(*) FROM supplier_invoice_entry WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_invoice_entry_cancel', count(*) FROM supplier_invoice_entry_cancel WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_return', count(*) FROM supplier_return WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'supplier_return_cancel', count(*) FROM supplier_return_cancel WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'transfer', count(*) FROM transfer WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00'
+UNION ALL SELECT 'variant_price', count(*) FROM variant_price WHERE created_at BETWEEN '2026-12-19 13:12:53.573229+00' AND '2026-12-19 13:13:15.508596+00';
+SQL
+```
+
+```
+raw_input_processing|0
+refund|10
+role|0
+sale|302
+server_incident|0
+shelf_shortage|0
+size|0
+size_alias|0
+size_system|0
+source_identity|0
+stock_adjustment|0
+stock_location|0
+stock_lot|11
+stock_movement|323
+stock_reservation|2
+stocktake|1
+stocktake_count|9
+stocktake_message|0
+store|0
+store_location_access|0
+store_state_change|0
+supplier|0
+supplier_invoice|2
+supplier_invoice_cancel|0
+supplier_invoice_entry|2
+supplier_invoice_entry_cancel|0
+supplier_return|0
+supplier_return_cancel|0
+transfer|0
+variant_price|0
+```
+
+**Foreign keys to an id** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT c.conrelid::regclass::text, c.confrelid::regclass::text, a.attname FROM pg_constraint c
+CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(child, parent)
+JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.child
+JOIN pg_attribute pa ON pa.attrelid = c.confrelid AND pa.attnum = k.parent
+WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND pa.attname = 'id';
+SQL
+```
+
+```
+supplier_invoice_entry|supplier_invoice|invoice_id
+supplier_invoice_entry|store|paid_at_store_id
+supplier_invoice_entry|supplier_return|supplier_return_id
+supplier_invoice|store|store_id
+supplier_invoice|supplier|supplier_id
+supplier_invoice|stock_lot|stock_lot_id
+supplier|organization|organization_id
+supplier_return_cancel|app_user|created_by_user_id
+supplier_return_cancel|supplier_return|supplier_return_id
+supplier_return|app_user|created_by_user_id
+supplier_return|damaged_unit|damaged_unit_id
+supplier_return_line|product_variant|product_variant_id
+supplier_return_line|size|size_id
+supplier_return_line|supplier_return|supplier_return_id
+supplier_return|stock_location|location_id
+supplier_return|store|store_id
+supplier_return|supplier|supplier_id
+supplier_return|stock_lot|stock_lot_id
+transfer|app_user|created_by_user_id
+transfer_item|product_variant|product_variant_id
+transfer_item|size|size_id
+transfer_item|transfer|transfer_id
+transfer|stock_location|from_location_id
+transfer|store|initiating_store_id
+transfer|stock_location|to_location_id
+transfer|organization|organization_id
+variant_price|organization|organization_id
+variant_price|product_variant|product_variant_id
+variant_price|store|store_id
+variant_price|app_user|updated_by_user_id
+```
+
+**Every table's columns** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT table_name, column_name, data_type, is_generated, coalesce(column_default, ''), is_identity
+FROM information_schema.columns WHERE table_schema = 'public' ORDER BY table_name, ordinal_position;
+SQL
+```
+
+```
+supplier_return_line|display_name|text|NEVER||NO
+supplier_return_line|size_label|character varying|NEVER||NO
+transfer|organization_id|uuid|NEVER||NO
+transfer|initiating_store_id|uuid|NEVER||NO
+transfer|created_by_user_id|uuid|NEVER||NO
+transfer|command_id|uuid|NEVER||NO
+transfer|status|USER-DEFINED|NEVER||NO
+transfer|sent_at|timestamp with time zone|NEVER||NO
+transfer|received_at|timestamp with time zone|NEVER||NO
+transfer|correlation_id|character varying|NEVER||NO
+transfer|id|uuid|NEVER||NO
+transfer|created_at|timestamp with time zone|NEVER|now()|NO
+transfer|from_location_id|uuid|NEVER||NO
+transfer|to_location_id|uuid|NEVER||NO
+transfer|command_fingerprint|character varying|NEVER||NO
+transfer|response_snapshot|jsonb|NEVER||NO
+transfer_item|transfer_id|uuid|NEVER||NO
+transfer_item|product_variant_id|uuid|NEVER||NO
+transfer_item|size_id|uuid|NEVER||NO
+transfer_item|quantity|integer|NEVER||NO
+transfer_item|id|uuid|NEVER||NO
+variant_price|organization_id|uuid|NEVER||NO
+variant_price|store_id|uuid|NEVER||NO
+variant_price|product_variant_id|uuid|NEVER||NO
+variant_price|suggested_price|numeric|NEVER||NO
+variant_price|currency_code|character varying|NEVER||NO
+variant_price|updated_by_user_id|uuid|NEVER||NO
+variant_price|id|uuid|NEVER||NO
+variant_price|created_at|timestamp with time zone|NEVER|now()|NO
+variant_price|updated_at|timestamp with time zone|NEVER|now()|NO
+```
+
+**Tables stamped with a drawer period** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'drawer_period';
+SQL
+```
+
+```
+sale
+refund
+credit_entry
+cash_movement
+payment_correction
+```
+
+**The years copied in** — held (exit 0, 45.0 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' < ~/.cache/birka-runtime/rehearsal-five-years-more-tables-1219/grow.sql
+```
+
+```
+INSERT 0 550
+INSERT 0 16610
+DROP TABLE
+days|1824|2026-12-19 13:13:56.877025+00
+SET
+ANALYZE
+```
+
+**The database grown** — held (exit 0, 0.4 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+\set ON_ERROR_STOP on
+SELECT 'database', pg_database_size(current_database())
+UNION ALL SELECT 'sale', count(*) FROM sale UNION ALL SELECT 'cash_close', count(*) FROM cash_close
+UNION ALL SELECT 'cash_movement', count(*) FROM cash_movement
+UNION ALL SELECT 'customer_order', count(*) FROM customer_order
+UNION ALL SELECT 'supplier_invoice', count(*) FROM supplier_invoice
+UNION ALL SELECT 'supplier_invoice_entry', count(*) FROM supplier_invoice_entry
+UNION ALL SELECT 'stocktake', count(*) FROM stocktake
+UNION ALL SELECT 'stocktake_count', count(*) FROM stocktake_count
+UNION ALL SELECT 'stock_movement', count(*) FROM stock_movement
+UNION ALL SELECT 'closes with a difference', count(*) FROM cash_close WHERE difference <> 0;
+SQL
+```
+
+```
+database|1894094515
+stocktake|1825
+customer_order|3650
+supplier_invoice_entry|3650
+supplier_invoice|3650
+cash_movement|7300
+cash_close|3652
+closes with a difference|0
+stocktake_count|16425
+stock_movement|589484
+sale|551150
+```
+
+**The closes' numbers** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -At' <<'SQL'
+SELECT store_id, max(number), min(number) FILTER (WHERE NOT is_opening), count(*) FROM cash_close GROUP BY store_id;
+SQL
+```
+
+```
+0d9f3268-df90-472f-810e-e95dead64833|1826|2|1826
+3ec1245e-cc36-47fe-a899-729d9d802cfc|1826|2|1826
+```
+
+The day's tables copied: audit_log, cash_close, cash_movement, credit_entry, customer_credit, customer_order, customer_order_shipping_change, goods_receipt, order_command, refund, sale, stock_lot, stock_movement, stock_reservation, stocktake, stocktake_count, supplier_invoice, supplier_invoice_entry, customer_order_item, refund_item, sale_item. The SQL's first lines: `grow-head.sql`.
+
+- held: 551150 sales over 1825 days, 3652 closes, 3650 orders, 3650 invoices, 1825 stocktakes; 1.76 GiB; copied in 0.7 min: {'database': 1894094515, 'stocktake': 1825, 'customer_order': 3650, 'supplier_invoice_entry': 3650, 'supplier_invoice': 3650, 'cash_movement': 7300, 'cash_close': 3652, 'closes with a difference': 0, 'stocktake_count': 16425, 'stock_movement': 589484, 'sale': 551150}; numbers `0d9f3268-df90-472f-810e-e95dead64833|1826|2|1826
+3ec1245e-cc36-47fe-a899-729d9d802cfc|1826|2|1826`
+
+# Part 3 (Y1). The night on it, as cron runs it
+
+**The watcher started again (its erasure runs at once)** — held (exit 0, 0.5 s)
+
+```sh
+docker compose restart backup-watch
+```
+
+```
+Container birka-kept-check-backup-watch-1 Restarting 
+ Container birka-kept-check-backup-watch-1 Started
+```
+
+**The night (cron's command)** — held (exit 0, 30.9 s)
+
+```sh
+docker compose --profile ops run --rm ops
+cat backups/last-run.json; echo
+```
+
+```
+  },
+  "pruned": [],
+  "finished_at": "2026-12-19T13:16:02.756354+00:00"
+}
+```
+
+**The owner's computer collects `birka-20261219T131533Z`** — exit 0
+
+```sh
+BIRKA_BACKUP_SOURCE=~/.cache/birka-runtime/rehearsal-five-years-more-tables-1219/server/srv/birka/infra/backups/ BIRKA_BACKUP_DEST=~/.cache/birka-runtime/rehearsal-five-years-more-tables-1219/owners-computer/birka-backups sh infra/pull-backups.sh
+```
+
+```
+1 encrypted backups here are whole; 0 damaged or missing
+0 nights older than 3 months deleted here
+```
+
+`birka-20261219T131533Z`: 31 s whole; the archive 184963621 bytes; the drill's restore 17.198 s, ok: True
+
+**Killed for memory, restarted?** — held (exit 0, 0.1 s)
+
+```sh
+docker inspect -f '{{.Name}} {{.State.OOMKilled}} {{.RestartCount}}' $(docker compose ps -aq)
+```
+
+```
+/birka-kept-check-api-1 false 0
+/birka-kept-check-backup-watch-1 false 0
+/birka-kept-check-caddy-1 false 0
+/birka-kept-check-db-1 false 0
+/birka-kept-check-web-1 false 0
+```
+
+**On the disk** — held (exit 0, 0.1 s)
+
+```sh
+docker compose exec -T db du -sh /var/lib/postgresql/data; du -sh backups
+```
+
+```
+2.8G	/var/lib/postgresql/data
+176M	backups
+```
+
+- held: the night held on 1.76 GiB: 0.5 min whole, the archive 184963621 bytes, the drill's restore 17.198 s and its checks ok; no container killed for memory
+
+# Part 4 (Y2). The owner's screens on a phone's page, each timed from the tap until drawn
+
+«Сьогодні, the store's door tapped»: 0.3 s, drawn True; it asked ['GET /api/v1/credits/summary 200', 'GET /api/v1/credits/summary 200', 'GET /api/v1/damaged-units 200', 'GET /api/v1/damaged-units 200', 'GET /api/v1/orders 200', 'GET /api/v1/orders 200', 'GET /api/v1/backups 200', 'GET /api/v1/snapshots 200', 'GET /api/v1/snapshots 200', 'GET /api/v1/cash/drawer 200', 'GET /api/v1/cash/drawer 200', 'GET /api/v1/stock-locations 200']
+
+«Гроші»: 0.2 s, drawn True; it asked ['GET /api/v1/supplier-invoices/summary 200', 'GET /api/v1/supplier-invoices/summary 200', 'GET /api/v1/cash/movements 200', 'GET /api/v1/cash/movements 200', 'GET /api/v1/cash/closes/c15c02ce-7c15-47d1-aa65-7901216af4f0 200', 'GET /api/v1/cash/closes/11daeec4-7ef9-4410-abc2-d4b36fa15d7f 200']
+
+«Каса · MAIN»: 0.2 s, drawn True; it asked ['GET /api/v1/cash/drawer 200', 'GET /api/v1/cash/closes/c15c02ce-7c15-47d1-aa65-7901216af4f0 200', 'GET /api/v1/cash/closes 200']
+
+«Закриття · MAIN»: 0.1 s, drawn True; it asked ['GET /api/v1/cash/closes 200']
+
+«Накладні MAIN»: 0.2 s, drawn True; it asked ['GET /api/v1/suppliers 200', 'GET /api/v1/supplier-invoices 200', 'GET /api/v1/supplier-invoices/summary 200']
+
+«Звіт про продажі»: 0.2 s, drawn True; it asked ['GET /api/v1/reports/sales 200']
+
+«Покупці («Ще»)»: 0.2 s, drawn True; it asked ['GET /api/v1/damaged-units 200', 'GET /api/v1/credits/summary 200', 'GET /api/v1/credits/summary 200', 'GET /api/v1/credits/customers 200', 'GET /api/v1/credits/customers 200']
+
+«Замовлення»: 0.2 s, drawn True; it asked ['GET /api/v1/orders 200', 'GET /api/v1/orders 200', 'GET /api/v1/orders 200', 'GET /api/v1/stock-locations 200']
+
+«Сьогодні, again»: 0.0 s, drawn True; it asked []
+
+A reading through the API, a year's sales report, both stores: 200 in 0.38 s
+
+A reading through the API, five years' sales report, both stores (at most 366 days, `MAX_DAYS`: refused): 422 in 0.00 s
+
+A reading through the API, MAIN's closes, first page: 200 in 0.01 s
+
+A reading through the API, MAIN's debts' summary: 200 in 0.00 s
+
+- held: every screen drew its five years, nothing loading left, no request refused or failed: «Сьогодні, the store's door tapped» 0.3 s; «Гроші» 0.2 s; «Каса · MAIN» 0.2 s; «Закриття · MAIN» 0.1 s; «Накладні MAIN» 0.2 s; «Звіт про продажі» 0.2 s; «Покупці («Ще»)» 0.2 s; «Замовлення» 0.2 s; «Сьогодні, again» 0.0 s; console errors []
+
+## Figures
+
+| | |
+|---|---|
+| days, sales | 1825, 551150 |
+| closes, orders, invoices, stocktakes | 3652, 3650, 3650, 1825 |
+| the database | 1.76 GiB |
+| the archive | 176 MiB |
+| the night, whole | 0.5 min |
+| the drill's restore | 17.198 s |
+| «Сьогодні, the store's door tapped» | 0.3 s |
+| «Гроші» | 0.2 s |
+| «Каса · MAIN» | 0.2 s |
+| «Закриття · MAIN» | 0.1 s |
+| «Накладні MAIN» | 0.2 s |
+| «Звіт про продажі» | 0.2 s |
+| «Покупці («Ще»)» | 0.2 s |
+| «Замовлення» | 0.2 s |
+| «Сьогодні, again» | 0.0 s |
+| a year's sales report, both stores (API) | 200, 0.38 s |
+| five years' sales report, both stores (at most 366 days, `MAX_DAYS`: refused) (API) | 422, 0.00 s |
+| MAIN's closes, first page (API) | 200, 0.01 s |
+| MAIN's debts' summary (API) | 200, 0.00 s |
+
+
+**Removed** — ran (exit 0, 1.3 s)
+
+```sh
+docker compose --profile ops down -v --remove-orphans
+```
+
+```
+ Container birka-kept-check-api-1 Stopping 
+ Container birka-kept-check-web-1 Stopped 
+ Container birka-kept-check-web-1 Removing 
+ Container birka-kept-check-web-1 Removed 
+ Container birka-kept-check-backup-watch-1 Stopped 
+ Container birka-kept-check-backup-watch-1 Removing 
+ Container birka-kept-check-backup-watch-1 Removed 
+ Container birka-kept-check-api-1 Stopped 
+ Container birka-kept-check-api-1 Removing 
+ Container birka-kept-check-api-1 Removed 
+ Container birka-kept-check-db-1 Stopping 
+ Container birka-kept-check-db-1 Stopped 
+ Container birka-kept-check-db-1 Removing 
+ Container birka-kept-check-db-1 Removed 
+ Volume birka-kept-check_caddy_data Removing 
+ Volume birka-kept-check_caddy_config Removing 
+ Volume birka-kept-check_db_data Removing 
+ Volume birka-kept-check_web_dist Removing 
+ Network birka-kept-check_outside Removing 
+ Network birka-kept-check_default Removing 
+ Network birka-kept-check_edge Removing 
+ Network birka-kept-check_data Removing 
+ Volume birka-kept-check_caddy_config Removed 
+ Volume birka-kept-check_web_dist Removed 
+ Volume birka-kept-check_db_data Removed 
+ Volume birka-kept-check_caddy_data Removed 
+ Network birka-kept-check_data Removed 
+ Network birka-kept-check_default Removed 
+ Network birka-kept-check_edge Removed 
+ Network birka-kept-check_outside Removed
+```
+
+This project's images removed: ['birka-kept-check-api', 'birka-kept-check-backup-watch', 'birka-kept-check-ops', 'birka-kept-check-web']
+
+## Findings
+
+None.

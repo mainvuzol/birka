@@ -120,6 +120,9 @@ The stand-in recorded 7 messages in all. Besides those above:
 - **Going back whole, or by the downgrade, with a stocktake's message
   waiting;** and going back by the code alone to a release from before
   2026-10-11, which has no stocktake messages.
+  The latter rehearsed later that day, back to `50dbac4d`: the message
+  waited and was sent once after the upgrade
+  ([report](back-across-0040-rehearsal-2026-12-19-report.md)).
 - **The bot during a migration that takes long:** `0041` took seconds on
   a few rows. On years of data it is pair «Older night, big dump» of the
   same day.

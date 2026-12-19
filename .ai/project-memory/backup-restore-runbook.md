@@ -113,6 +113,14 @@ age-keygen -o birka-backup-key.txt
   USB stick kept somewhere else. Without it no backup can ever be read.
 - Delete it from the disk afterwards.
 - The public key (`age1…`, printed by `age-keygen`) is not secret.
+- **A new key, when the old one is lost:** make it the same way, put its
+  public key in step 2's line, and take the first night by hand at once
+  (step 2's `run --rm ops`). The nights before it stay encrypted to the old
+  key. Their drill still says `"ok": true`, but `age` refuses them with the
+  new key: `age: error: no identity matched any of the recipients`. Until
+  a night under the new key exists, there is no copy the owner can open.
+  The old nights leave by age, as every night does (rehearsed 2026-12-19,
+  [report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
 
 ### 2. The server
 
@@ -204,10 +212,14 @@ by date on every run, also one that failed, and a failed run says why:
 - `NOT COLLECTED: rsync exited …`: the server could not be reached. The
   copies here are checked and old nights deleted as usual; the next run
   collects what was missed.
-- `DAMAGED OR MISSING: …dump.age`: that archive does not match its manifest,
-  and is never collected again on its own. Delete that night's files here
+- `DAMAGED OR MISSING: …dump.age`: that night's archive here does not match
+  its manifest, or is not here. One damaged is never collected again on its
+  own, and every run says so and fails. Delete that night's files here
   (`birka-<time>.*`) and run again: it is collected again while the server
-  still has it.
+  still has it. One deleted here is collected again on its own, without a
+  word, while the server still has it; once the server has none, it is
+  said and fails the same way. Deleting its files here then ends it: that
+  night is gone from here as well (rehearsed 2026-12-19, [report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
 
 A copy moved elsewhere by hand is the owner's to delete.
 
@@ -246,6 +258,9 @@ passed restores with them.
    nights is lost with the rest, and step 8 lists the access given then
    (rehearsed 2026-12-19,
    [report](older-night-big-dump-rehearsal-2026-12-19-report.md)).
+   If `age` says `no identity matched any of the recipients`, that night
+   was encrypted to a key the owner no longer has (setting it up, 1): take
+   the newest night since the new key ([report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
 3. Prepare the new server as the [server
    runbook's first install](server-runbook.md#first-install) says, but
    only so far: [what it needs](server-runbook.md#what-it-needs), step 1's
