@@ -192,6 +192,10 @@ check was corrected.
   ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - **A finished stocktake's message** waiting while the old code runs: nothing
   reaches Telegram here.
+  Rehearsed on 2026-12-19, with a stand-in Telegram: written on main while
+  Telegram did not answer, sent once by `7d6835db`'s watcher after going
+  back by the code alone
+  ([report](bot-during-update-rehearsal-2026-12-19-report.md)).
 - **The build from Docker Hub:** both releases built from Docker's cache. A
   server going back to an older commit needs Docker Hub to still serve its
   base images' digests ([known risks](known-risks.md)).
@@ -203,8 +207,14 @@ check was corrected.
   ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 - **The bot's message during an update:** each block took seconds, and the
   watcher waits 5 minutes.
+  Rehearsed on 2026-12-19: the block pasted whole, its migration failing,
+  the owner and the administrator told after 5.0 minutes, and again
+  within a minute of the migration
+  ([report](bot-during-update-rehearsal-2026-12-19-report.md)).
 - **The server's own:** `sudo`, a domain, cron, and the volume's own name.
-- **A migration on years of data.**
+- **A migration on years of data.** *(Rehearsed on 2026-12-19 for `0041`,
+  in restoring for real: 1.9 s on five years of two stores
+  ([report](older-night-big-dump-rehearsal-2026-12-19-report.md)).)*
 
 ## CI
 

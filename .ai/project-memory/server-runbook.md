@@ -26,7 +26,7 @@ Ukrainian page's commands are this runbook's.
 
 | | |
 |---|---|
-| A server | Linux with Docker Engine **28 or later** and the Compose plugin (`docker version`): an older engine lets a machine on the server's own network reach a container's unpublished port: the database's, and the API's past Caddy's limits (security review 2026-12-14). 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. |
+| A server | Linux with Docker Engine **28 or later** and the Compose plugin (`docker version`): an older engine lets a machine on the server's own network reach a container's unpublished port: the database's, and the API's past Caddy's limits (security review 2026-12-14). 2 vCPU, 2 GB RAM and 20 GB of disk is an estimate for two shops. The CPU part rests on this very stack, Caddy, the API and PostgreSQL pinned to two of a laptop's CPUs in Docker: six sellers asking back to back stayed within every budget, and on one CPU too; the API, one process, uses one CPU at most ([figures](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus), 2026-12-03). Until then it rested on CI's runner, two CPUs then (four now). A hosting's vCPU may be slower than the laptop's: not measured. The nightly drill restores a full copy beside the database, so leave room for two. At five years of two stores selling 150 times a day each (a rehearsal's size, not a shop's), the database was 2.7 GB on the disk and a night 169 MiB, of which the server keeps about ten; the night took half a minute and restoring for real's restore 23 s ([report](older-night-big-dump-rehearsal-2026-12-19-report.md), 2026-12-19). |
 | A domain name | its DNS `A` record pointing at the server, and no `AAAA` record: compose gives its network no IPv6, so every IPv6 client would reach the API as one address and share one sign-in limit. Telegram opens a Mini App only over HTTPS; Caddy gets the certificate itself. |
 | Open ports | 22 (SSH), 80, and 443 over TCP and UDP (UDP for HTTP/3). Nothing else: the database and the API are never published. |
 | The clock | synchronized (`timedatectl` says `System clock synchronized: yes`). Telegram's sign-in data is refused when its time is in the future, or more than an hour old. |
@@ -323,6 +323,9 @@ Since 2026-10-10 it also tells **a finished stocktake of a whole
 warehouse** ([ADR-0022](../decisions/ADR-0022-warehouse-stocktake.md)): to
 the network's owner only, never whoever finished it, always silent, written
 when it is finished and retried for a day, with nothing more to set up.
+One waiting when the server goes back by the code alone is sent by the
+older release's watcher, once, when Telegram answers (rehearsed 2026-12-19,
+[report](bot-during-update-rehearsal-2026-12-19-report.md)).
 
 1. **The administrator** opens the shop's bot and presses «Start», then
    opens the app from it: «Доступу ще немає» shows their Telegram ID. Put
@@ -653,7 +656,10 @@ type it in when the server answers
   line typed. A return to a supplier is the exception (and, by the code, a
   supplier's invoice): the app opens on «Постачальникам» with its banner,
   and it is checked only at its button, «Перевірити результат повернення»
-  (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)). A phone left closed keeps it. A
+  (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
+  An invoice's payment, opened again, showed «Накладні» with «Оплату ще не
+  підтверджено» and went at «Перевірити результат оплати» (rehearsed
+  2026-12-19, [report](more-kept-before-going-back-rehearsal-2026-12-19-report.md)). A phone left closed keeps it. A
   lost phone's lines go to a manager, who checks its sales and returns in
   «Звіт» and its debt payments in «Покупці» («Борги» until 2026-11-01)
   before typing them: «Звіт» shows debt payments only as one sum, and each
@@ -782,7 +788,30 @@ docker compose --profile ops build --no-cache ops
 still matches the database. New code on a schema not brought up to date
 fails every request; `/api/v1/ready` would then answer `schema`, and the bot
 would tell the owner within 5 minutes. Read the error, and go back (below)
-if it cannot be fixed.
+if it cannot be fixed. Rehearsed on 2026-12-19 with the block pasted whole,
+its migration failing: 5.0 minutes after `up -d` the owner and the
+administrator were each told «⚠️ База не оновлена до цієї версії
+застосунку: міграцію не виконано. Продавці продають на папері.», and
+within a minute of the migration «✅ Сервер знову відповідає: продажі з
+паперу можна вносити. Тривало 6 хв.»
+([report](bot-during-update-rehearsal-2026-12-19-report.md)).
+
+**From a release before 2026-12-14, the migration fails on the network.**
+That day the database moved to a network of its own, `data` (#293). The
+block's `ops` lines join it, but the database keeps running on the old one
+until `up -d`, so `alembic upgrade head` ends with
+`socket.gaierror: [Errno -3] Temporary failure in name resolution`. Nothing
+has changed yet but the backup, the checkout and the build. Move the
+database, then run the block again from the migration:
+
+```sh
+docker compose up -d --wait db   # the database on this release's network; the running app loses it until up -d
+```
+
+Rehearsed on 2026-12-19 from `7d6835db` (2026-10-16): pasted whole, the
+block's migration failed so, and held after this line, both after `up -d`
+had already moved the database and on an update with nothing moved yet
+([report](bot-during-update-rehearsal-2026-12-19-report.md)).
 
 **If `git fetch` or the checkout fails, stop there too.** Nothing has
 changed yet but the backup. If the rest is pasted anyway, it builds the
@@ -1133,7 +1162,12 @@ outage's paper sale and return; reopened, it was the new page.)
      and those operations are gone with the rest since the backup, nothing
      on the phone saying so (rehearsed 2026-12-19 for a return, a debt's
      payment and a stocktake's count,
-     [report](phones-before-going-back-rehearsal-2026-12-19-report.md)). Two
+     [report](phones-before-going-back-rehearsal-2026-12-19-report.md), and
+     for an order's «Відправлено» and «Розмін»,
+     [report](more-kept-before-going-back-rehearsal-2026-12-19-report.md)).
+     A supplier's invoice is not sent by opening the app: its payment went
+     when «Перевірити результат оплати» was pressed before the block
+     (rehearsed 2026-12-19, the same report). Two
      kinds are let go instead (rehearsed 2026-12-07): a delivery of a model
      made since is answered «not recorded», and the phone says «Приймання не
      записано…»; a return to a supplier made since, or of a model made

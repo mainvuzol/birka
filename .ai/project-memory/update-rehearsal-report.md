@@ -75,7 +75,11 @@ removed, and Docker stopped as it was found.
 - The bot's message when the API does not answer for the minutes an update
   takes: the watcher's threshold is 5 minutes, and the update here took
   under one.
-- A release whose migration takes long on years of data.
+  Rehearsed on 2026-12-19, an update whose migration failed
+  ([report](bot-during-update-rehearsal-2026-12-19-report.md)).
+- A release whose migration takes long on years of data. `0041` took
+  1.9 s on five years of two stores, rehearsed on 2026-12-19 in
+  restoring for real ([report](older-night-big-dump-rehearsal-2026-12-19-report.md)).
 
 ## CI
 
