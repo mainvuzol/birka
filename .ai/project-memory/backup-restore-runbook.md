@@ -26,7 +26,7 @@ and the [alerts report](m1-028-backup-alerts-report.md).
 | Leaves the server | encrypted to the owner's age public key; the owner's own computer or NAS collects it, and deletes its nights older than 3 months (owner, 2026-10-09) |
 | Private key | only the owner: password manager plus paper or a USB stick; never on the server or the NAS |
 | At most lost in a restore | one day |
-| Restore time | no fixed target; the same day. The restore itself takes seconds |
+| Restore time | no fixed target; the same day. The restore itself takes seconds: 23 s for five years of two stores selling 150 times a day each, a rehearsal's size ([report](older-night-big-dump-rehearsal-2026-12-19-report.md), 2026-12-19) |
 
 ## What a night does
 
@@ -195,8 +195,12 @@ Then it deletes the nights older than 3 months, as the server counts them
 (owner, 2026-10-09; [ADR-0015](../decisions/ADR-0015-customer-data-retention.md)):
 a customer's name erased in the app leaves every copy within 3 months. It
 keeps the newest night whose archive is whole, whatever its age, and
-touches only files named by a night's stamp. It deletes by date on every
-run, also one that failed, and a failed run says why:
+touches only files named by a night's stamp. Three months of nights take
+room: a night of five years of two stores selling 150 times a day each
+(a rehearsal's size, not a shop's) was 169 MiB, so about 15 GB here
+(multiplied, not measured;
+[report](older-night-big-dump-rehearsal-2026-12-19-report.md)). It deletes
+by date on every run, also one that failed, and a failed run says why:
 - `NOT COLLECTED: rsync exited …`: the server could not be reached. The
   copies here are checked and old nights deleted as usual; the next run
   collects what was missed.
@@ -235,6 +239,13 @@ passed restores with them.
    age --decrypt -i birka-backup-key.txt -o birka.dump birka-<time>.dump.age
    shasum -a 256 birka.dump        # equals "archive_sha256" in birka-<time>.json
    ```
+   If `age` ends with `age: error: failed to decrypt and authenticate
+   payload chunk`, or the sum differs, the copy on this computer is
+   damaged. Take the night before it whose drill says `"ok": true`, and
+   use that night's time in steps 7 and 8: what was done between the two
+   nights is lost with the rest, and step 8 lists the access given then
+   (rehearsed 2026-12-19,
+   [report](older-night-big-dump-rehearsal-2026-12-19-report.md)).
 3. Prepare the new server as the [server
    runbook's first install](server-runbook.md#first-install) says, but
    only so far: [what it needs](server-runbook.md#what-it-needs), step 1's

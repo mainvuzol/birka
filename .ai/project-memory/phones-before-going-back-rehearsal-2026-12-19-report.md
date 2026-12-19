@@ -115,7 +115,9 @@ network, and Ліна's refused requests.
 - **Other kinds of kept work opened before going back:** an order's step,
   «Розмін», an invoice's payment, set-off or write-off (held on 2026-12-07
   and 2026-12-12). Only a return, a debt's payment and a stocktake's count
-  here.
+  here. *(An order's step, «Розмін» and an invoice's payment rehearsed
+  later that day
+  ([report](more-kept-before-going-back-rehearsal-2026-12-19-report.md)).)*
 - **A phone in Telegram:** Chromium pages, as before.
 - **The watcher on the failed disk:** not read here; pair A of the same
   day read it ([report](older-night-failed-disk-rehearsal-2026-12-19-report.md)).

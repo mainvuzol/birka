@@ -77,7 +77,10 @@ started was removed; Docker was stopped as it was found.
 - **A real domain, its certificate, a server's disk, cron and logrotate,
   `sudo chown 10001`** (Docker Desktop's file sharing needs none).
 - **A copy older than the newest night, and a dump with years of data.**
-  The rehearsal restored one night of a small shop.
+  The rehearsal restored one night of a small shop. *(Rehearsed on
+  2026-12-19: the newest copy damaged on the owner's computer, the night
+  before restored, from five years of two stores
+  ([report](older-night-big-dump-rehearsal-2026-12-19-report.md)).)*
 
 ## CI, run locally
 
