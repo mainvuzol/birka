@@ -659,7 +659,10 @@ type it in when the server answers
   (rehearsed 2026-12-07, [report](kept-work-rest-rehearsal-2026-12-07-report.md)).
   An invoice's payment, opened again, showed «Накладні» with «Оплату ще не
   підтверджено» and went at «Перевірити результат оплати» (rehearsed
-  2026-12-19, [report](more-kept-before-going-back-rehearsal-2026-12-19-report.md)). A phone left closed keeps it. A
+  2026-12-19, [report](more-kept-before-going-back-rehearsal-2026-12-19-report.md));
+  its set-off and its write-off the same, at «Перевірити результат заліку»
+  and «Перевірити результат списання» (rehearsed 2026-12-19,
+  [report](set-off-write-off-before-going-back-rehearsal-2026-12-19-report.md)). A phone left closed keeps it. A
   lost phone's lines go to a manager, who checks its sales and returns in
   «Звіт» and its debt payments in «Покупці» («Борги» until 2026-11-01)
   before typing them: «Звіт» shows debt payments only as one sum, and each
@@ -942,9 +945,13 @@ outage's paper sale and return; reopened, it was the new page.)
      of the three tables and leaves them: a stocktake's counts are stock
      adjustments it reads as ever. A stocktake from a page of the new
      version is refused by it. A finished stocktake's message not yet sent
-     waits until the server is upgraded again. One narrow case holds a
-     phone: a count recorded whose answer was lost, resent to the old
-     server, is refused and stays kept until the server is upgraded again.
+     waits until the server is upgraded again, and is then sent once. One
+     narrow case holds a phone: a count recorded whose answer was lost,
+     resent to the old server, is refused and stays kept until the server
+     is upgraded again and the app reopened; a page left open does not
+     send it again by itself. (Rehearsed with a page, 2026-12-19, going
+     back to `50dbac4d`: the count refused and kept, then recorded once
+     from the app opened again; the message sent once by main's watcher.)
    - **Across `0041` (the mark «з паперу») nothing recorded is lost,** in
      the same way: the old code leaves the new column to its default, and
      refuses a sale, return or debt payment of the first days' paper from a
@@ -1167,7 +1174,10 @@ outage's paper sale and return; reopened, it was the new page.)
      [report](more-kept-before-going-back-rehearsal-2026-12-19-report.md)).
      A supplier's invoice is not sent by opening the app: its payment went
      when «Перевірити результат оплати» was pressed before the block
-     (rehearsed 2026-12-19, the same report). Two
+     (rehearsed 2026-12-19, the same report), and its set-off and
+     write-off at «Перевірити результат заліку» and «Перевірити результат
+     списання» (rehearsed 2026-12-19,
+     [report](set-off-write-off-before-going-back-rehearsal-2026-12-19-report.md)). Two
      kinds are let go instead (rehearsed 2026-12-07): a delivery of a model
      made since is answered «not recorded», and the phone says «Приймання не
      записано…»; a return to a supplier made since, or of a model made

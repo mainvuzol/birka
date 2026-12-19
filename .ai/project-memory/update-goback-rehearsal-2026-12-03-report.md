@@ -195,7 +195,12 @@ check was corrected.
   Rehearsed on 2026-12-19, with a stand-in Telegram: written on main while
   Telegram did not answer, sent once by `7d6835db`'s watcher after going
   back by the code alone
-  ([report](bot-during-update-rehearsal-2026-12-19-report.md)).
+  ([report](bot-during-update-rehearsal-2026-12-19-report.md)). Again
+  that day across `0040`, back to `50dbac4d`, which has no stocktake code:
+  the message waited and main's watcher sent it once after the upgrade; a
+  count kept on a page was refused by the old server and recorded once
+  from the app opened again
+  ([report](back-across-0040-rehearsal-2026-12-19-report.md)).
 - **The build from Docker Hub:** both releases built from Docker's cache. A
   server going back to an older commit needs Docker Hub to still serve its
   base images' digests ([known risks](known-risks.md)).

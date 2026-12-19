@@ -105,8 +105,14 @@ Two more readings, once each:
 - **A real shop's years:** one day's pattern, copied; the same nine sizes
   of three models; no drawer closes, orders, stocktakes or invoices in the
   copied days. The year's report was read once, at that shape.
+  Later that day the days held each store's close, an order each, two
+  invoices and a stocktake, and the owner's screens drew within 0.3 s
+  ([report](five-years-more-tables-rehearsal-2026-12-19-report.md)).
 - **A copy damaged otherwise:** missing, opened with the wrong key, or
   damaged on the server.
+  Missing and a lost key rehearsed later that day; the backup runbook's
+  bullet on a missing copy was corrected
+  ([report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
 - **The owner's computer's room:** multiplied, not measured.
 
 ## CI
