@@ -76,8 +76,11 @@ What else the run shows:
 - **The owner's write-off and a payment cancelled on a phone:** run
   through the API the same night
   ([report](archived-store-cancel-write-off-rehearsal-2026-12-12-report.md)).
+  The write-off on the owner's phone on 2026-12-19
+  ([report](archived-store-phones-rehearsal-2026-12-19-report.md)); the payment's «Скасувати» offered there, not pressed.
 - **«Постачальники»** of the main store: not opened; the invoices were
-  reached from «Гроші».
+  reached from «Гроші». Opened on 2026-12-19 ([report](archived-store-phones-rehearsal-2026-12-19-report.md)):
+  returns to suppliers only, no invoice of the archived store.
 - **A blocked store** (`BLOCKED`, not archived): its plate says
   «заблоковано»; not run. Rehearsed on 2026-12-12
   ([report](blocked-store-rehearsal-2026-12-12-report.md)).

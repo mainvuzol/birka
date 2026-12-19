@@ -239,7 +239,9 @@ passed restores with them.
    runbook's first install](server-runbook.md#first-install) says, but
    only so far: [what it needs](server-runbook.md#what-it-needs), step 1's
    code at the release the shop ran (or a newer one: step 5 brings the copy
-   up to it), the `.env` from the password manager in `infra/` in place of
+   up to it; rehearsed 2026-12-19, a night of `0040` onto `0041`'s code
+   with that release's `.env`,
+   [report](older-night-failed-disk-rehearsal-2026-12-19-report.md)), the `.env` from the password manager in `infra/` in place of
    step 2, and step 3's build. **Not step 3's migration or
    `scripts.app_role`, nor step 4:** they would fill the database, and
    step 4 here restores only into an empty one, as going back on the same

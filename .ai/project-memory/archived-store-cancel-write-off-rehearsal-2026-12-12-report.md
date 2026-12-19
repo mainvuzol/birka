@@ -71,7 +71,9 @@ None. What the run shows:
   ([report](blocked-store-rehearsal-2026-12-12-report.md)).
 - **Pages:** this pair went through the API; the main store's «Накладні»
   of the stores that do not trade were seen on a phone the same night
-  ([report](archived-store-pages-rehearsal-2026-12-12-report.md)).
+  ([report](archived-store-pages-rehearsal-2026-12-12-report.md)). The
+  owner's write-off on her phone on 2026-12-19
+  ([report](archived-store-phones-rehearsal-2026-12-19-report.md)).
 
 ## CI
 

@@ -111,6 +111,9 @@ such changes before the database goes, and they are made again
 - **Twelve hours:** the session was 180 s, set by the rehearsal's own
   Compose file; the code's default is 12 hours (owner, 2026-10-03).
 - **A launch payload older than its hour:** each reopening signed afresh.
+  Rehearsed on 2026-12-19: a session it gave in its hour went on past it; a
+  reload past the hour was refused and asked for the bot's button
+  ([report](past-six-old-launch-rehearsal-2026-12-19-report.md)).
 - **Returns, debt payments and stocktake counts kept on a phone** across
   the downgrade or the restore: only sales were kept.
 
