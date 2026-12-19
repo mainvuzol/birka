@@ -78,7 +78,9 @@ while Ліна's page was off it.
 
 ## Not rehearsed
 
-- **The old database gone:** the way is closed then; not run.
+- **The old database gone:** the way is closed then; not run. On
+  2026-12-19, its files broken, nothing could read it at the block's first
+  `# here`, and the person's kept sale was lost ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)).
 - **Other kinds kept,** a return, a payment, a count: kept under the same
   key form; not run. A payment, later that night: sent once the same way
   ([report](restore-kept-payment-rehearsal-2026-12-13-report.md)); a return

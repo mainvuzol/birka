@@ -1080,7 +1080,11 @@ outage's paper sale and return; reopened, it was the new page.)
      them before `up -d`, as restoring for real's steps 7 and 8 say for the
      old database gone. The rest holds as printed. Of restoring for real's
      step 9, only the first night and `--status` apply: `NOT_SET_UP` until
-     a night runs here, then `OK`.
+     a night runs here, then `OK`. A person given a role after the night,
+     remembered by the owner and made again at the second `# here`, signs
+     in under a new row, and what their phone kept is lost, as restoring
+     for real's step 8 says (rehearsed 2026-12-19,
+     [report](phones-before-going-back-rehearsal-2026-12-19-report.md)).
    - **With pages left open** (rehearsed 2026-12-04, the backup the update
      took, [report](going-back-pages-rehearsal-2026-12-04-report.md)): the
      pages stay signed in. A sale kept on a phone is sent to the restored
@@ -1123,7 +1127,13 @@ outage's paper sale and return; reopened, it was the new page.)
      with «Зверніться до менеджера: нехай перевірить, чи записано.». It
      holds that store's screens on that phone, as a blocked store's does,
      and nothing in the app lets it go (a question for the owner, owner pack № 93). Its
-     paper goes to a manager, like everything lost since the backup. Two
+     paper goes to a manager, like everything lost since the backup. A
+     phone opened before the block, on the server being left, sends what
+     it keeps and is answered there; after going back it holds nothing,
+     and those operations are gone with the rest since the backup, nothing
+     on the phone saying so (rehearsed 2026-12-19 for a return, a debt's
+     payment and a stocktake's count,
+     [report](phones-before-going-back-rehearsal-2026-12-19-report.md)). Two
      kinds are let go instead (rehearsed 2026-12-07): a delivery of a model
      made since is answered «not recorded», and the phone says «Приймання не
      записано…»; a return to a supplier made since, or of a model made

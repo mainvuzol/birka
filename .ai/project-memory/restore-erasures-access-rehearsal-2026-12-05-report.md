@@ -93,12 +93,19 @@ first night.
 
 - **The old database gone:** the owner repeats what they remember, as the
   runbook says. Only the listing from the old database was run.
+  Rehearsed on 2026-12-06
+  ([report](restore-deeper-rehearsal-2026-12-06-report.md)).
 - **Going back whole on the same server** (the server runbook's way 3)
   with the people first: the same lines in the same order, but only the
   new server's restore was run. The block's line was moved by this
   rehearsal's reading, not run.
+  Rehearsed on 2026-12-06
+  ([report](restore-deeper-rehearsal-2026-12-06-report.md)).
 - **A customer erased after the night whose debt was then paid or
   changed:** the two erased had paid in full.
+  A debt paid rehearsed on 2026-12-06
+  ([report](restore-deeper-rehearsal-2026-12-06-report.md)); a debt returned
+  on 2026-12-07 ([report](restore-gaps-rehearsal-2026-12-07-report.md)).
 - **The lost phone in Telegram:** its session was signed in through the
   API with the tests' bot token before the night, and kept across the
   restore, as before.

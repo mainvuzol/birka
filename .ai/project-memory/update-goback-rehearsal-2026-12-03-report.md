@@ -174,18 +174,33 @@ check was corrected.
   - a kept first days' operation held on going back by the code alone, and
     the old page's «Не вдалося прочитати збережений продаж…»;
   - the app reopened after each step.
+
+  Rehearsed on 2026-12-04
+  ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - **Going back to `0040`'s code,** where only «з паперу» is new: the old
   code here was `0038`'s.
+  Rehearsed on 2026-12-04, back by the code alone to `7d6835db`
+  ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - **A first days' return or payment**, and **a return typed from paper**:
   only a first days' sale and an outage's payment.
+  Rehearsed on 2026-12-04: a first days' return and payment, and a return
+  typed from paper during an outage
+  ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - **`0039`'s downgrade refusal** on its own: `0040`'s and `0041`'s come
   first.
+  Rehearsed on 2026-12-04
+  ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - **A finished stocktake's message** waiting while the old code runs: nothing
   reaches Telegram here.
 - **The build from Docker Hub:** both releases built from Docker's cache. A
   server going back to an older commit needs Docker Hub to still serve its
   base images' digests ([known risks](known-risks.md)).
+  Rehearsed on 2026-12-04: main built from nothing, then the release of
+  2026-10-16 on the same engine with its own locks
+  ([report](build-from-nothing-rehearsal-2026-12-04-report.md)).
 - **The image prune** after an update.
+  Rehearsed on 2026-12-04, on a Docker engine of its own: it deleted nothing
+  ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 - **The bot's message during an update:** each block took seconds, and the
   watcher waits 5 minutes.
 - **The server's own:** `sudo`, a domain, cron, and the volume's own name.

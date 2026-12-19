@@ -116,7 +116,8 @@ it ran.
 sends the same launch again (`App.tsx`, `reread`), refused while it is past
 its hour, and each refusal is counted for the watcher's «sign-ins failing»
 (`SIGN_IN_FAILING`: refused for 10 minutes, 3 times, none succeeding since).
-The words above it say what to do.
+The words above it say what to do. Whether it stays is the owner's
+question № 110 ([owner pack](redesign/2026-11-19-owner-pack.md)).
 
 ## Not rehearsed
 

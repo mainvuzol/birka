@@ -131,8 +131,12 @@ notes were added:
   not opened. Opened on the pages the same day
   ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 - **A paused warehouse** under a waiting list.
+  Rehearsed later that day
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 - **The drawer's expected sum** for a day with the child's sales: the
   first close is an opening count, and the next needs another business day.
+  Rehearsed on 2026-12-07
+  ([report](drawer-over-days-rehearsal-2026-12-07-report.md)).
 - **A return, an order's step, a delivery or a count kept on a phone**
   while its person is taken out: only a sale. A return and an order's step
   were rehearsed on the pages the same day
@@ -140,6 +144,8 @@ notes were added:
   again on 2026-12-12
   ([report](role-changed-mid-work-rehearsal-2026-12-12-report.md)).
 - **An archived store:** only blocked and active again.
+  Rehearsed later that day
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 - **A role in `SECOND` changed** rather than taken away: for example, a
   manager made a seller while a count waits. Rehearsed on the pages the
   same day ([report](second-store-screens-rehearsal-2026-12-04-report.md))

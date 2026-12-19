@@ -72,6 +72,7 @@ refusals (401).
   form; not run. Run later that night, step 8 as written: both lost the
   same way ([report](restore-kept-return-count-rehearsal-2026-12-13-report.md)).
 - **The old database gone:** the old row cannot be read then; not run.
+  A sale rehearsed so on 2026-12-19, lost as here ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)); a payment not.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

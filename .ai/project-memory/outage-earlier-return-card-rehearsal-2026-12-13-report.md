@@ -79,7 +79,8 @@ None. What the run shows:
   from paper. Run later that night, a card sale and a transfer typed after
   the close ([report](outage-paper-card-close-rehearsal-2026-12-13-report.md)).
 - **Who took it, named on the paper** («Хто прийняв»): left «Не вказано».
-  Named on a payment later that night (the same report).
+  Named on a payment later that night
+  ([report](outage-paper-named-rehearsal-2026-12-13-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

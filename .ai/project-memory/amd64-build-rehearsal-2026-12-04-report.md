@@ -171,6 +171,8 @@ image store it deletes the untagged images, and the build cache goes after
 - **A sign-in at Docker Hub:** every pull here was anonymous.
 - **Erasures on request and access changed together** in one restore: this
   one had no erasure since its night.
+  Rehearsed on 2026-12-05
+  ([report](restore-erasures-access-rehearsal-2026-12-05-report.md)).
 - **Telegram:** the phones signed in through the API with launch data
   signed by the tests' fake bot token.
 

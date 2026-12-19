@@ -143,7 +143,10 @@ for good.
 - **Opening the app on every phone before the database goes back,** so
   that each kept operation is sent to the server being left. That would
   settle it there; the restore then takes it with the rest. It was not
-  tried, and the runbook does not ask for it.
+  tried, and the runbook does not ask for it. Rehearsed on 2026-12-19
+  for a return, a payment and a count on what came after the backup: each
+  settled there, and after going back no phone was held
+  ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)).
 - **Kept work of what came after the backup, across the downgrade:** the
   downgrade loses nothing, so there is nothing such.
 - **An order's step, a delivery, a stock correction, a return to a

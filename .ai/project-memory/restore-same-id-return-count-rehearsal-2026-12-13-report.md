@@ -66,6 +66,8 @@ run, of the same night, is the script's base; the only change is reading
 ## Not rehearsed
 
 - **The old database gone:** the old row cannot be read then; not run.
+  On 2026-12-19, its files broken, nothing could read it, and a sale
+  kept by a person made again was lost ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)); a return and a count not.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
