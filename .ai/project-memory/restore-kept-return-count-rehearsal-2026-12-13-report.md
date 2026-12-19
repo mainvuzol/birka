@@ -70,6 +70,8 @@ The pages' consoles logged no errors but the refusals' own answers.
   for a payment; not run here. Run later that night: each sent once
   ([report](restore-same-id-return-count-rehearsal-2026-12-13-report.md)).
 - **The old database gone:** the old row cannot be read then; not run.
+  A sale rehearsed so on 2026-12-19, lost as here ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)); a return and a
+  count not.
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

@@ -130,6 +130,9 @@ nothing in the app pauses a warehouse.
   the database.
 - **A store emptied by its own work:** the goods were sold, and the order
   returned, through the API.
+  On phones on 2026-12-07: emptied by a sale kept on a phone and the order
+  cancelled on one, then archived
+  ([report](kept-work-rest-rehearsal-2026-12-07-report.md)).
 - **A store archived while a phone keeps an operation there.** Rehearsed
   on 2026-12-05
   ([report](kept-work-going-back-rehearsal-2026-12-05-report.md)).

@@ -168,14 +168,22 @@ both guides now say. The screens were not tried.
 
 - **The screens:** the store switch, «Початкові залишки» and the till on a
   phone. Only the API was used, as they call it.
+  On pages on 2026-12-04: «Початкові залишки» through `SECOND`, and its till
+  ([report](second-store-screens-rehearsal-2026-12-04-report.md)).
 - **The flag on the seed's first run.** It creates the warehouse the same
   way as a later run (`_create_warehouse` in `scripts.seed_organization`),
   but was not run on its own.
+  Rehearsed on 2026-12-04
+  ([report](second-store-deeper-rehearsal-2026-12-04-report.md)).
 - **A sale from that warehouse by someone whose role is network-wide:**
   only its list and a delivery were tried. Also not tried: a seller of
   every store (`--all-stores --role SELLER`).
+  Rehearsed on 2026-12-04
+  ([report](second-store-deeper-rehearsal-2026-12-04-report.md)).
 - **A role in `SECOND` taken away,** and a kept operation then refused as
   «no longer theirs» (owner decision, 2026-10-18).
+  Rehearsed on 2026-12-04
+  ([report](second-store-deeper-rehearsal-2026-12-04-report.md)).
 - **What else happens at that warehouse:**
   - a stocktake there;
   - returns and orders;
@@ -183,8 +191,15 @@ both guides now say. The screens were not tried.
   - the sales report;
   - moving goods between it and the shared warehouse, which has no screen
     (owner, 2026-10-01).
+
+  Rehearsed on 2026-12-04 through the API, its close only as a first count
+  ([report](second-store-deeper-rehearsal-2026-12-04-report.md)); the
+  expected sum on 2026-12-07
+  ([report](drawer-over-days-rehearsal-2026-12-07-report.md)).
 - **A store that stops trading while its list waits:** the runbook's
   paragraph on it was not tried here.
+  Rehearsed on 2026-12-04
+  ([report](second-store-deeper-rehearsal-2026-12-04-report.md)).
 - **Who holds the owner's role in `SECOND`** in the real shops is not
   recorded. Q5 says that role approves that warehouse's list, and people are
   given roles on the owner's word (business rules, Q5 and "people"). The

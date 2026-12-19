@@ -172,10 +172,15 @@ own branch ([report](managers-guide-screens-2026-12-03-report.md)).
   Docker Desktop it is the VM's gateway, `172.…`.
 - **Building from nothing:** Docker's cache held every layer. A server
   fetches them once, by the images' digests and the libraries' hashes.
+  Rehearsed on 2026-12-04
+  ([report](build-from-nothing-rehearsal-2026-12-04-report.md)).
 - **Beyond the main store:**
   - `SECOND`, a manager's role;
   - a child store's own warehouse (`--with-child-warehouse`) and its list
     (step 9, Q5).
+
+  Rehearsed later on 2026-12-03
+  ([report](second-store-rehearsal-2026-12-03-report.md)).
 - **The paper sale's day and money:** that it is dated the day it is
   entered, and its money is in the drawer, was not read back. Read on
   2026-12-13, with a real outage and the pair it leaves across a close
@@ -192,6 +197,8 @@ own branch ([report](managers-guide-screens-2026-12-03-report.md)).
 - **An update and going back:** rehearsed on 2026-10-09. What `0041` means
   for them is written from the code, not rehearsed (release checklist,
   row 14).
+  `0039`-`0041` rehearsed later on 2026-12-03
+  ([report](update-goback-rehearsal-2026-12-03-report.md)).
 
 ## CI
 

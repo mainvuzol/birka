@@ -104,18 +104,25 @@ backup image.
 
 - **amd64:** the build ran on arm64. The amd64 manifests were read, not
   pulled or built.
+  Rehearsed on 2026-12-04, every image built `linux/amd64` under emulation
+  ([report](amd64-build-rehearsal-2026-12-04-report.md)); a real amd64
+  server not.
 - **A rented server's own:** its network and its distance to Docker Hub,
   PyPI and npm; `sudo`; Docker installed by its package manager; a
   `/srv/birka` cloned from GitHub.
 - **Docker Hub's pull limit** for an anonymous server: five pulls by the
   server here (three bases, PostgreSQL, Caddy), and the stand-in's own
   Docker image pulled by the Mac.
+  Counted on 2026-12-04: eight anonymous pulls against 100 an hour, the
+  limit not reached ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 - **An older commit's own digests:** none exists yet (above); going back
   to a commit from before the pins, which names images by tag, was not
   tried.
 - **A pin gone from Docker Hub:** not simulated. The runbook's answer stays
   as it is (move the pin, as "Moving a pin" says).
 - **The image prune** after an update.
+  Rehearsed on 2026-12-04, on a Docker engine of its own: it deleted nothing
+  ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 
 ## CI
 

@@ -364,7 +364,10 @@ passed restores with them.
    [report](restore-first-sign-in-rehearsal-2026-12-13-report.md), and for a
    debt's payment, [report](restore-kept-payment-rehearsal-2026-12-13-report.md),
    and for a return and the drawer's count, [report](restore-kept-return-count-rehearsal-2026-12-13-report.md);
-   the owner's question № 105). Someone given a role before that night
+   the owner's question № 105), and so with the old database gone, the
+   person remembered by the owner and made again before step 6 (rehearsed
+   2026-12-19 on the same server, its database's files broken,
+   [report](phones-before-going-back-rehearsal-2026-12-19-report.md)). Someone given a role before that night
    keeps their row, whenever they first signed in, and their phone sends
    what it kept. Make a
    sign-out first: until it is made again, the lost phone works. One

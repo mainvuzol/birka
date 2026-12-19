@@ -218,7 +218,8 @@ Nothing new to ask; № 93 grows:
   2026-12-10 ([report](archive-mid-work-rehearsal-2026-12-10-report.md));
   a transfer is never on its way in this release.
 - **Opening every phone before going back,** and a phone in Telegram, as
-  on 2026-12-05.
+  on 2026-12-05. Opening every phone rehearsed on 2026-12-19 for a
+  return, a payment and a count ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)); the kinds of this report not.
 
 ## CI
 

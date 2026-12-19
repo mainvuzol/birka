@@ -121,14 +121,20 @@ keeps only the alert.
 
 - **Going back by the downgrade or whole, with a page left open:** only the
   code alone, which the runbook says the old page meets.
+  Rehearsed later that day
+  ([report](going-back-pages-rehearsal-2026-12-04-report.md)).
 - **A phone in Telegram:** the pages ran in Chromium, opened by their
   address. Telegram's own WebView, its cache of the page, and the bot's
   button were not used.
 - **A page left open for hours:** each step took seconds, and the session
   stayed valid throughout.
+  A session's end rehearsed later that day, the session cut to 180 s
+  ([report](going-back-pages-rehearsal-2026-12-04-report.md)); hours not.
 - **The build from Docker Hub:** every build came from Docker's cache. That
   is the third rehearsal of this branch.
 - **The image prune** after an update.
+  Rehearsed on 2026-12-04, on a Docker engine of its own: it deleted nothing
+  ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 
 ## CI
 

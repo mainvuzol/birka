@@ -116,6 +116,8 @@ such changes before the database goes, and they are made again
   ([report](past-six-old-launch-rehearsal-2026-12-19-report.md)).
 - **Returns, debt payments and stocktake counts kept on a phone** across
   the downgrade or the restore: only sales were kept.
+  Rehearsed on 2026-12-05
+  ([report](kept-work-going-back-rehearsal-2026-12-05-report.md)).
 
 ## CI
 

@@ -113,7 +113,9 @@ lines read from it before that, and says so.
   ([report](restore-kept-payment-rehearsal-2026-12-13-report.md)); a
   return and a count the same ([report](restore-kept-return-count-rehearsal-2026-12-13-report.md)).
 - **The old database gone:** step 8's list then comes from the owner's
-  memory; not run.
+  memory; not run. Rehearsed on 2026-12-19 on the same server, its
+  database's files broken: Ліна made again from the owner's memory, her
+  kept sale lost the same way ([report](phones-before-going-back-rehearsal-2026-12-19-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

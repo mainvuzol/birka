@@ -65,8 +65,13 @@ removed, and Docker stopped as it was found.
 ## Not rehearsed
 
 - `docker compose build`, and the image prune (above).
+  The build run as written on 2026-12-03, from cache
+  ([report](update-goback-rehearsal-2026-12-03-report.md)); the prune on
+  2026-12-04 ([report](amd64-build-rehearsal-2026-12-04-report.md)).
 - A phone with the app open across the update; the old page against the new
   API, and the new page against the old.
+  Rehearsed on 2026-12-04
+  ([report](phone-going-back-rehearsal-2026-12-04-report.md)).
 - The bot's message when the API does not answer for the minutes an update
   takes: the watcher's threshold is 5 minutes, and the update here took
   under one.
