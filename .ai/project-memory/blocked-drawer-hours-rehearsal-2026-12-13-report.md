@@ -89,6 +89,8 @@ None. What the run shows:
   lost count goes into it: the server's clock would have to pass 06:00. The
   server's side of a close kept across 06:00 went through the API on
   2026-12-10 ([report](drawer-kept-across-six-rehearsal-2026-12-10-report.md)).
+  Rehearsed on 2026-12-19 across a real 06:00, with the evening's close
+  after it ([report](past-six-old-launch-rehearsal-2026-12-19-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI

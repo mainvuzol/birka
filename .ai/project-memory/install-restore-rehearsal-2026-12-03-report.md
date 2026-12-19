@@ -186,7 +186,9 @@ own branch ([report](managers-guide-screens-2026-12-03-report.md)).
 - **A real count:** a parser's real files on a phone (release checklist,
   row 26), a list of thousands of lines.
 - **An older or a larger copy:** the newest night of a small shop; restoring
-  onto newer code, where step 5 migrates.
+  onto newer code, where step 5 migrates. Onto newer code rehearsed on
+  2026-12-19, a night of `0040` onto `0041`'s code
+  ([report](older-night-failed-disk-rehearsal-2026-12-19-report.md)).
 - **An update and going back:** rehearsed on 2026-10-09. What `0041` means
   for them is written from the code, not rehearsed (release checklist,
   row 14).

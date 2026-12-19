@@ -90,7 +90,9 @@ None in the app's code. What the run shows:
 - **Goods under consignment** («Під реалізацію»): the same lot rules as
   borrowed goods, not run. Rehearsed on 2026-12-11, the same report.
 - **Pages:** «Позичене», the stocktake and «Магазини» were not seen on
-  phones.
+  phones. The stocktake left open, continued and finished by `MAIN`'s
+  manager on her phone on 2026-12-19
+  ([report](archived-store-phones-rehearsal-2026-12-19-report.md)).
 - **The stocktake's message sent:** no Telegram here; it was read queued.
 
 ## CI

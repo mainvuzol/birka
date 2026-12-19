@@ -357,7 +357,7 @@ What each message means, for whoever looks after the server:
 | The bot says | Look at |
 |---|---|
 | the app's server does not answer | `docker compose ps` and `docker compose logs --since 15m api`: a setting the API refuses to start with is named in its last lines |
-| the database does not answer | `docker compose ps db`, `docker compose logs --since 15m db`, and the disk (`df -h /`). If `docker compose logs --since 15m api` says `InvalidPasswordError` or `InsufficientPrivilegeError` beside `database.unreachable`, the database answers but refuses the API's role: missing, as after a restore, or without its rights, or with a password not the one in `.env`. Then `docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role`. No `db` line in `docker compose ps` and no `birka_db_data` in `docker volume ls`: the database is gone with its disk — [going back, 3](#going-back), on the same server, the database lost |
+| the database does not answer | `docker compose ps db`, `docker compose logs --since 15m db`, and the disk (`df -h /`). If `docker compose logs --since 15m api` says `InvalidPasswordError` or `InsufficientPrivilegeError` beside `database.unreachable`, the database answers but refuses the API's role: missing, as after a restore, or without its rights, or with a password not the one in `.env`. Then `docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role`. No `db` line in `docker compose ps` and no `birka_db_data` in `docker volume ls`: the database is gone with its disk. `db` `Restarting` in `docker compose ps`, its log ending in a `FATAL` line about its files («database files are incompatible with server»), `birka_db_data` still listed: its files are broken (rehearsed 2026-12-19). Either way, [going back, 3](#going-back), on the same server, the database lost |
 | the database is not updated for this version | the migration was not run, or failed: [a new version](#a-new-version) |
 | the disk is running out | `docker system df`, then `docker image prune -f && docker builder prune -f --filter until=720h`; the backups directory; a night that kept failing keeps every copy (backup runbook) |
 | nobody can sign in, maybe the clock | `timedatectl`: `System clock synchronized: yes` |
@@ -590,7 +590,7 @@ proves the till.
 | Is it up? | `docker compose ps` (the api says `healthy`), and `curl -fsS https://<domain>/api/v1/ready`. `backup-watch` asks the same every minute and the bot tells the owner and the administrators ([step 8a](#8a-being-told-when-something-fails)). |
 | The API's log | `docker compose logs --since 1h api`. Each service keeps at most 5 × 10 MB. A request is logged without its query string, so a debt search by name or phone never reaches it; it shows the seller's address. Every line of a request carries its `request_id`. |
 | A seller's «Номер запиту» | the first 8 characters of a `request_id`: `docker compose logs api \| grep <them>` finds the request and its error. |
-| A page left open past its session | A seller stays signed in 12 hours (owner, 2026-10-03). After that the page's next request says «Сесію завершено. Закрийте Бірку й відкрийте знову кнопкою в боті.», and «Незавершене збережено.» when the phone keeps an operation. Reopened from the bot's button, it signs in and sends what it kept, once. It never signs in again by itself (rehearsed with a session of 180 s, 2026-12-04). |
+| A page left open past its session | A seller stays signed in 12 hours (owner, 2026-10-03). After that the page's next request says «Сесію завершено. Закрийте Бірку й відкрийте знову кнопкою в боті.», and «Незавершене збережено.» when the phone keeps an operation. Reopened from the bot's button, it signs in and sends what it kept, once. It never signs in again by itself (rehearsed with a session of 180 s, 2026-12-04). A page reloaded over an hour after its launch sends that launch again and is refused (`identity.sign_in_refused`, `expired`); it says «Відкрийте застосунок знову кнопкою в боті вашого магазину.», and the bot's button signs in (rehearsed 2026-12-19, [report](past-six-old-launch-rehearsal-2026-12-19-report.md)). |
 | A broken screen | the app notes it in the API's log as `client.error`: which screen, which error, the version and the request's number, nothing about the person. `docker compose logs api \| grep client.error`. |
 | The watcher | `docker compose logs --since 1h backup-watch`. `backup_watch.server_trouble` is a trouble told; `checked_in` / `check_in_withheld` the outside check-in; `bot_token_refused` a bot token Telegram no longer accepts; `idempotency_purged` the hourly cleanup. |
 | Last night's backup | `docker compose run --rm backup-watch python -m scripts.backup_watch --status` (exit 0 only if OK). The owner sees the same in the app. |
@@ -1061,12 +1061,21 @@ outage's paper sale and return; reopened, it was the new page.)
      2026-12-07, [report](restore-gaps-rehearsal-2026-12-07-report.md)).
      `docker compose ps` has no `db` line while the API stays `healthy`,
      readiness says `database`, and `docker volume ls` has no
-     `birka_db_data`. Go back whole from the owner's newest night by the
-     block above, with two changes. Leave out its first line: `ops` would
+     `birka_db_data`. Or its files are broken, the volume still there
+     (rehearsed 2026-12-19,
+     [report](older-night-failed-disk-rehearsal-2026-12-19-report.md)):
+     `docker compose ps` lists `db` as `Restarting`, the API stays
+     `healthy`, readiness says `database`, and
+     `docker compose logs --since 15m db` ends with a `FATAL` line about
+     its files («database files are incompatible with server» there). Go
+     back whole from the owner's newest night by the block above, with two
+     changes; its `rm -sf db` and `docker volume rm` take the broken files
+     away. Leave out its first line: with the volume gone `ops` would
      start a new, empty database and back it up — a night of 0 rows whose
      drill fails, written to `backups/`, collected by the owner's computer
      as the newest, and skipped by restoring for real's step 1 only because
-     its drill failed. At its first `# here` there is nothing to list: the
+     its drill failed. Over broken files it is refused at once, «dependency
+     failed to start», and writes nothing. At its first `# here` there is nothing to list: the
      owner repeats what they remember, and the people's list is read to
      them before `up -d`, as restoring for real's steps 7 and 8 say for the
      old database gone. The rest holds as printed. Of restoring for real's

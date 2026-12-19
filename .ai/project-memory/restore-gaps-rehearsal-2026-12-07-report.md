@@ -198,6 +198,8 @@ unsure.
   next ([report](outage-return-payment-close-rehearsal-2026-12-13-report.md)).
 - **A failed disk that leaves the database's container restarting** over a
   broken data directory: here the container went with its volume.
+  Rehearsed on 2026-12-19, `pg_control` zeroed
+  ([report](older-night-failed-disk-rehearsal-2026-12-19-report.md)).
 - **The server's whole disk lost**, `backups/` and the code with it: that is
   a new server (2026-12-06).
 - **Pages:** the phones were the API through Caddy, as in the restore
