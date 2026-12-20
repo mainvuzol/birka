@@ -96,6 +96,9 @@ The sizes are the rehearsal's own.
 - **A store blocked rather than archived:** the same refusal before the
   lookup, read from the code, not run.
 - **A seller's or manager's phone:** only the network's owner here.
+  Both rehearsed on 2026-12-20, on a manager's phone with her store
+  blocked: held the same way, behind the store's plate
+  ([report](blocked-set-off-manager-rehearsal-2026-12-20-report.md)).
 - **A store that never trades again:** the set-off stays kept on the phone.
   Nothing tells the owner to cancel it.
 - **A phone in Telegram:** Chromium pages, as before.

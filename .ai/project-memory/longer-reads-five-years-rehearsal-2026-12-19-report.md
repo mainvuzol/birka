@@ -111,19 +111,24 @@ The API's log said why:
   to 20 customers, so a shop reaches it only with years of named debts: the
   watcher stopped for years, or a customer under one phone with several
   debts a day. Not changed here: a fix of its own, to look them up in
-  parts.
+  parts. Fixed later by PR #317 (2026-12-20).
 - **A read past 20 s reads to the phone as an outage.** The page said
   «Сервер не відповідає. Продавайте на папері…» while the server was up,
   busy with that read. That is the phone's rule as built (`api.ts`: the
   20 s timeout is noted as no answer). Each debt on the page costs the
   server a few queries of its own (`credit/service.py`, `view`), so the
   page's time grows with its debts: 3 s at 3 650.
+  Rehearsed again on 2026-12-20, after PR #317: the same page before the
+  erasure took 17 s at main and 3 s with a fix that reads a page's debts
+  in a few queries ([report](written-off-over-years-rehearsal-2026-12-20-report.md)).
 
 ## Not rehearsed
 
 - **«+ ще 17» and «Показати ще»** on these screens: not pressed.
 - **«Списані» over years:** a written-off debt keeps its customer 3
   years. The rehearsal wrote none off.
+  Rehearsed on 2026-12-20: erased past 3 years with its reason, kept
+  within ([report](written-off-over-years-rehearsal-2026-12-20-report.md)).
 - **A real shop's mix:** one day's pattern, copied, the same debtors every
   day.
 - **A phone in Telegram, or on a mobile network; a hosting's disk and
