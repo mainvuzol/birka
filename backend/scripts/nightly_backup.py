@@ -26,6 +26,14 @@ night the same way, whatever `--allow-plaintext` says: the copy is still
 made and proven, kept unencrypted, and the owner hears of it that night,
 not when the nights stop coming (key-mistakes rehearsal, 2026-12-19).
 
+Each night also reads again every earlier night still kept here, against the
+SHA-256 its manifest wrote. One that no longer matches, or is gone, fails the
+night (`kept_damaged`), naming it: the owner hears of it that night, and, as
+on any failed night, nothing is deleted until someone removes that night's
+files. Before, a copy damaged on the server after its night was noticed by
+nothing here, and every collection of it failed (server-copy-damaged
+rehearsal, 2026-12-19).
+
 Every night ends with `last-run.json` in the directory, and with one row in
 the database's `backup_run` — the only thing it ever writes there — which is
 how the owner's «Резервні копії» section and the Telegram warning learn of it
@@ -130,6 +138,46 @@ def backups_in(directory: Path) -> list[Backup]:
             )
         )
     return sorted(backups, key=lambda backup: backup.taken_at)
+
+
+def stem_of(backup: Backup) -> str:
+    return f"birka-{backup.taken_at:%Y%m%dT%H%M%SZ}"
+
+
+def damage_of(directory: Path, backup: Backup) -> str | None:
+    """Why `backup`'s archive is no longer the one its night wrote, or None.
+
+    The archive its manifest names — the encrypted one once there is one,
+    else the plaintext a night that was not encrypted kept — is read again
+    and its SHA-256 compared with the manifest's. A manifest that records
+    no sum has nothing to compare: that night is not checked.
+    """
+    manifest_path = directory / f"{stem_of(backup)}.json"
+    if not manifest_path.is_file():
+        return None
+    try:
+        manifest = json.loads(manifest_path.read_text())
+    except (OSError, ValueError):
+        return f"{manifest_path.name}: cannot be read"
+    if not isinstance(manifest, dict):
+        return f"{manifest_path.name}: cannot be read"
+    if manifest.get("encrypted_archive") and manifest.get("encrypted_sha256"):
+        name, recorded = manifest["encrypted_archive"], manifest["encrypted_sha256"]
+    elif manifest.get("archive") and manifest.get("archive_sha256"):
+        name, recorded = manifest["archive"], manifest["archive_sha256"]
+    else:
+        return None
+    # A name in this directory, whatever the manifest says.
+    archive = directory / Path(str(name)).name
+    if not archive.is_file():
+        return f"{archive.name}: missing"
+    try:
+        found = sha256(archive)
+    except OSError as error:
+        return f"{archive.name}: cannot be read: {error}"
+    if found != recorded:
+        return f"{archive.name}: its SHA-256 is no longer the one its night wrote"
+    return None
 
 
 def to_keep(backups: list[Backup], now: datetime) -> set[datetime]:
@@ -271,8 +319,9 @@ async def nightly(
     # One `{"step", "detail"}` for each step that failed, in the order they
     # ran: `still_running` when the night before had not finished,
     # `key_invalid` when the key set is not one, `backup`, `drill` (with the
-    # failed `checks`), `encrypt`, `key`, and `record` when the night could
-    # not be written to the database.
+    # failed `checks`), `encrypt`, `key`, `kept_damaged` (with the `nights`
+    # whose archives no longer match), and `record` when the night could not
+    # be written to the database.
     problems: list[dict[str, Any]] = result["problems"]
     # Every failure below is reported in last-run.json; none is hidden, and
     # none is raised past it, so the night always leaves its record.
@@ -389,6 +438,20 @@ async def _night(
                 "step": "key",
                 "detail": "not encrypted: BIRKA_BACKUP_AGE_RECIPIENTS is not set, and copies "
                 "leave the server only encrypted (owner decision, 2026-09-30)",
+            }
+        )
+
+    # The nights kept from before, each read again (server-copy-damaged
+    # rehearsal, 2026-12-19). Tonight's was just proven by its drill.
+    earlier = [backup for backup in backups_in(out) if stem_of(backup) != stem]
+    damaged = [(backup, found) for backup in earlier if (found := damage_of(out, backup))]
+    result["earlier_checked"] = len(earlier)
+    if damaged:
+        problems.append(
+            {
+                "step": "kept_damaged",
+                "nights": [backup.taken_at.isoformat() for backup, _ in damaged],
+                "detail": "; ".join(found for _, found in damaged),
             }
         )
 

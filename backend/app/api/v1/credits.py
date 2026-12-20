@@ -250,7 +250,10 @@ async def list_debts(
     status: CreditStatus | None = None,
     query: Annotated[CleanText, Query(max_length=200)] = "",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As far as cash's and orders' lists: a store's paid debts, each erased
+    # one a row of its own, pass 10 000 in a few years («Показати ще» over
+    # five years, rehearsed 2026-12-20).
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> CreditPage:
     """The store's debts, newest first; `status=OPEN` for those still owed."""
     views, has_more = await service.list_credits(
@@ -274,7 +277,8 @@ async def list_customers(
     status: CreditStatus | None = None,
     query: Annotated[CleanText, Query(max_length=200)] = "",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As `list_debts`'s.
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
     elsewhere: bool = False,
 ) -> CustomerPage:
     """The store's debts by customer: one phone is one customer (owner

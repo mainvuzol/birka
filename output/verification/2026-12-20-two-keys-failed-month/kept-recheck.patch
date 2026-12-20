@@ -1,0 +1,398 @@
+diff --git a/backend/app/modules/backups/models.py b/backend/app/modules/backups/models.py
+index e000b47..c42eb93 100644
+--- a/backend/app/modules/backups/models.py
++++ b/backend/app/modules/backups/models.py
+@@ -79,7 +79,8 @@ class BackupRun(UUIDPrimaryKey, TimestampMixin, Base):
+ 
+     `problems` is the night's own list: `{"step", "detail"}` for each step
+     that failed — `still_running`, `key_invalid`, `backup`, `drill` (with
+-    the failed `checks`), `encrypt`, `key` or `record`. A night is `ok`
++    the failed `checks`), `encrypt`, `key`, `kept_damaged` (with the
++    `nights` whose archives no longer match) or `record`. A night is `ok`
+     exactly when the list is empty.
+     """
+ 
+diff --git a/backend/app/modules/backups/status.py b/backend/app/modules/backups/status.py
+index deeebe5..f1729e8 100644
+--- a/backend/app/modules/backups/status.py
++++ b/backend/app/modules/backups/status.py
+@@ -14,6 +14,7 @@ from dataclasses import dataclass
+ from datetime import datetime, timedelta
+ from enum import StrEnum
+ from typing import Any
++from zoneinfo import ZoneInfo
+ 
+ from app.modules.backups.models import AlertKind, BackupRun
+ 
+@@ -24,6 +25,8 @@ DUE = timedelta(hours=26)
+ REMIND_EVERY = timedelta(hours=24)
+ 
+ SECTION = "Подробиці — у застосунку, розділ «Резервні копії»."
++# A night's date as the shop reads it.
++SHOP_ZONE = ZoneInfo("Europe/Kyiv")
+ 
+ # What each check of `scripts.restore_drill` means to the owner.
+ CHECKS: Mapping[str, str] = {
+@@ -81,6 +84,9 @@ def reasons(problems: Iterable[Mapping[str, Any]]) -> list[str]:
+         elif step == "key_invalid":
+             # Words to be confirmed by the owner (owner pack № 111).
+             said.append("Ключ власника на сервері записано з помилкою, тож копію не зашифровано.")
++        elif step == "kept_damaged":
++            # Words to be confirmed by the owner (owner pack № 112).
++            said.append(damaged_text(problem.get("nights") or []))
+         elif step == "still_running":
+             # The previous night still held the lock: two nights never run
+             # side by side on a small disk.
+@@ -90,6 +96,32 @@ def reasons(problems: Iterable[Mapping[str, Any]]) -> list[str]:
+     return said
+ 
+ 
++def damaged_text(nights: Iterable[str]) -> str:
++    """An earlier copy found damaged on the server, by its night's date."""
++    days = []
++    for night in nights:
++        try:
++            day = f"{datetime.fromisoformat(night).astimezone(SHOP_ZONE):%d.%m.%Y}"
++        except (TypeError, ValueError):
++            continue
++        if day not in days:
++            days.append(day)
++    if not days:
++        return (
++            "Одна з копій на сервері пошкоджена: з неї вже не відновитися. "
++            "Видаліть її з сервера за інструкцією з резервних копій."
++        )
++    if len(days) == 1:
++        return (
++            f"Копія за {days[0]} на сервері пошкоджена: з неї вже не відновитися. "
++            "Видаліть її з сервера за інструкцією з резервних копій."
++        )
++    return (
++        f"Копії за {', '.join(days[:-1])} і {days[-1]} на сервері пошкоджені: з них уже не "
++        "відновитися. Видаліть їх з сервера за інструкцією з резервних копій."
++    )
++
++
+ def hours_since(moment: datetime, now: datetime) -> int:
+     return int((now - moment).total_seconds() // 3600)
+ 
+diff --git a/backend/scripts/nightly_backup.py b/backend/scripts/nightly_backup.py
+index dba3a04..242d8b3 100644
+--- a/backend/scripts/nightly_backup.py
++++ b/backend/scripts/nightly_backup.py
+@@ -26,6 +26,14 @@ night the same way, whatever `--allow-plaintext` says: the copy is still
+ made and proven, kept unencrypted, and the owner hears of it that night,
+ not when the nights stop coming (key-mistakes rehearsal, 2026-12-19).
+ 
++Each night also reads again every earlier night still kept here, against the
++SHA-256 its manifest wrote. One that no longer matches, or is gone, fails the
++night (`kept_damaged`), naming it: the owner hears of it that night, and, as
++on any failed night, nothing is deleted until someone removes that night's
++files. Before, a copy damaged on the server after its night was noticed by
++nothing here, and every collection of it failed (server-copy-damaged
++rehearsal, 2026-12-19).
++
+ Every night ends with `last-run.json` in the directory, and with one row in
+ the database's `backup_run` — the only thing it ever writes there — which is
+ how the owner's «Резервні копії» section and the Telegram warning learn of it
+@@ -132,6 +140,46 @@ def backups_in(directory: Path) -> list[Backup]:
+     return sorted(backups, key=lambda backup: backup.taken_at)
+ 
+ 
++def stem_of(backup: Backup) -> str:
++    return f"birka-{backup.taken_at:%Y%m%dT%H%M%SZ}"
++
++
++def damage_of(directory: Path, backup: Backup) -> str | None:
++    """Why `backup`'s archive is no longer the one its night wrote, or None.
++
++    The archive its manifest names — the encrypted one once there is one,
++    else the plaintext a night that was not encrypted kept — is read again
++    and its SHA-256 compared with the manifest's. A manifest that records
++    no sum has nothing to compare: that night is not checked.
++    """
++    manifest_path = directory / f"{stem_of(backup)}.json"
++    if not manifest_path.is_file():
++        return None
++    try:
++        manifest = json.loads(manifest_path.read_text())
++    except (OSError, ValueError):
++        return f"{manifest_path.name}: cannot be read"
++    if not isinstance(manifest, dict):
++        return f"{manifest_path.name}: cannot be read"
++    if manifest.get("encrypted_archive") and manifest.get("encrypted_sha256"):
++        name, recorded = manifest["encrypted_archive"], manifest["encrypted_sha256"]
++    elif manifest.get("archive") and manifest.get("archive_sha256"):
++        name, recorded = manifest["archive"], manifest["archive_sha256"]
++    else:
++        return None
++    # A name in this directory, whatever the manifest says.
++    archive = directory / Path(str(name)).name
++    if not archive.is_file():
++        return f"{archive.name}: missing"
++    try:
++        found = sha256(archive)
++    except OSError as error:
++        return f"{archive.name}: cannot be read: {error}"
++    if found != recorded:
++        return f"{archive.name}: its SHA-256 is no longer the one its night wrote"
++    return None
++
++
+ def to_keep(backups: list[Backup], now: datetime) -> set[datetime]:
+     """The owner's retention, as a set of the nights it keeps.
+ 
+@@ -271,8 +319,9 @@ async def nightly(
+     # One `{"step", "detail"}` for each step that failed, in the order they
+     # ran: `still_running` when the night before had not finished,
+     # `key_invalid` when the key set is not one, `backup`, `drill` (with the
+-    # failed `checks`), `encrypt`, `key`, and `record` when the night could
+-    # not be written to the database.
++    # failed `checks`), `encrypt`, `key`, `kept_damaged` (with the `nights`
++    # whose archives no longer match), and `record` when the night could not
++    # be written to the database.
+     problems: list[dict[str, Any]] = result["problems"]
+     # Every failure below is reported in last-run.json; none is hidden, and
+     # none is raised past it, so the night always leaves its record.
+@@ -392,6 +441,20 @@ async def _night(
+             }
+         )
+ 
++    # The nights kept from before, each read again (server-copy-damaged
++    # rehearsal, 2026-12-19). Tonight's was just proven by its drill.
++    earlier = [backup for backup in backups_in(out) if stem_of(backup) != stem]
++    damaged = [(backup, found) for backup in earlier if (found := damage_of(out, backup))]
++    result["earlier_checked"] = len(earlier)
++    if damaged:
++        problems.append(
++            {
++                "step": "kept_damaged",
++                "nights": [backup.taken_at.isoformat() for backup, _ in damaged],
++                "detail": "; ".join(found for _, found in damaged),
++            }
++        )
++
+     result["ok"] = not problems
+     # Only after a good night: a failing job must never delete the copies
+     # that came before it.
+diff --git a/backend/tests/integration/test_backup_restore_drill.py b/backend/tests/integration/test_backup_restore_drill.py
+index 49c1041..c9ae27f 100644
+--- a/backend/tests/integration/test_backup_restore_drill.py
++++ b/backend/tests/integration/test_backup_restore_drill.py
+@@ -451,6 +451,82 @@ async def test_a_night_with_a_key_copied_wrong_fails_keeps_its_copy_and_deletes_
+     assert night["problems"] == result["problems"]
+ 
+ 
++@pytest.mark.parametrize("sealed", [False, True], ids=["plaintext", "encrypted"])
++async def test_a_night_finding_an_earlier_copy_damaged_fails_names_it_and_deletes_nothing(
++    source, tmp_path, sealed
++):
++    """A copy damaged on the server after its night was noticed by nothing
++    there: that night and every night after said ok (server-copy-damaged
++    rehearsal, 2026-12-19). Each night now reads the earlier ones again. One
++    that no longer matches its manifest fails the night, named; as on any
++    failed night, nothing is deleted. Once its files are deleted on the
++    server, as the runbook says, the next night holds and keeps the policy."""
++    database, _ = source
++    server = Database(os.environ["BIRKA_TEST_DATABASE_URL"])
++    recipients: list[str] = []
++    if sealed:
++        age = _age_or_skip()
++        identity = tmp_path / "owner-key.txt"
++        await run(age.with_name("age-keygen"), "-o", str(identity))
++        recipient = re.search(r"age1[0-9a-z]{58}", identity.read_text())
++        assert recipient
++        recipients = [recipient.group(0)]
++    out = tmp_path / "backups"
++    out.mkdir()
++    # In the past, each night: a night records when it finished, never before it started.
++    first_at = (datetime.now(UTC) - timedelta(days=3)).replace(microsecond=0)
++
++    async def night(days: int) -> dict:
++        return await nightly(
++            database,
++            server,
++            out,
++            recipients=recipients,
++            allow_plaintext=not sealed,
++            now=first_at + timedelta(days=days),
++        )
++
++    first = await night(0)
++    assert first["ok"], first["problems"]
++    assert first["archive"].endswith(".dump.age" if sealed else ".dump")
++    damaged = out / first["archive"]
++    data = bytearray(damaged.read_bytes())
++    data[len(data) // 2] ^= 0xFF
++    damaged.write_bytes(bytes(data))
++    old = _old_night(out)
++
++    second = await night(1)
++
++    assert not second["ok"]
++    assert second["problems"] == [
++        {
++            "step": "kept_damaged",
++            "nights": [first_at.isoformat()],
++            "detail": f"{first['archive']}: its SHA-256 is no longer the one its night wrote",
++        }
++    ]
++    # The first night, and the old one, whose manifest records no sum.
++    assert second["earlier_checked"] == 2
++    assert second["drill"]["ok"] is True
++    assert (out / second["archive"]).exists(), "the night's own copy is made and kept"
++    assert second["pruned"] == []
++    assert damaged.exists() and old.exists()
++    nights = await recorded(database)
++    assert [night["ok"] for night in nights] == [True, False]
++    assert nights[-1]["problems"] == second["problems"]
++
++    # The administrator deletes the damaged night's files on the server.
++    stem = first["archive"].removesuffix(".age").removesuffix(".dump")
++    for path in out.glob(f"{stem}.*"):
++        path.unlink()
++    third = await night(2)
++
++    assert third["ok"], third["problems"]
++    assert third["earlier_checked"] == 2
++    assert "birka-20250105T030000Z.dump.age" in third["pruned"]
++    assert (out / second["archive"]).exists()
++
++
+ async def test_a_night_whose_drill_fails_keeps_its_backup_and_deletes_nothing(source, tmp_path):
+     """A drill failing on the data has found a problem in the data; the copy is
+     still the best there is, and the copies before it must survive."""
+diff --git a/backend/tests/unit/test_backup_retention.py b/backend/tests/unit/test_backup_retention.py
+index 8d60eec..25afa0b 100644
+--- a/backend/tests/unit/test_backup_retention.py
++++ b/backend/tests/unit/test_backup_retention.py
+@@ -8,9 +8,11 @@ from datetime import UTC, datetime, timedelta
+ from pathlib import Path
+ 
+ import pytest
++from scripts.backup_database import sha256
+ from scripts.nightly_backup import (
+     Backup,
+     backups_in,
++    damage_of,
+     months_before,
+     prune,
+     recipients_from,
+@@ -197,6 +199,76 @@ def test_prune_lets_a_night_failed_at_encryption_go_with_the_daily_nights(tmp_pa
+     assert all(b.sealed for b in left)
+ 
+ 
++def write_recorded_night(directory: Path, moment: datetime, *, sealed: bool = True) -> Path:
++    """A night as the script leaves it: its archive, and its manifest with
++    the archive's SHA-256 — the encrypted one's once it was encrypted."""
++    stem = f"birka-{moment:%Y%m%dT%H%M%SZ}"
++    manifest: dict[str, object] = {"archive": f"{stem}.dump", "archive_sha256": "0" * 64}
++    if sealed:
++        archive = directory / f"{stem}.dump.age"
++        archive.write_bytes(b"sealed, as age wrote it")
++        manifest |= {"encrypted_archive": archive.name, "encrypted_sha256": sha256(archive)}
++    else:
++        archive = directory / f"{stem}.dump"
++        archive.write_bytes(b"the whole database")
++        manifest["archive_sha256"] = sha256(archive)
++    (directory / f"{stem}.json").write_text(json.dumps(manifest))
++    (directory / f"{stem}.drill.json").write_text(json.dumps({"ok": True}))
++    return archive
++
++
++def only_night(directory: Path) -> Backup:
++    [backup] = backups_in(directory)
++    return backup
++
++
++@pytest.mark.parametrize("sealed", [True, False])
++def test_a_night_whose_archive_is_as_its_manifest_wrote_is_whole(tmp_path, sealed):
++    write_recorded_night(tmp_path, at("2026-12-12T03:00:00"), sealed=sealed)
++    assert damage_of(tmp_path, only_night(tmp_path)) is None
++
++
++@pytest.mark.parametrize("sealed", [True, False])
++def test_a_night_whose_archive_changed_after_its_night_is_damaged(tmp_path, sealed):
++    """4 KiB zeroed on the server's disk, as the 2026-12-19 rehearsal did:
++    the encrypted archive, or the plaintext a night not encrypted kept."""
++    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"), sealed=sealed)
++    archive.write_bytes(archive.read_bytes()[:4] + b"\0" * 8)
++    assert damage_of(tmp_path, only_night(tmp_path)) == (
++        f"{archive.name}: its SHA-256 is no longer the one its night wrote"
++    )
++
++
++def test_a_night_whose_archive_is_gone_is_damaged(tmp_path):
++    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
++    archive.unlink()
++    (tmp_path / "birka-20261212T030000Z.dump").write_bytes(b"not the archive its manifest names")
++    assert damage_of(tmp_path, only_night(tmp_path)) == f"{archive.name}: missing"
++
++
++def test_a_night_whose_manifest_cannot_be_read_is_damaged(tmp_path):
++    write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
++    (tmp_path / "birka-20261212T030000Z.json").write_text('{"encrypted_sha256": ')
++    assert damage_of(tmp_path, only_night(tmp_path)) == (
++        "birka-20261212T030000Z.json: cannot be read"
++    )
++
++
++def test_a_night_whose_manifest_records_no_sum_is_not_checked(tmp_path):
++    write_night(tmp_path, at("2026-12-12T03:00:00"))
++    assert damage_of(tmp_path, only_night(tmp_path)) is None
++
++
++def test_an_archive_is_only_ever_looked_for_beside_its_manifest(tmp_path):
++    """A manifest's name is a name in this directory, never a path."""
++    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
++    manifest = tmp_path / "birka-20261212T030000Z.json"
++    written = json.loads(manifest.read_text())
++    written["encrypted_archive"] = f"../elsewhere/{archive.name}"
++    manifest.write_text(json.dumps(written))
++    assert damage_of(tmp_path, only_night(tmp_path)) is None
++
++
+ def test_only_age_public_keys_are_accepted_as_recipients():
+     key = "age1" + "q" * 58
+     assert recipients_from(f" {key},{key} ") == [key, key]
+diff --git a/backend/tests/unit/test_backup_status.py b/backend/tests/unit/test_backup_status.py
+index fdef0d7..f00dd98 100644
+--- a/backend/tests/unit/test_backup_status.py
++++ b/backend/tests/unit/test_backup_status.py
+@@ -69,6 +69,36 @@ def test_every_step_is_worded_for_the_owner():
+     ]
+ 
+ 
++def test_an_earlier_copy_found_damaged_is_named_by_its_nights_date_in_kyiv():
++    """A night reads its earlier copies again (server-copy-damaged rehearsal,
++    2026-12-19); one that no longer matches is named by the shop's date of
++    its night, as the owner reads dates (owner pack № 112)."""
++    # 23:30 UTC on the 11th is 01:30 in Kyiv on the 12th.
++    one = {"step": "kept_damaged", "nights": ["2026-12-11T23:30:00+00:00"], "detail": "…"}
++    two = {
++        "step": "kept_damaged",
++        "nights": [
++            "2026-12-01T03:00:00+00:00",
++            "2026-12-12T03:00:00+00:00",
++            "2026-12-14T03:00:00+00:00",
++        ],
++        "detail": "…",
++    }
++    unnamed = {"step": "kept_damaged", "nights": ["not a time"], "detail": "…"}
++    assert reasons([one, two, unnamed]) == [
++        "Копія за 12.12.2026 на сервері пошкоджена: з неї вже не відновитися. "
++        "Видаліть її з сервера за інструкцією з резервних копій.",
++        "Копії за 01.12.2026, 12.12.2026 і 14.12.2026 на сервері пошкоджені: з них уже не "
++        "відновитися. Видаліть їх з сервера за інструкцією з резервних копій.",
++        "Одна з копій на сервері пошкоджена: з неї вже не відновитися. "
++        "Видаліть її з сервера за інструкцією з резервних копій.",
++    ]
++    alert = alert_for(night(problems=[one]), NOW, None)
++    assert alert is not None
++    assert alert.kind is AlertKind.FAILED
++    assert "Копія за 12.12.2026 на сервері пошкоджена" in alert.text
++
++
+ def test_a_night_that_found_the_previous_one_still_running_says_so():
+     """The nightly job does not start beside a night that still holds its
+     lock; that night is a failed one, and the owner hears why."""

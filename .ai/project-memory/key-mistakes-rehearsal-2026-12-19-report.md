@@ -112,6 +112,9 @@ words «Ключ власника на сервері записано з пом
 ## Not rehearsed
 
 - **Two recipients in `.env`** (the owner's and another's): not tried.
+  Rehearsed on 2026-12-20: by a comma or a space, each night encrypted to
+  both, each private key opening it alone
+  ([report](two-keys-failed-month-rehearsal-2026-12-20-report.md)).
 - **The failed night's files leaving:** read from the code
   (`nightly_backup.py`, `to_keep`), not waited for. Every night is kept 7
   days, and each month's first night whose drill passed is kept 3 months.
@@ -123,6 +126,10 @@ words «Ключ власника на сервері записано з пом
   Fixed later (PR #316, 2026-12-20): a month's night is its first one
   encrypted and proven; a night that failed at encryption leaves after its
   7 days.
+  Rehearsed on 2026-12-20, with 1 November's night failed at encryption:
+  the next good night deleted it, plaintext and all, and kept 2
+  November's, encrypted, as the month's
+  ([report](two-keys-failed-month-rehearsal-2026-12-20-report.md)).
 - **The message sent by a real bot:** this stand has none. It was read
   where the watcher queues it, `PENDING`.
 

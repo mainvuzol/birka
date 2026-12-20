@@ -46,9 +46,16 @@ and the [alerts report](m1-028-backup-alerts-report.md).
    `birka-<time>.drill.json`.
 3. **Encrypt** the archive to the owner's key as `birka-<time>.dump.age`, and
    delete the plaintext. The server can make a copy it can never read back.
-4. **Keep what the policy keeps**, and delete the rest. Only files this
+4. **Read every earlier night again.** Each night still in `backups/` has
+   its archive's SHA-256 compared with its manifest's: the encrypted one,
+   or the plaintext a night that was not encrypted kept. One that no
+   longer matches, or is gone, fails the night (`kept_damaged`, naming that
+   night), and the owner is told that night (since 2026-12-20; before,
+   nothing on the server noticed,
+   [report](server-copy-damaged-rehearsal-2026-12-19-report.md)).
+5. **Keep what the policy keeps**, and delete the rest. Only files this
    script named; never the newest; **never on a night that failed**.
-5. **Write `last-run.json`, and the night's row in `backup_run`** — the one
+6. **Write `last-run.json`, and the night's row in `backup_run`** — the one
    thing the job writes to the database, and what the owner's section and
    the Telegram message read. A night that cannot write its row has not
    held. Exit 0 only if every step held.
@@ -130,6 +137,12 @@ In `infra/.env`:
 ```
 BIRKA_BACKUP_AGE_RECIPIENTS=age1…the owner's public key…
 ```
+
+More than one public key may be given, by a comma or a space between them.
+Every night is then encrypted to each, and each private key opens it alone
+(rehearsed 2026-12-20,
+[report](two-keys-failed-month-rehearsal-2026-12-20-report.md)). Whose keys
+these are is the owner's choice.
 
 Then:
 
@@ -250,14 +263,24 @@ by date on every run, also one that failed, and a failed run says why:
   said and fails the same way. Deleting its files here then ends it: that
   night is gone from here as well (rehearsed 2026-12-19, [report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
   If it comes back damaged, the server's own copy was damaged after its
-  night, and nothing on the server notices: that night and its drill still
-  say ok. Every run fails until that copy is gone from the server. The
-  server deletes it with its night: after 7 days, or after 3 months if it
-  was the month's first. Or the administrator deletes that night's files
-  there (`rm /srv/birka/infra/backups/birka-<time>.*`); then delete them
-  here and run again. Meanwhile restoring for real takes the night before
-  (step 2) (rehearsed 2026-12-19,
+  night. Every run fails until that copy is gone from the server. Since
+  2026-12-20 the server's next night finds it too: that night fails
+  (`kept_damaged`, the night named in `last-run.json`), and the owner is
+  told «Копія за <дата> на сервері пошкоджена: з неї вже не відновитися.
+  Видаліть її з сервера за інструкцією з резервних копій.» (words to be
+  confirmed, owner pack № 112). As on any failed night, nothing is deleted
+  on the server, and every night after fails the same way, until the
+  administrator deletes that night's files there (`rm
+  /srv/birka/infra/backups/birka-<time>.*`); then delete them here and run
+  again. The next night holds and deletes what the policy no longer keeps.
+  Before 2026-12-20 nothing on the server noticed: that night and its drill
+  still said ok, and the server deleted the copy with its night, after 7
+  days, or after 3 months if it was the month's first. Meanwhile restoring
+  for real takes the night before (step 2) (rehearsed 2026-12-19,
   [report](server-copy-damaged-rehearsal-2026-12-19-report.md)).
+  A night damaged on the server after the owner's computer collected it is
+  told the same way, though the copy here is whole: the collector never
+  fetches a night it has.
 
 A copy moved elsewhere by hand is the owner's to delete.
 

@@ -217,6 +217,17 @@ daily, 7 days plus 3 monthly, encrypted, collected by the owner's machine.
   - **Not run in production and not sent to a real Telegram.** The Telegram
     client is tested against Telegram's own answers played back, not the
     network.
+- **A copy damaged on the server stops the server's pruning until someone
+  acts** (since 2026-12-20). Each night reads every earlier night's archive
+  again; a damaged one fails the night, named, and the owner is told. As on
+  any failed night nothing is deleted, so every night fails the same way and
+  `backups/` grows by a night a day until the administrator deletes that
+  night's files (runbook, «What a night does», step 4). Meanwhile the
+  owner's screen shows the night failed and «last good copy» as the night
+  before the damage was found, though each night's own copy was made,
+  proven and kept. Chosen over pruning past it: a damage is told every night
+  until it is dealt with, and nothing the owner may still need is deleted
+  while a copy is damaged. The words wait for the owner (owner pack № 112).
 - **A restore loses up to a day.** No WAL archiving exists; the owner chose a
   daily backup knowing this.
 - **The owner's private key is the only way to read any backup.** Lose every

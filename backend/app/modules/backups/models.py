@@ -79,7 +79,8 @@ class BackupRun(UUIDPrimaryKey, TimestampMixin, Base):
 
     `problems` is the night's own list: `{"step", "detail"}` for each step
     that failed — `still_running`, `key_invalid`, `backup`, `drill` (with
-    the failed `checks`), `encrypt`, `key` or `record`. A night is `ok`
+    the failed `checks`), `encrypt`, `key`, `kept_damaged` (with the
+    `nights` whose archives no longer match) or `record`. A night is `ok`
     exactly when the list is empty.
     """
 

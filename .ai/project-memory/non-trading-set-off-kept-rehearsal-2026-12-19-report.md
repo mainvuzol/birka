@@ -101,6 +101,11 @@ The sizes are the rehearsal's own.
   ([report](blocked-set-off-manager-rehearsal-2026-12-20-report.md)).
 - **A store that never trades again:** the set-off stays kept on the phone.
   Nothing tells the owner to cancel it.
+  Rehearsed on 2026-12-20 on a manager's phone, the store blocked then
+  archived: behind the archive's plate nothing tells her of it either, and
+  nothing offers to cancel it. A write-off from another store meanwhile
+  ends it safely, refused once the store trades again. Put to the owner as
+  № 113 ([report](gone-store-set-off-rehearsal-2026-12-20-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
