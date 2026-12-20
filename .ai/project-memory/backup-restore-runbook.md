@@ -115,10 +115,11 @@ age-keygen -o birka-backup-key.txt
 - The public key (`age1…`, printed by `age-keygen`) is not secret.
 - **A new key, when the old one is lost:** make it the same way, put its
   public key in step 2's line, and take the first night by hand at once
-  (step 2's `run --rm ops`). The nights before it stay encrypted to the old
-  key. Their drill still says `"ok": true`, but `age` refuses them with the
-  new key: `age: error: no identity matched any of the recipients`. Until
-  a night under the new key exists, there is no copy the owner can open.
+  (step 2's `run --rm ops`), then open it once here (step 4). The nights
+  before it stay encrypted to the old key. Their drill still says
+  `"ok": true`, but `age` refuses them with the new key:
+  `age: error: no identity matched any of the recipients`. Until a night
+  under the new key exists, there is no copy the owner can open.
   The old nights leave by age, as every night does (rehearsed 2026-12-19,
   [report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
 
@@ -141,6 +142,19 @@ cat backups/last-run.json                          # "ok": true
 docker compose up -d backup-watch                  # with the app; `up -d` starts it too
 docker compose run --rm backup-watch python -m scripts.backup_watch --status
 ```
+
+If that night prints `Not an age public key: …` and records nothing, or
+`last-run.json` says `malformed recipient … invalid checksum`, the key in
+`.env` was typed or copied wrong: copy it again from `age-keygen`'s line
+and take the night again. A key gone wrong later fails every night
+silently at first. A character short, the night stops before it records
+anything, so the owner hears only 26 hours after the last good night:
+«Резервна копія не робилася вже … год. Ймовірно, на сервері зупинився
+нічний розклад». The schedule did run: `/var/log/birka-backup.log` says
+why. A character changed, the night fails at encryption and the owner is
+told at once («Копію не вдалося зашифрувати…»). Its plaintext archive
+stays in `backups/`, readable by its owner only, and leaves with its night
+([report](key-mistakes-rehearsal-2026-12-19-report.md)).
 
 The owner then opens the shop's bot in Telegram and presses «Start» once, so
 the bot may write to them. The «Резервні копії» section shows whether the
@@ -199,6 +213,19 @@ never a plaintext archive, and never overwrites a copy. It checks every
 archive against the checksum the server recorded, and fails if one arrived
 damaged.
 
+After its first run, open the newest night here once with the key, then
+delete `birka.dump`: it is the whole database in plaintext.
+
+```sh
+age --decrypt -i birka-backup-key.txt -o birka.dump birka-<time>.dump.age
+rm birka.dump
+```
+
+Only that tells that the key on the server is the owner's. With someone
+else's public key in `.env`, every night, its drill, the collector and the
+watcher say ok; only `age` here says `no identity matched any of the
+recipients` ([report](key-mistakes-rehearsal-2026-12-19-report.md)).
+
 Then it deletes the nights older than 3 months, as the server counts them
 (owner, 2026-10-09; [ADR-0015](../decisions/ADR-0015-customer-data-retention.md)):
 a customer's name erased in the app leaves every copy within 3 months. It
@@ -220,6 +247,15 @@ by date on every run, also one that failed, and a failed run says why:
   word, while the server still has it; once the server has none, it is
   said and fails the same way. Deleting its files here then ends it: that
   night is gone from here as well (rehearsed 2026-12-19, [report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
+  If it comes back damaged, the server's own copy was damaged after its
+  night, and nothing on the server notices: that night and its drill still
+  say ok. Every run fails until that copy is gone from the server. The
+  server deletes it with its night: after 7 days, or after 3 months if it
+  was the month's first. Or the administrator deletes that night's files
+  there (`rm /srv/birka/infra/backups/birka-<time>.*`); then delete them
+  here and run again. Meanwhile restoring for real takes the night before
+  (step 2) (rehearsed 2026-12-19,
+  [report](server-copy-damaged-rehearsal-2026-12-19-report.md)).
 
 A copy moved elsewhere by hand is the owner's to delete.
 
@@ -245,6 +281,10 @@ The nightly drill uses the same `pg_restore` flags, so a copy whose drill
 passed restores with them.
 
 1. Pick the newest night whose `birka-<time>.drill.json` says `"ok": true`.
+   Only a night whose `birka-<time>.dump.age` is here counts: one that
+   failed at encryption brings its manifest and drill report here, its
+   drill ok, but no archive
+   ([report](key-mistakes-rehearsal-2026-12-19-report.md)).
 2. On the owner's computer, open it with the key and check it is the archive
    that was drilled:
    ```sh
@@ -261,6 +301,9 @@ passed restores with them.
    If `age` says `no identity matched any of the recipients`, that night
    was encrypted to a key the owner no longer has (setting it up, 1): take
    the newest night since the new key ([report](copy-damaged-otherwise-rehearsal-2026-12-19-report.md)).
+   If it says `malformed secret key` or `no secret keys found`, the key
+   file was copied wrong: take it again from the password manager or the
+   USB stick ([report](key-mistakes-rehearsal-2026-12-19-report.md)).
 3. Prepare the new server as the [server
    runbook's first install](server-runbook.md#first-install) says, but
    only so far: [what it needs](server-runbook.md#what-it-needs), step 1's
