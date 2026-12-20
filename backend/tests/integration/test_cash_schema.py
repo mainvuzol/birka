@@ -1044,6 +1044,55 @@ async def test_a_corrected_first_payment_is_what_the_sale_took(maker):
     )
 
 
+async def test_more_money_rows_than_one_query_may_name_are_looked_up_in_parts(maker):
+    """asyncpg refuses a query with more than 32 767 arguments, and a page of
+    «Покупці» can name more payments than that: 10 customers with 1 825 paid
+    debts each, read before the hourly erasure, answered 500 (rehearsal,
+    2026-12-19). Each way is still found, as one query would find it."""
+    shops = await make_two_shops(maker)
+    async with maker() as session:
+        command = uuid.uuid4()
+        sale = await a_sale(
+            session, shops, shops.primary_store, payment_method="CARD", command_id=command
+        )
+        credit = await a_credit(session, shops, sale)
+        first_payment = await an_entry(
+            session, shops, credit, payment_method="CARD", command_id=command
+        )
+        corrected = await an_entry(session, shops, credit, payment_method="CARD")
+        await a_correction(session, shops, credit_entry_id=corrected, amount=Decimal("300.00"))
+        refund = await a_refund(session, shops, sale, shops.primary_store, payment_method="CARD")
+        await a_correction(
+            session,
+            shops,
+            refund_id=refund,
+            direction="OUT",
+            from_method="CARD",
+            to_method="TRANSFER",
+        )
+        await session.commit()
+
+        # Over the limit by themselves, whichever part the real rows fall in.
+        unknown = [uuid.uuid4() for _ in range(32_768)]
+        entries = await entry_methods(session, [*unknown, first_payment, corrected])
+        refunds = await refund_methods(session, [*unknown, refund])
+        sales = await sale_methods(session, [*unknown, sale])
+
+    card, cash, transfer = PaymentMethod.CARD, PaymentMethod.CASH, PaymentMethod.TRANSFER
+    assert entries == {
+        first_payment: CurrentMethod(stated=card, method=card, corrected=False),
+        corrected: CurrentMethod(stated=card, method=cash, corrected=True),
+    }
+    assert refunds == {refund: CurrentMethod(stated=card, method=transfer, corrected=True)}
+    assert sales == {
+        sale: SaleMethods(
+            taken_with_sale=CurrentMethod(stated=card, method=card, corrected=False),
+            payments=frozenset({card, cash}),
+            refund_method=None,
+        )
+    }
+
+
 # --- the upgrade and the downgrade ---------------------------------------
 
 
