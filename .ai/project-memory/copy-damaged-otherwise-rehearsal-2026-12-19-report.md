@@ -83,8 +83,15 @@ image.
 ## Not rehearsed
 
 - **A key copied wrong, or the public key mistyped in `.env`:** only a
-  lost key was tried.
+  lost key was tried. Rehearsed later that day: a public key a character
+  short is heard only 26 hours later; a night that failed at encryption
+  put restoring step 1 on a night with no archive; the backup runbook says
+  both, and that the first night is opened once
+  ([report](key-mistakes-rehearsal-2026-12-19-report.md)).
 - **The server's own copy damaged** after its night: not tried.
+  Rehearsed later that day: the recipe fetches the same damaged copy each
+  time; the backup runbook now says what ends it
+  ([report](server-copy-damaged-rehearsal-2026-12-19-report.md)).
 - **A real NAS or a second computer:** a folder on this Mac.
 
 ## CI

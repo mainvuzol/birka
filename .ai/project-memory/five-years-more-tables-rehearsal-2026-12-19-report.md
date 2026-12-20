@@ -108,6 +108,10 @@ time.
   was read through the API only.
 - **«Інвентаризація»'s list of 1 825 stocktakes, and a debt's history over
   years:** not opened.
+  Both rehearsed later that day: with names erased as a server erases
+  them, every reading within 4.4 s; before the erasure a page of customers
+  failed with the server's error
+  ([report](longer-reads-five-years-rehearsal-2026-12-19-report.md)).
 - **A real shop's mix:** one day's pattern, copied, as before; the same
   nine sizes of three models.
 - **A phone in Telegram, or on a mobile network:** a Chromium page on this

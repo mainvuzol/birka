@@ -73,6 +73,9 @@ with its own storage.
   going back: on 2026-12-12 such a payment held its phone with «not found».
 - **A set-off or write-off of a store that does not trade**, kept: the
   same journal, not run.
+  Rehearsed later that day: the set-off held until the store traded again,
+  and a write-off beside it went at its own button
+  ([report](non-trading-set-off-kept-rehearsal-2026-12-19-report.md)).
 - **A phone in Telegram:** Chromium pages, as before.
 
 ## CI
