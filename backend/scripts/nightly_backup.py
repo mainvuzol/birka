@@ -84,6 +84,11 @@ class Backup:
     taken_at: datetime
     files: tuple[Path, ...]
     verified: bool
+    # Its encrypted archive is there and its plaintext is gone: the night
+    # ended as a good night ends. A night that failed at encryption has a
+    # drill that passed, but only its plaintext — which the owner's computer
+    # never collects.
+    sealed: bool
 
 
 def months_before(moment: datetime, months: int) -> datetime:
@@ -116,6 +121,8 @@ def backups_in(directory: Path) -> list[Backup]:
                 taken_at=datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC),
                 files=tuple(sorted(files)),
                 verified=verified,
+                sealed=(directory / f"birka-{stamp}.dump.age").is_file()
+                and not (directory / f"birka-{stamp}.dump").exists(),
             )
         )
     return sorted(backups, key=lambda backup: backup.taken_at)
@@ -125,9 +132,14 @@ def to_keep(backups: list[Backup], now: datetime) -> set[datetime]:
     """The owner's retention, as a set of the nights it keeps.
 
     Every night of the last 7 days. For each calendar month, its first
-    *verified* night — its first night if none was verified — while that
-    night is less than 3 months old. And always the newest night, whatever
-    its age: retention must never leave the directory empty.
+    night that is *verified and sealed* — its drill passed and its encrypted
+    archive is there — while that night is less than 3 months old. A night
+    that failed at encryption is verified but not sealed: it is kept only
+    with every night, 7 days, plaintext and all, and the month keeps the
+    first night the owner's computer has an archive of. A month with no such
+    night keeps, as before, its first verified night, or else its first. And
+    always the newest night, whatever its age: retention must never leave
+    the directory empty.
     """
     if not backups:
         return set()
@@ -137,7 +149,10 @@ def to_keep(backups: list[Backup], now: datetime) -> set[datetime]:
         months.setdefault((backup.taken_at.year, backup.taken_at.month), []).append(backup)
     cutoff = months_before(now, MONTHLY_MONTHS)
     for nights in months.values():
-        first = next((b for b in nights if b.verified), nights[0])
+        first = next(
+            (b for b in nights if b.verified and b.sealed),
+            next((b for b in nights if b.verified), nights[0]),
+        )
         if first.taken_at > cutoff:
             kept.add(first.taken_at)
     kept.add(backups[-1].taken_at)
