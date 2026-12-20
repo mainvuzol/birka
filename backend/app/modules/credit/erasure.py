@@ -28,6 +28,7 @@ from datetime import UTC, datetime
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import in_parts
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.core.logging import get_logger
 from app.modules.audit import service as audit
@@ -83,17 +84,19 @@ async def _erase(
         credit.customer_erased_at = now
         credit.customer_erased_by_user_id = by
     await session.flush()
-    await session.execute(
-        update(CreditEntry)
-        .where(
-            CreditEntry.credit_id.in_([credit.id for credit in credits]),
-            CreditEntry.kind == EntryKind.WRITE_OFF.value,
-            CreditEntry.note.is_not(None),
+    # In parts: the owner's erasure takes every closed debt under one phone.
+    for part in in_parts(credit.id for credit in credits):
+        await session.execute(
+            update(CreditEntry)
+            .where(
+                CreditEntry.credit_id.in_(part),
+                CreditEntry.kind == EntryKind.WRITE_OFF.value,
+                CreditEntry.note.is_not(None),
+            )
+            .values(note=None)
+            # The ledger's rows this session already holds read the erasure too.
+            .execution_options(synchronize_session="fetch")
         )
-        .values(note=None)
-        # The ledger's rows this session already holds read the erasure too.
-        .execution_options(synchronize_session="fetch")
-    )
     for credit in credits:
         # The audit log says that the customer was erased and why, never who
         # they were.

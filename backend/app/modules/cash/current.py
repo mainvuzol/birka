@@ -7,6 +7,9 @@ is corrected by `payment_correction` rows, and the current way is the
 debts, refunds and orders, which do not import this module, and the drawer
 and the sales report read them.
 
+Every lookup takes its ids in parts (`in_parts`): a page of debts can name
+more payments than one query may carry (rehearsal, 2026-12-19).
+
 How money handed back is suggested to go back (owner decisions, 2026-10-04):
 the way the sale was paid, unless the seller changes it. For the cases the
 owner's answers did not settle, the design's readings (ADR-0012, G4, G5):
@@ -27,6 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.core.db import in_parts
 from app.modules.cash.models import PaymentCorrection
 from app.modules.credit.models import CreditEntry, CustomerCredit, EntryKind
 from app.modules.refunds.models import Refund
@@ -64,15 +68,19 @@ async def _latest(
     ids: set[uuid.UUID],
 ) -> dict[uuid.UUID, PaymentMethod]:
     """The `to_method` of the highest `seq` of each money row named."""
-    if not ids:
-        return {}
-    rows = await session.execute(
-        select(column, PaymentCorrection.to_method)
-        .where(column.in_(ids))
-        .order_by(column, PaymentCorrection.seq.desc())
-        .distinct(column)
-    )
-    return {row_id: PaymentMethod(way) for row_id, way in rows.tuples() if row_id is not None}
+    latest: dict[uuid.UUID, PaymentMethod] = {}
+    # A row's corrections are all in the part that names it.
+    for part in in_parts(ids):
+        rows = await session.execute(
+            select(column, PaymentCorrection.to_method)
+            .where(column.in_(part))
+            .order_by(column, PaymentCorrection.seq.desc())
+            .distinct(column)
+        )
+        latest.update(
+            (row_id, PaymentMethod(way)) for row_id, way in rows.tuples() if row_id is not None
+        )
+    return latest
 
 
 def _current(stated: str | None, latest: PaymentMethod | None) -> CurrentMethod:
@@ -101,23 +109,34 @@ async def sale_methods(
     ids = set(sale_ids)
     if not ids:
         return {}
-    sales = (
-        await session.execute(
-            select(Sale.id, Sale.command_id, Sale.payment_method).where(Sale.id.in_(ids))
-        )
-    ).all()
-    entries = (
-        await session.execute(
-            select(
-                CustomerCredit.sale_id,
-                CreditEntry.id,
-                CreditEntry.command_id,
-                CreditEntry.payment_method,
+    sales = [
+        row
+        for part in in_parts(ids)
+        for row in (
+            await session.execute(
+                select(Sale.id, Sale.command_id, Sale.payment_method).where(Sale.id.in_(part))
             )
-            .join(CreditEntry, CreditEntry.credit_id == CustomerCredit.id)
-            .where(CustomerCredit.sale_id.in_(ids), CreditEntry.kind == EntryKind.PAYMENT.value)
-        )
-    ).all()
+        ).all()
+    ]
+    entries = [
+        row
+        for part in in_parts(ids)
+        for row in (
+            await session.execute(
+                select(
+                    CustomerCredit.sale_id,
+                    CreditEntry.id,
+                    CreditEntry.command_id,
+                    CreditEntry.payment_method,
+                )
+                .join(CreditEntry, CreditEntry.credit_id == CustomerCredit.id)
+                .where(
+                    CustomerCredit.sale_id.in_(part),
+                    CreditEntry.kind == EntryKind.PAYMENT.value,
+                )
+            )
+        ).all()
+    ]
     sale_latest = await _latest(session, PaymentCorrection.sale_id, ids)
     entry_latest = await _latest(
         session, PaymentCorrection.credit_entry_id, {entry.id for entry in entries}
@@ -158,11 +177,15 @@ async def entry_methods(
     ids = set(credit_entry_ids)
     if not ids:
         return {}
-    rows = (
-        await session.execute(
-            select(CreditEntry.id, CreditEntry.payment_method).where(CreditEntry.id.in_(ids))
-        )
-    ).all()
+    rows = [
+        row
+        for part in in_parts(ids)
+        for row in (
+            await session.execute(
+                select(CreditEntry.id, CreditEntry.payment_method).where(CreditEntry.id.in_(part))
+            )
+        ).all()
+    ]
     latest = await _latest(session, PaymentCorrection.credit_entry_id, ids)
     return {row.id: _current(row.payment_method, latest.get(row.id)) for row in rows}
 
@@ -174,9 +197,15 @@ async def refund_methods(
     ids = set(refund_ids)
     if not ids:
         return {}
-    rows = (
-        await session.execute(select(Refund.id, Refund.payment_method).where(Refund.id.in_(ids)))
-    ).all()
+    rows = [
+        row
+        for part in in_parts(ids)
+        for row in (
+            await session.execute(
+                select(Refund.id, Refund.payment_method).where(Refund.id.in_(part))
+            )
+        ).all()
+    ]
     latest = await _latest(session, PaymentCorrection.refund_id, ids)
     return {row.id: _current(row.payment_method, latest.get(row.id)) for row in rows}
 

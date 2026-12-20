@@ -7,7 +7,8 @@ in this module commits. A service either commits or the request fails.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable, Iterator
+from itertools import batched
 from typing import Any
 
 from sqlalchemy import MetaData
@@ -136,13 +137,26 @@ def utcnow_sql() -> Any:
     return text("timezone('utc', now())")
 
 
+# asyncpg refuses a query with more than 32 767 arguments, and `column.in_(ids)`
+# sends one per id. A list that can grow past that with a store's years, such as
+# the payments of a page of debts, is looked up in parts of this many.
+IDS_PER_QUERY = 10_000
+
+
+def in_parts[T](ids: Iterable[T]) -> Iterator[tuple[T, ...]]:
+    """`ids` in parts of at most `IDS_PER_QUERY`, one query each."""
+    return batched(ids, IDS_PER_QUERY)
+
+
 __all__ = [
+    "IDS_PER_QUERY",
     "NAMING_CONVENTION",
     "Base",
     "create_engine",
     "dispose_engine",
     "get_session",
     "get_sessionmaker",
+    "in_parts",
     "init_engine",
     "metadata",
     "utcnow_sql",
