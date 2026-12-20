@@ -78,8 +78,9 @@ class BackupRun(UUIDPrimaryKey, TimestampMixin, Base):
     """One night of `scripts.nightly_backup`, as it ended.
 
     `problems` is the night's own list: `{"step", "detail"}` for each step
-    that failed — `backup`, `drill` (with the failed `checks`), `encrypt` or
-    `key`. A night is `ok` exactly when the list is empty.
+    that failed — `still_running`, `key_invalid`, `backup`, `drill` (with
+    the failed `checks`), `encrypt`, `key` or `record`. A night is `ok`
+    exactly when the list is empty.
     """
 
     __tablename__ = "backup_run"
