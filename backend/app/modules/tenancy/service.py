@@ -182,6 +182,21 @@ async def store_state(
     return None if state is None else StoreState(state)
 
 
+async def store_states(
+    session: AsyncSession, *, organization_id: uuid.UUID, store_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, StoreState]:
+    """`store_state` of several stores in one query: those of this
+    organization alone."""
+    if not store_ids:
+        return {}
+    rows = await session.execute(
+        select(Store.id, Store.state).where(
+            Store.organization_id == organization_id, Store.id.in_(store_ids)
+        )
+    )
+    return {row.id: StoreState(row.state) for row in rows}
+
+
 async def validate_stores(
     session: AsyncSession, *, organization_id: uuid.UUID, store_ids: set[uuid.UUID]
 ) -> None:
