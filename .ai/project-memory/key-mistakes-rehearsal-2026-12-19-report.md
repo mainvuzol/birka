@@ -75,6 +75,9 @@ is.
   watcher sees nothing until the last good night is 26 hours old. Then the
   owner hears that the schedule has probably stopped, though it ran: the
   cron log says why. A character changed is told at once.
+  Fixed on 2026-12-20 (`fix/backup-key-mistyped-heard`): such a night is
+  made, proven, kept unencrypted and recorded as failed (`key_invalid`),
+  and the owner is told that night.
 - **A night that failed at encryption leaves a trap for restoring.** Its
   manifest and drill report reach the owner's computer and say ok, with
   no archive beside them. Restoring for real's step 1, as printed, took
@@ -101,6 +104,10 @@ is.
 сервері зупинився нічний розклад» are the app's as built. Whether a night
 that cannot start should be told sooner, or in other words, is the
 owner's to decide. It is not changed here.
+The user chose on 2026-12-20 to have it told that night, as above; the
+words «Ключ власника на сервері записано з помилкою, тож копію не
+зашифровано.» are put to the owner as question № 111
+([owner pack](redesign/2026-11-19-owner-pack.md)).
 
 ## Not rehearsed
 
@@ -113,6 +120,9 @@ owner's to decide. It is not changed here.
   night kept for that month is one the owner's computer has no archive of.
   Not changed here: whether `to_keep` should ask for the encrypted archive
   is a fix of its own.
+  Fixed later (PR #316, 2026-12-20): a month's night is its first one
+  encrypted and proven; a night that failed at encryption leaves after its
+  7 days.
 - **The message sent by a real bot:** this stand has none. It was read
   where the watcher queues it, `PENDING`.
 

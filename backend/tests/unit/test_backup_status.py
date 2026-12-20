@@ -54,6 +54,7 @@ def test_every_step_is_worded_for_the_owner():
             {"step": "drill", "checks": [], "detail": "pg_restore not found"},
             {"step": "encrypt", "detail": "age: broken pipe"},
             {"step": "key", "detail": "not encrypted"},
+            {"step": "key_invalid", "detail": "Not an age public key: age1qqqqqqqq…"},
             {"step": "mystery", "detail": "?"},
         ]
     ) == [
@@ -63,6 +64,7 @@ def test_every_step_is_worded_for_the_owner():
         "Копію зроблено, але перевірка відновленням не пройшла.",
         "Копію не вдалося зашифрувати, і вона лишилася на сервері незашифрованою.",
         "На сервері не задано ключ власника, тож копію не зашифровано.",
+        "Ключ власника на сервері записано з помилкою, тож копію не зашифровано.",
         "Не вдався крок «mystery».",
     ]
 

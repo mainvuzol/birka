@@ -419,6 +419,38 @@ async def test_a_night_without_the_owners_key_fails_and_deletes_nothing(source, 
     assert night["problems"] == result["problems"]
 
 
+async def test_a_night_with_a_key_copied_wrong_fails_keeps_its_copy_and_deletes_nothing(
+    source, tmp_path
+):
+    """A key that is no key encrypts nothing, as no key does, whatever
+    `--allow-plaintext` says: the night is made and proven, kept, recorded
+    as failed and deletes nothing (key-mistakes rehearsal, 2026-12-19)."""
+    database, _ = source
+    server = Database(os.environ["BIRKA_TEST_DATABASE_URL"])
+    old = _old_night(tmp_path)
+
+    result = await nightly(
+        database,
+        server,
+        tmp_path,
+        recipients=[],
+        allow_plaintext=True,
+        key_error="Not an age public key: age1qqqqqqqq…",
+    )
+
+    assert not result["ok"]
+    assert [problem["step"] for problem in result["problems"]] == ["key_invalid"]
+    assert "the plaintext is kept" in result["problems"][0]["detail"]
+    assert result["drill"]["ok"] is True
+    assert result["pruned"] == []
+    assert old.exists()
+    assert result["archive"].endswith(".dump")
+    assert (tmp_path / result["archive"]).exists(), "the night's backup is still kept"
+    [night] = await recorded(database)
+    assert night["ok"] is False
+    assert night["problems"] == result["problems"]
+
+
 async def test_a_night_whose_drill_fails_keeps_its_backup_and_deletes_nothing(source, tmp_path):
     """A drill failing on the data has found a problem in the data; the copy is
     still the best there is, and the copies before it must survive."""
