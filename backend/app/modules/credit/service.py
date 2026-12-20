@@ -27,6 +27,7 @@ from sqlalchemy import Select, String, and_, case, cast, func, literal_column, o
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import idempotency
+from app.core.db import in_parts
 from app.core.errors import (
     DomainError,
     ForbiddenStoreError,
@@ -56,7 +57,7 @@ from app.modules.sales.outage import (
 from app.modules.sales.payment import TILL_METHODS, PaymentMethod, print_of, stated_way
 from app.modules.sales.service import money
 from app.modules.tenancy.models import Store, StoreState
-from app.modules.tenancy.service import hold_stores, store_names, store_state
+from app.modules.tenancy.service import hold_stores, store_names, store_state, store_states
 
 logger = get_logger(__name__)
 
@@ -857,36 +858,91 @@ async def return_settlement(
 
 
 async def view(session: AsyncSession, credit: CustomerCredit) -> CreditView:
-    entries = list(
-        (
+    [built] = await views(session, [credit])
+    return built
+
+
+async def views(session: AsyncSession, credits: Sequence[CustomerCredit]) -> list[CreditView]:
+    """Each debt as the phone reads it, in the order given: a few queries for
+    the whole list, never a few for each debt. A page of customers holds all
+    their debts, and five years of a debt a day each took one past the
+    phone's 20 s (longer-reads rehearsal, 2026-12-19). Ids go in parts
+    (`in_parts`), as the payments' ways do."""
+    if not credits:
+        return []
+    ids = [credit.id for credit in credits]
+    entries: dict[uuid.UUID, list[tuple[CreditEntry, str]]] = {id_: [] for id_ in ids}
+    for part in in_parts(ids):
+        for entry, name in (
             await session.execute(
                 select(CreditEntry, AppUser.display_name)
                 .join(AppUser, AppUser.id == CreditEntry.actor_user_id)
-                .where(CreditEntry.credit_id == credit.id)
+                .where(CreditEntry.credit_id.in_(part))
                 .order_by(CreditEntry.created_at, CreditEntry.id)
             )
-        ).all()
-    )
-    names = await store_names(
-        session,
-        organization_id=credit.organization_id,
-        store_ids={credit.store_id}
-        | {entry.taken_at_store_id for entry, _ in entries if entry.taken_at_store_id},
-    )
-    state = await store_state(
-        session, organization_id=credit.organization_id, store_id=credit.store_id
-    )
-    assert state is not None
+        ).tuples():
+            entries[entry.credit_id].append((entry, name))
+    # The debts' stores by organization, as `store_names` and `store_states`
+    # read them, and the stores their payments were taken at.
+    owing: dict[uuid.UUID, set[uuid.UUID]] = {}
+    named: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for credit in credits:
+        owing.setdefault(credit.organization_id, set()).add(credit.store_id)
+        named.setdefault(credit.organization_id, set()).add(credit.store_id)
+        named[credit.organization_id] |= {
+            entry.taken_at_store_id for entry, _ in entries[credit.id] if entry.taken_at_store_id
+        }
+    names: dict[uuid.UUID, dict[uuid.UUID, str]] = {}
+    states: dict[uuid.UUID, dict[uuid.UUID, StoreState]] = {}
+    for organization_id, store_ids in owing.items():
+        names[organization_id] = await store_names(
+            session, organization_id=organization_id, store_ids=named[organization_id]
+        )
+        states[organization_id] = await store_states(
+            session, organization_id=organization_id, store_ids=store_ids
+        )
     # Who a payment typed from paper names, by name: one query, and none when
     # no payment names anyone.
     people = await names_of(
         session,
         {
             entry.outage_taken_by
-            for entry, _ in entries
+            for listed in entries.values()
+            for entry, _ in listed
             if entry.during_outage and entry.outage_taken_by is not None
         },
     )
+    sold: dict[uuid.UUID, list[str]] = {credit.sale_id: [] for credit in credits}
+    for part in in_parts(list(sold)):
+        for sale_id, name, quantity in (
+            await session.execute(
+                select(SaleItem.sale_id, SaleItem.display_name_snapshot, SaleItem.quantity)
+                .where(SaleItem.sale_id.in_(part))
+                .order_by(SaleItem.id)
+            )
+        ).tuples():
+            sold[sale_id].append(f"{name} × {quantity}")
+    return [
+        _built(
+            credit,
+            entries[credit.id],
+            names[credit.organization_id],
+            states[credit.organization_id][credit.store_id],
+            people,
+            sold[credit.sale_id],
+        )
+        for credit in credits
+    ]
+
+
+def _built(
+    credit: CustomerCredit,
+    entries: list[tuple[CreditEntry, str]],
+    names: dict[uuid.UUID, str],
+    state: StoreState,
+    people: dict[uuid.UUID, str],
+    goods: list[str],
+) -> CreditView:
     total = dict.fromkeys(EntryKind, ZERO)
     cash_back = ZERO
     last_payment: datetime | None = None
@@ -896,16 +952,14 @@ async def view(session: AsyncSession, credit: CustomerCredit) -> CreditView:
         cash_back += entry.cash_back
         if kind is EntryKind.PAYMENT:
             last_payment = entry.created_at
-    goods = [
-        f"{name} × {quantity}"
-        for name, quantity in (
-            await session.execute(
-                select(SaleItem.display_name_snapshot, SaleItem.quantity)
-                .where(SaleItem.sale_id == credit.sale_id)
-                .order_by(SaleItem.id)
-            )
-        ).all()
-    ]
+    # What is owed as `_owed` reads it: every entry lowers the debt, and a
+    # closed one owes nothing.
+    lowered = sum((entry.amount for entry, _ in entries), ZERO)
+    owed = (
+        max(ZERO, money(credit.amount - lowered))
+        if credit.status == CreditStatus.OPEN.value
+        else ZERO
+    )
     return CreditView(
         id=credit.id,
         sale_id=credit.sale_id,
@@ -922,7 +976,7 @@ async def view(session: AsyncSession, credit: CustomerCredit) -> CreditView:
         returned=money(total[EntryKind.RETURN] + cash_back),
         cash_back=money(cash_back),
         written_off=money(total[EntryKind.WRITE_OFF]),
-        owed=await _owed(session, credit),
+        owed=owed,
         opened_at=credit.created_at,
         last_payment_at=last_payment,
         closed_at=credit.closed_at,
@@ -1033,7 +1087,7 @@ async def list_credits(
             .offset(offset)
         )
     ).all()
-    return [await view(session, credit) for credit in rows[:limit]], len(rows) > limit
+    return await views(session, rows[:limit]), len(rows) > limit
 
 
 def _in_store(
@@ -1186,14 +1240,15 @@ async def list_customers(
     ).all()
     phones: list[str] = [row.customer for row in rows[:limit]]
     debts: dict[str, list[CreditView]] = {phone: [] for phone in phones}
-    for credit in (
+    listed = (
         await session.scalars(
             _in_store(select(CustomerCredit), scope, store_id, status, elsewhere)
             .where(_GROUP.in_(phones))
             .order_by(CustomerCredit.created_at.desc(), CustomerCredit.id)
         )
-    ).all():
-        debts[group_of(credit)].append(await view(session, credit))
+    ).all()
+    for credit, built in zip(listed, await views(session, listed), strict=True):
+        debts[group_of(credit)].append(built)
     # A customer whose every debt here was erased between the two reads has
     # none left under their phone: they are left out of this page.
     customers = [
