@@ -24,8 +24,8 @@ def at(text: str) -> datetime:
     return datetime.fromisoformat(text).replace(tzinfo=UTC)
 
 
-def night(moment: datetime, *, verified: bool = True) -> Backup:
-    return Backup(taken_at=moment, files=(), verified=verified)
+def night(moment: datetime, *, verified: bool = True, sealed: bool = True) -> Backup:
+    return Backup(taken_at=moment, files=(), verified=verified, sealed=sealed)
 
 
 def write_night(directory: Path, moment: datetime, *, ok: bool = True) -> None:
@@ -33,6 +33,18 @@ def write_night(directory: Path, moment: datetime, *, ok: bool = True) -> None:
     (directory / f"{stem}.dump.age").write_bytes(b"sealed")
     (directory / f"{stem}.json").write_text("{}")
     (directory / f"{stem}.drill.json").write_text(json.dumps({"ok": ok}))
+
+
+def write_night_failed_at_encryption(directory: Path, moment: datetime) -> list[str]:
+    """Made and drilled, then `age` refused the key: the plaintext is kept,
+    readable by its owner only, with no encrypted archive beside it."""
+    stem = f"birka-{moment:%Y%m%dT%H%M%SZ}"
+    plaintext = directory / f"{stem}.dump"
+    plaintext.write_bytes(b"the whole database")
+    plaintext.chmod(0o600)
+    (directory / f"{stem}.json").write_text("{}")
+    (directory / f"{stem}.drill.json").write_text(json.dumps({"ok": True}))
+    return sorted([f"{stem}.drill.json", f"{stem}.dump", f"{stem}.json"])
 
 
 @pytest.mark.parametrize(
@@ -83,6 +95,18 @@ def test_a_month_keeps_its_first_proven_backup_over_its_first():
     assert to_keep([failed, proven, night(now)], now) == {proven.taken_at, now}
     # With nothing proven in the month, its first night is still better than none.
     assert failed.taken_at in to_keep([failed, night(now)], now)
+
+
+def test_a_month_keeps_its_first_sealed_night_over_one_that_failed_at_encryption():
+    """A night that failed at encryption has a drill that passed, but only
+    its plaintext: the month keeps the first night the owner's computer has
+    an archive of, and the failed one goes with the daily nights."""
+    now = at("2026-09-30T03:30:00")
+    plaintext = night(at("2026-08-01T03:00:00"), sealed=False)
+    sealed = night(at("2026-08-02T03:00:00"))
+    assert to_keep([plaintext, sealed, night(now)], now) == {sealed.taken_at, now}
+    # A month with no sealed, proven night keeps its first proven one, as before.
+    assert plaintext.taken_at in to_keep([plaintext, night(now)], now)
 
 
 def test_the_newest_backup_is_never_deleted_however_old():
@@ -138,6 +162,39 @@ def test_a_night_reads_as_proven_only_from_its_own_drill_report(tmp_path):
     write_night(tmp_path, at("2026-09-02T03:00:00"))
     (tmp_path / "birka-20260903T030000Z.dump.age").write_bytes(b"no report")
     assert [b.verified for b in backups_in(tmp_path)] == [False, True, False]
+
+
+def test_a_night_reads_as_sealed_only_with_its_archive_and_without_its_plaintext(tmp_path):
+    write_night(tmp_path, at("2026-09-01T03:00:00"))
+    write_night_failed_at_encryption(tmp_path, at("2026-09-02T03:00:00"))
+    write_night(tmp_path, at("2026-09-03T03:00:00"))
+    (tmp_path / "birka-20260903T030000Z.dump").write_bytes(b"left beside its archive")
+    assert [(b.verified, b.sealed) for b in backups_in(tmp_path)] == [
+        (True, True),
+        (True, False),
+        (True, False),
+    ]
+
+
+def test_prune_lets_a_night_failed_at_encryption_go_with_the_daily_nights(tmp_path):
+    """The month's first night failed at encryption; the key was back the
+    next night. Its plaintext, manifest and drill report stay its 7 days,
+    then leave; the month keeps its first sealed night."""
+    failed_at = at("2026-09-01T03:15:00")
+    failed = write_night_failed_at_encryption(tmp_path, failed_at)
+
+    removed_by_night = []
+    for days in range(1, 9):
+        write_night(tmp_path, failed_at + NIGHT * days)
+        removed_by_night.append(prune(tmp_path, failed_at + NIGHT * days))
+
+    assert removed_by_night[:6] == [[]] * 6, "kept its 7 days, as every night is"
+    assert sorted(removed_by_night[6]) == failed
+    assert removed_by_night[7] == [], "the month's first sealed night is kept"
+    assert not (tmp_path / "birka-20260901T031500Z.dump").exists()
+    left = backups_in(tmp_path)
+    assert left[0].taken_at == at("2026-09-02T03:15:00")
+    assert all(b.sealed for b in left)
 
 
 def test_only_age_public_keys_are_accepted_as_recipients():
