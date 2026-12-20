@@ -106,6 +106,8 @@ time.
 
 - **The report's period chosen on the screen:** it opens on today; a year
   was read through the API only.
+  Chosen on the screen later that day: a year, «Показати», drawn in 0.5 s
+  ([report](longer-reads-five-years-rehearsal-2026-12-19-report.md)).
 - **«Інвентаризація»'s list of 1 825 stocktakes, and a debt's history over
   years:** not opened.
   Both rehearsed later that day: with names erased as a server erases

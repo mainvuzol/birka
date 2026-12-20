@@ -69,6 +69,36 @@ def test_every_step_is_worded_for_the_owner():
     ]
 
 
+def test_an_earlier_copy_found_damaged_is_named_by_its_nights_date_in_kyiv():
+    """A night reads its earlier copies again (server-copy-damaged rehearsal,
+    2026-12-19); one that no longer matches is named by the shop's date of
+    its night, as the owner reads dates (owner pack № 112)."""
+    # 23:30 UTC on the 11th is 01:30 in Kyiv on the 12th.
+    one = {"step": "kept_damaged", "nights": ["2026-12-11T23:30:00+00:00"], "detail": "…"}
+    two = {
+        "step": "kept_damaged",
+        "nights": [
+            "2026-12-01T03:00:00+00:00",
+            "2026-12-12T03:00:00+00:00",
+            "2026-12-14T03:00:00+00:00",
+        ],
+        "detail": "…",
+    }
+    unnamed = {"step": "kept_damaged", "nights": ["not a time"], "detail": "…"}
+    assert reasons([one, two, unnamed]) == [
+        "Копія за 12.12.2026 на сервері пошкоджена: з неї вже не відновитися. "
+        "Видаліть її з сервера за інструкцією з резервних копій.",
+        "Копії за 01.12.2026, 12.12.2026 і 14.12.2026 на сервері пошкоджені: з них уже не "
+        "відновитися. Видаліть їх з сервера за інструкцією з резервних копій.",
+        "Одна з копій на сервері пошкоджена: з неї вже не відновитися. "
+        "Видаліть її з сервера за інструкцією з резервних копій.",
+    ]
+    alert = alert_for(night(problems=[one]), NOW, None)
+    assert alert is not None
+    assert alert.kind is AlertKind.FAILED
+    assert "Копія за 12.12.2026 на сервері пошкоджена" in alert.text
+
+
 def test_a_night_that_found_the_previous_one_still_running_says_so():
     """The nightly job does not start beside a night that still holds its
     lock; that night is a failed one, and the owner hears why."""

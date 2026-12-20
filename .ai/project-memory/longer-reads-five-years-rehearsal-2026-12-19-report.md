@@ -125,6 +125,10 @@ The API's log said why:
 ## Not rehearsed
 
 - **«+ ще 17» and «Показати ще»** on these screens: not pressed.
+  Pressed on 2026-12-20: «+ ще 17» unfolded at once; «Показати ще» on
+  «Списані» to its end and 26 pages of «Сплачені», each press 0.2 s at
+  most. Through the API a page of customers past its 10 000th row was
+  refused (`422`); the cap was raised to 100 000 the same day ([report](show-more-five-years-rehearsal-2026-12-20-report.md)).
 - **«Списані» over years:** a written-off debt keeps its customer 3
   years. The rehearsal wrote none off.
   Rehearsed on 2026-12-20: erased past 3 years with its reason, kept

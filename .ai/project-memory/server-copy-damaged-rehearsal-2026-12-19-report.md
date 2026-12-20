@@ -68,6 +68,10 @@ the server's disk, as a disk fault would.
     waiting; it shortens that one night's keeping, which is the owner's
     rule ([business rules](business-rules.md), owner decision 2026-09-30).
     The night cannot be read either way.
+  - **Since 2026-12-20 the server notices:** its next night reads the
+    damaged archive again, fails and names it; nothing is deleted until
+    the administrator deletes that night's files, which is now the way
+    it ends.
 - **A damage after the owner's computer has the night does no harm.** The
   owner's copy is whole, and the collector never fetches a night again.
 - **Restoring for real's step 2 holds here as printed.** `age`'s words
@@ -77,6 +81,10 @@ the server's disk, as a disk fault would.
 
 - **A damage on the server found by the server:** nothing reads an
   archive again after its night; not added.
+  Added on 2026-12-20: each night reads every earlier night's archive
+  again against its manifest; one that no longer matches fails the night,
+  named, and the owner is told that night (owner pack № 112 for the words).
+  As on any failed night, nothing is deleted until that night's files are.
 - **The month's first night damaged:** its keeping read from the code
   (`to_keep`), not waited for.
 - **A real disk fault, a real NAS:** 4 KiB zeroed by the rehearsal; a

@@ -8,9 +8,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from scripts.backup_database import sha256
 from scripts.nightly_backup import (
     Backup,
     backups_in,
+    damage_of,
     months_before,
     prune,
     recipients_from,
@@ -195,6 +197,76 @@ def test_prune_lets_a_night_failed_at_encryption_go_with_the_daily_nights(tmp_pa
     left = backups_in(tmp_path)
     assert left[0].taken_at == at("2026-09-02T03:15:00")
     assert all(b.sealed for b in left)
+
+
+def write_recorded_night(directory: Path, moment: datetime, *, sealed: bool = True) -> Path:
+    """A night as the script leaves it: its archive, and its manifest with
+    the archive's SHA-256 — the encrypted one's once it was encrypted."""
+    stem = f"birka-{moment:%Y%m%dT%H%M%SZ}"
+    manifest: dict[str, object] = {"archive": f"{stem}.dump", "archive_sha256": "0" * 64}
+    if sealed:
+        archive = directory / f"{stem}.dump.age"
+        archive.write_bytes(b"sealed, as age wrote it")
+        manifest |= {"encrypted_archive": archive.name, "encrypted_sha256": sha256(archive)}
+    else:
+        archive = directory / f"{stem}.dump"
+        archive.write_bytes(b"the whole database")
+        manifest["archive_sha256"] = sha256(archive)
+    (directory / f"{stem}.json").write_text(json.dumps(manifest))
+    (directory / f"{stem}.drill.json").write_text(json.dumps({"ok": True}))
+    return archive
+
+
+def only_night(directory: Path) -> Backup:
+    [backup] = backups_in(directory)
+    return backup
+
+
+@pytest.mark.parametrize("sealed", [True, False])
+def test_a_night_whose_archive_is_as_its_manifest_wrote_is_whole(tmp_path, sealed):
+    write_recorded_night(tmp_path, at("2026-12-12T03:00:00"), sealed=sealed)
+    assert damage_of(tmp_path, only_night(tmp_path)) is None
+
+
+@pytest.mark.parametrize("sealed", [True, False])
+def test_a_night_whose_archive_changed_after_its_night_is_damaged(tmp_path, sealed):
+    """4 KiB zeroed on the server's disk, as the 2026-12-19 rehearsal did:
+    the encrypted archive, or the plaintext a night not encrypted kept."""
+    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"), sealed=sealed)
+    archive.write_bytes(archive.read_bytes()[:4] + b"\0" * 8)
+    assert damage_of(tmp_path, only_night(tmp_path)) == (
+        f"{archive.name}: its SHA-256 is no longer the one its night wrote"
+    )
+
+
+def test_a_night_whose_archive_is_gone_is_damaged(tmp_path):
+    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
+    archive.unlink()
+    (tmp_path / "birka-20261212T030000Z.dump").write_bytes(b"not the archive its manifest names")
+    assert damage_of(tmp_path, only_night(tmp_path)) == f"{archive.name}: missing"
+
+
+def test_a_night_whose_manifest_cannot_be_read_is_damaged(tmp_path):
+    write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
+    (tmp_path / "birka-20261212T030000Z.json").write_text('{"encrypted_sha256": ')
+    assert damage_of(tmp_path, only_night(tmp_path)) == (
+        "birka-20261212T030000Z.json: cannot be read"
+    )
+
+
+def test_a_night_whose_manifest_records_no_sum_is_not_checked(tmp_path):
+    write_night(tmp_path, at("2026-12-12T03:00:00"))
+    assert damage_of(tmp_path, only_night(tmp_path)) is None
+
+
+def test_an_archive_is_only_ever_looked_for_beside_its_manifest(tmp_path):
+    """A manifest's name is a name in this directory, never a path."""
+    archive = write_recorded_night(tmp_path, at("2026-12-12T03:00:00"))
+    manifest = tmp_path / "birka-20261212T030000Z.json"
+    written = json.loads(manifest.read_text())
+    written["encrypted_archive"] = f"../elsewhere/{archive.name}"
+    manifest.write_text(json.dumps(written))
+    assert damage_of(tmp_path, only_night(tmp_path)) is None
 
 
 def test_only_age_public_keys_are_accepted_as_recipients():

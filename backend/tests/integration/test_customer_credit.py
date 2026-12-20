@@ -695,6 +695,29 @@ async def test_one_phone_is_one_customer_whatever_the_name(maker):
     assert (everything["owed"], everything["open_debts"]) == ("2000.00", 1)
 
 
+async def test_both_lists_of_debts_are_read_past_their_ten_thousandth_row(maker):
+    shops = await make_two_shops(maker)
+    await sold_to(maker, shops, "Ірина", "0671234567")
+    store = {"store_id": str(shops.primary_store)}
+    async with api(maker, shops.scope(shops.primary_store)) as client:
+        for url in ("/api/v1/credits", "/api/v1/credits/customers"):
+            first = await client.get(url, params=store)
+            assert first.status_code == 200, first.text
+            assert len(first.json()["items"]) == 1
+            # A store's paid debts, each erased one a row of its own, pass
+            # 10 000 in a few years: the page after the 10 000th is read, as
+            # cash's and orders' are («Показати ще» over five years,
+            # rehearsed 2026-12-20, refused it with a 422).
+            for offset in (10_020, 100_000):
+                deep = await client.get(url, params=store | {"offset": offset})
+                assert deep.status_code == 200, deep.text
+                assert deep.json() == {"items": [], "has_more": False}
+            # Still bounded (security review, 2026-12-14).
+            for invalid in (100_001, -1):
+                refused = await client.get(url, params=store | {"offset": invalid})
+                assert refused.status_code == 422, refused.text
+
+
 async def test_a_customer_is_found_by_each_word_of_a_debts_name_in_any_order(maker):
     shops = await make_two_shops(maker)
     oksana = await sold_to(maker, shops, "Оксана Петренко", "067 111 11 11")

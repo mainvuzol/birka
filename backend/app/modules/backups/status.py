@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.modules.backups.models import AlertKind, BackupRun
 
@@ -24,6 +25,8 @@ DUE = timedelta(hours=26)
 REMIND_EVERY = timedelta(hours=24)
 
 SECTION = "Подробиці — у застосунку, розділ «Резервні копії»."
+# A night's date as the shop reads it.
+SHOP_ZONE = ZoneInfo("Europe/Kyiv")
 
 # What each check of `scripts.restore_drill` means to the owner.
 CHECKS: Mapping[str, str] = {
@@ -81,6 +84,9 @@ def reasons(problems: Iterable[Mapping[str, Any]]) -> list[str]:
         elif step == "key_invalid":
             # Words to be confirmed by the owner (owner pack № 111).
             said.append("Ключ власника на сервері записано з помилкою, тож копію не зашифровано.")
+        elif step == "kept_damaged":
+            # Words to be confirmed by the owner (owner pack № 112).
+            said.append(damaged_text(problem.get("nights") or []))
         elif step == "still_running":
             # The previous night still held the lock: two nights never run
             # side by side on a small disk.
@@ -88,6 +94,32 @@ def reasons(problems: Iterable[Mapping[str, Any]]) -> list[str]:
         else:
             said.append(f"Не вдався крок «{step}».")
     return said
+
+
+def damaged_text(nights: Iterable[str]) -> str:
+    """An earlier copy found damaged on the server, by its night's date."""
+    days = []
+    for night in nights:
+        try:
+            day = f"{datetime.fromisoformat(night).astimezone(SHOP_ZONE):%d.%m.%Y}"
+        except (TypeError, ValueError):
+            continue
+        if day not in days:
+            days.append(day)
+    if not days:
+        return (
+            "Одна з копій на сервері пошкоджена: з неї вже не відновитися. "
+            "Видаліть її з сервера за інструкцією з резервних копій."
+        )
+    if len(days) == 1:
+        return (
+            f"Копія за {days[0]} на сервері пошкоджена: з неї вже не відновитися. "
+            "Видаліть її з сервера за інструкцією з резервних копій."
+        )
+    return (
+        f"Копії за {', '.join(days[:-1])} і {days[-1]} на сервері пошкоджені: з них уже не "
+        "відновитися. Видаліть їх з сервера за інструкцією з резервних копій."
+    )
 
 
 def hours_since(moment: datetime, now: datetime) -> int:

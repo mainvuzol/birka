@@ -451,6 +451,82 @@ async def test_a_night_with_a_key_copied_wrong_fails_keeps_its_copy_and_deletes_
     assert night["problems"] == result["problems"]
 
 
+@pytest.mark.parametrize("sealed", [False, True], ids=["plaintext", "encrypted"])
+async def test_a_night_finding_an_earlier_copy_damaged_fails_names_it_and_deletes_nothing(
+    source, tmp_path, sealed
+):
+    """A copy damaged on the server after its night was noticed by nothing
+    there: that night and every night after said ok (server-copy-damaged
+    rehearsal, 2026-12-19). Each night now reads the earlier ones again. One
+    that no longer matches its manifest fails the night, named; as on any
+    failed night, nothing is deleted. Once its files are deleted on the
+    server, as the runbook says, the next night holds and keeps the policy."""
+    database, _ = source
+    server = Database(os.environ["BIRKA_TEST_DATABASE_URL"])
+    recipients: list[str] = []
+    if sealed:
+        age = _age_or_skip()
+        identity = tmp_path / "owner-key.txt"
+        await run(age.with_name("age-keygen"), "-o", str(identity))
+        recipient = re.search(r"age1[0-9a-z]{58}", identity.read_text())
+        assert recipient
+        recipients = [recipient.group(0)]
+    out = tmp_path / "backups"
+    out.mkdir()
+    # In the past, each night: a night records when it finished, never before it started.
+    first_at = (datetime.now(UTC) - timedelta(days=3)).replace(microsecond=0)
+
+    async def night(days: int) -> dict:
+        return await nightly(
+            database,
+            server,
+            out,
+            recipients=recipients,
+            allow_plaintext=not sealed,
+            now=first_at + timedelta(days=days),
+        )
+
+    first = await night(0)
+    assert first["ok"], first["problems"]
+    assert first["archive"].endswith(".dump.age" if sealed else ".dump")
+    damaged = out / first["archive"]
+    data = bytearray(damaged.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    damaged.write_bytes(bytes(data))
+    old = _old_night(out)
+
+    second = await night(1)
+
+    assert not second["ok"]
+    assert second["problems"] == [
+        {
+            "step": "kept_damaged",
+            "nights": [first_at.isoformat()],
+            "detail": f"{first['archive']}: its SHA-256 is no longer the one its night wrote",
+        }
+    ]
+    # The first night, and the old one, whose manifest records no sum.
+    assert second["earlier_checked"] == 2
+    assert second["drill"]["ok"] is True
+    assert (out / second["archive"]).exists(), "the night's own copy is made and kept"
+    assert second["pruned"] == []
+    assert damaged.exists() and old.exists()
+    nights = await recorded(database)
+    assert [night["ok"] for night in nights] == [True, False]
+    assert nights[-1]["problems"] == second["problems"]
+
+    # The administrator deletes the damaged night's files on the server.
+    stem = first["archive"].removesuffix(".age").removesuffix(".dump")
+    for path in out.glob(f"{stem}.*"):
+        path.unlink()
+    third = await night(2)
+
+    assert third["ok"], third["problems"]
+    assert third["earlier_checked"] == 2
+    assert "birka-20250105T030000Z.dump.age" in third["pruned"]
+    assert (out / second["archive"]).exists()
+
+
 async def test_a_night_whose_drill_fails_keeps_its_backup_and_deletes_nothing(source, tmp_path):
     """A drill failing on the data has found a problem in the data; the copy is
     still the best there is, and the copies before it must survive."""

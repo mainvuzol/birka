@@ -83,6 +83,8 @@ The sizes are the rehearsal's own.
   kind for a seller to keep.
 - **A store blocked and then archived** with the set-off still kept: the
   same refusal, read from the code, not run.
+  Rehearsed later that day: refused in the archive's words, kept on the
+  phone behind the archive's plate ([report](gone-store-set-off-rehearsal-2026-12-20-report.md)).
 - **A phone in Telegram:** a Chromium page, as before.
 
 ## CI

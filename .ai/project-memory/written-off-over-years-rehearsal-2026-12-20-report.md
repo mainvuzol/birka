@@ -137,6 +137,8 @@ history showed its reason.
 
 - **«Показати ще» on «Списані»:** the older erased debts on later pages,
   not pressed.
+  Pressed later that day, 72 times to the list's end, 1 460 rows, each
+  press 0.2 s at most ([report](show-more-five-years-rehearsal-2026-12-20-report.md)).
 - **A customer who asks to be erased at once,** on the owner's word: the
   term alone here.
 - **A real shop's mix:** one day's pattern, copied, the same customers
