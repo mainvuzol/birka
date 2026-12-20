@@ -22,7 +22,7 @@ and the [alerts report](m1-028-backup-alerts-report.md).
 | | |
 |---|---|
 | How often | every day, at night |
-| Kept on the server | every daily backup for 7 days; the first backup of each month for 3 months (about ten files) |
+| Kept on the server | every daily backup for 7 days; the first backup of each month for 3 months (about ten files). A month's is its first night encrypted and proven by its drill; a month with none keeps its first proven night, or else its first, unencrypted or not: a copy beats none (decided 2026-12-19, PR #316) |
 | Leaves the server | encrypted to the owner's age public key; the owner's own computer or NAS collects it, and deletes its nights older than 3 months (owner, 2026-10-09) |
 | Private key | only the owner: password manager plus paper or a USB stick; never on the server or the NAS |
 | At most lost in a restore | one day |
@@ -143,18 +143,20 @@ docker compose up -d backup-watch                  # with the app; `up -d` start
 docker compose run --rm backup-watch python -m scripts.backup_watch --status
 ```
 
-If that night prints `Not an age public key: …` and records nothing, or
-`last-run.json` says `malformed recipient … invalid checksum`, the key in
-`.env` was typed or copied wrong: copy it again from `age-keygen`'s line
-and take the night again. A key gone wrong later fails every night
-silently at first. A character short, the night stops before it records
-anything, so the owner hears only 26 hours after the last good night:
-«Резервна копія не робилася вже … год. Ймовірно, на сервері зупинився
-нічний розклад». The schedule did run: `/var/log/birka-backup.log` says
-why. A character changed, the night fails at encryption and the owner is
-told at once («Копію не вдалося зашифрувати…»). Its plaintext archive
-stays in `backups/`, readable by its owner only, and leaves with its night
-([report](key-mistakes-rehearsal-2026-12-19-report.md)).
+If that night prints `Not an age public key: …` (its `last-run.json`
+names `key_invalid`), or `last-run.json` says `malformed recipient …
+invalid checksum`, the key in `.env` was typed or copied wrong: copy it
+again from `age-keygen`'s line and take the night again. A key gone wrong
+later fails the next night, and the owner is told that night. A
+character short, or anything that is no age public key: «Ключ власника на
+сервері записано з помилкою, тож копію не зашифровано.» A character
+changed: «Копію не вдалося зашифрувати, і вона лишилася на сервері
+незашифрованою.» Either way the night is made and proven, and its
+plaintext archive stays in `backups/`, readable by its owner only, until
+it leaves with its night after 7 days
+([report](key-mistakes-rehearsal-2026-12-19-report.md)). Before
+2026-12-20 a key a character short stopped the night before it recorded
+anything, and the owner heard only 26 hours later, as a stopped schedule.
 
 The owner then opens the shop's bot in Telegram and presses «Start» once, so
 the bot may write to them. The «Резервні копії» section shows whether the

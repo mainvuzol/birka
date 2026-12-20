@@ -292,6 +292,37 @@ def test_a_night_turned_away_is_recorded_as_failed_and_exits_non_zero(tmp_path):
     )
 
 
+def test_a_key_copied_wrong_fails_the_night_and_is_recorded_not_left_unsaid(tmp_path):
+    """The whole script, as cron runs it, with the owner's key a character
+    short. It used to stop before the night and write nothing, so the owner
+    heard only when the nights were 26 hours overdue, as a stopped schedule
+    (key-mistakes rehearsal, 2026-12-19). Now the night runs and says why it
+    failed; its database cannot be reached here, so its backup and record
+    fail too, after the key."""
+    out = tmp_path / "backups"
+    unreachable = "postgresql+asyncpg://nobody@127.0.0.1:1/nothing"
+    finished = subprocess.run(  # noqa: S603 — fixed module, current test interpreter
+        [sys.executable, "-m", "scripts.nightly_backup", "--out", str(out), "--allow-plaintext"],
+        cwd=BACKEND,
+        env={
+            **os.environ,
+            "BIRKA_DATABASE_URL": unreachable,
+            "BIRKA_RESTORE_SCRATCH_URL": unreachable,
+            "BIRKA_BACKUP_AGE_RECIPIENTS": RECIPIENT[:-1],
+        },
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+    assert finished.returncode == 1, finished.stderr
+    assert "Not an age public key" in finished.stderr
+    night = json.loads((out / "last-run.json").read_text())
+    assert night == json.loads(finished.stdout)
+    assert [problem["step"] for problem in night["problems"]] == ["key_invalid", "backup", "record"]
+    assert "Not an age public key" in night["problems"][0]["detail"]
+
+
 # --- a drill's forgotten copies -----------------------------------------------
 
 

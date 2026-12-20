@@ -20,7 +20,11 @@ good copies before it.
 
 Without `BIRKA_BACKUP_AGE_RECIPIENTS` the night fails: the owner decided
 copies leave the server encrypted, and an unencrypted night is not that.
-`--allow-plaintext` exists for tests and first setup only.
+`--allow-plaintext` exists for tests and first setup only. A key copied
+wrong — a character short, a word that is no age public key — fails the
+night the same way, whatever `--allow-plaintext` says: the copy is still
+made and proven, kept unencrypted, and the owner hears of it that night,
+not when the nights stop coming (key-mistakes rehearsal, 2026-12-19).
 
 Every night ends with `last-run.json` in the directory, and with one row in
 the database's `backup_run` — the only thing it ever writes there — which is
@@ -258,13 +262,17 @@ async def nightly(
     recipients: list[str],
     allow_plaintext: bool = False,
     now: datetime | None = None,
+    key_error: str | None = None,
 ) -> dict[str, Any]:
+    """`key_error` is why `BIRKA_BACKUP_AGE_RECIPIENTS` was no key
+    (`recipients_from`): the night then encrypts nothing and fails."""
     started = (now or datetime.now(UTC)).astimezone(UTC)
     result: dict[str, Any] = {"started_at": started.isoformat(), "ok": False, "problems": []}
     # One `{"step", "detail"}` for each step that failed, in the order they
-    # ran: `still_running` when the night before had not finished, `backup`,
-    # `drill` (with the failed `checks`), `encrypt`, `key`, and `record` when
-    # the night could not be written to the database.
+    # ran: `still_running` when the night before had not finished,
+    # `key_invalid` when the key set is not one, `backup`, `drill` (with the
+    # failed `checks`), `encrypt`, `key`, and `record` when the night could
+    # not be written to the database.
     problems: list[dict[str, Any]] = result["problems"]
     # Every failure below is reported in last-run.json; none is hidden, and
     # none is raised past it, so the night always leaves its record.
@@ -288,6 +296,7 @@ async def nightly(
             started=started,
             recipients=recipients,
             allow_plaintext=allow_plaintext,
+            key_error=key_error,
         )
 
 
@@ -300,9 +309,20 @@ async def _night(
     started: datetime,
     recipients: list[str],
     allow_plaintext: bool,
+    key_error: str | None = None,
 ) -> dict[str, Any]:
     """The night itself, run under its lock."""
     problems: list[dict[str, Any]] = result["problems"]
+    if key_error is not None:
+        # Said first, as it was found first: a night whose backup then fails
+        # still names the key to fix.
+        problems.append(
+            {
+                "step": "key_invalid",
+                "detail": f"not encrypted, the plaintext is kept: {key_error} "
+                "in BIRKA_BACKUP_AGE_RECIPIENTS",
+            }
+        )
     try:
         manifest = await back_up(source, out, now=started)
     except Exception as error:
@@ -343,7 +363,8 @@ async def _night(
             }
         )
 
-    if recipients:
+    # A key that is no key was said above: nothing is encrypted to it.
+    if recipients and key_error is None:
         try:
             sealed = await encrypt(archive, recipients)
         except (ToolError, OSError) as error:
@@ -362,7 +383,7 @@ async def _night(
             )
             result["archive"] = sealed.name
             result["bytes"] = manifest["encrypted_bytes"]
-    elif not allow_plaintext:
+    elif not allow_plaintext and key_error is None:
         problems.append(
             {
                 "step": "key",
@@ -420,11 +441,16 @@ def main() -> int:
     if not url or not scratch:
         print("BIRKA_DATABASE_URL and BIRKA_RESTORE_SCRATCH_URL are required", file=sys.stderr)
         return 2
+    key_error: str | None = None
     try:
         recipients = recipients_from(os.environ.get("BIRKA_BACKUP_AGE_RECIPIENTS"))
     except ValueError as error:
+        # Said at once to whoever runs it by hand, and the night still runs:
+        # a night that stopped here wrote nothing, and the owner heard of it
+        # only when the nights were overdue, 26 hours on, as a stopped
+        # schedule (key-mistakes rehearsal, 2026-12-19).
         print(str(error), file=sys.stderr)
-        return 2
+        recipients, key_error = [], str(error)
     arguments.out.mkdir(parents=True, exist_ok=True)
     result = asyncio.run(
         nightly(
@@ -433,6 +459,7 @@ def main() -> int:
             arguments.out,
             recipients=recipients,
             allow_plaintext=arguments.allow_plaintext,
+            key_error=key_error,
         )
     )
     print(json.dumps(result, ensure_ascii=False))

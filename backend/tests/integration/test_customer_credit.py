@@ -19,10 +19,11 @@ import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from decimal import Decimal
+from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as new_engine
@@ -803,6 +804,52 @@ async def test_customers_come_a_page_at_a_time(maker):
     assert pages[0]["has_more"] is True
     assert [c["customer_name"] for c in pages[1]["items"]] == ["Покупець 0"]
     assert pages[1]["has_more"] is False
+
+
+async def test_a_page_of_customers_is_read_in_the_same_queries_however_many_debts(maker, engine):
+    """A page holds every debt of its customers, and they are read together,
+    never a few queries each: five years of a debt a day took a page past the
+    phone's 20 s (longer-reads rehearsal, 2026-12-19). Each debt reads as it
+    does alone."""
+    shops = await make_two_shops(maker)
+    first = await sold_to(maker, shops, "Ірина", "0671234567")
+    await sold_to(maker, shops, "Олег", "0500000001", paid_now="500.00")
+    paid = await pay(maker, shops, first["credit"]["credit_id"], "2000.00")
+    assert paid.status_code == 201, paid.text
+
+    async def counted() -> tuple[int, list[dict], list[dict]]:
+        statements: list[str] = []
+
+        def seen(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
+            statements.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", seen)
+        try:
+            page = await customers(maker, shops)
+            debts_read = len(statements)
+            async with api(maker, shops.scope(shops.primary_store)) as client:
+                listed = await client.get(
+                    "/api/v1/credits", params={"store_id": str(shops.primary_store)}
+                )
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", seen)
+        assert listed.status_code == 200, listed.text
+        return debts_read, page, listed.json()["items"]
+
+    few, _, _ = await counted()
+    for paid_now in ("1000.00", "2500.00", "500.00"):
+        await sold_to(maker, shops, "Ірина", "0671234567", paid_now=paid_now)
+    many, page, listed = await counted()
+
+    assert many == few
+    irina, oleh = page
+    assert [len(irina["credits"]), len(oleh["credits"])] == [4, 1]
+    assert [debt["status"] for debt in irina["credits"]] == ["OPEN", "OPEN", "OPEN", "SETTLED"]
+    assert [debt["owed"] for debt in irina["credits"]] == ["2500.00", "500.00", "2000.00", "0.00"]
+    assert (irina["owed"], irina["open_debts"]) == ("5000.00", 3)
+    # Each debt on the page, and in the store's list, as it reads alone.
+    for read in [*irina["credits"], *oleh["credits"], *listed]:
+        assert read == await debt(maker, shops, read["id"])
 
 
 async def test_the_store_sees_what_it_is_owed_in_all(maker):
