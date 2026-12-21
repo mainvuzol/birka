@@ -394,8 +394,8 @@ export function InvoiceActions({
 
 /** The returns read a page at a time: the most the server gives. */
 const setOffPage = 50;
-/** The furthest a page may begin, as the server takes it. */
-const LAST_OFFSET = 10000;
+/** The furthest a page may begin, as the server takes it (100 000 since 2026-12-21). */
+const LAST_OFFSET = 100000;
 
 /**
  * «Зарахувати повернення» (stage 2, money task list, P0-2): the returns of

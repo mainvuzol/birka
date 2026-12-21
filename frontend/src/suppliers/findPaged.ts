@@ -1,7 +1,7 @@
 /** The most a supplier's returns or invoices are given a page. */
 const PAGE = 50;
-/** The furthest page the server reads (`offset`). */
-const LAST_OFFSET = 10000;
+/** The furthest page the server reads (`offset`; 100 000 since 2026-12-21). */
+const LAST_OFFSET = 100000;
 
 /**
  * One return or invoice, which the server has no read of alone, found among

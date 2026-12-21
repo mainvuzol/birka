@@ -111,6 +111,14 @@ Each press was timed from the tap until its rows were drawn.
   and an offset past 100 000 is still refused
   (`test_both_lists_of_debts_are_read_past_their_ten_thousandth_row`).
   Not rehearsed again. The phone's words for a refused page are unchanged.
+  Which lists can still show an order's words, and what they could say
+  instead, wait for the owner: owner pack № 114 (2026-12-21).
+  Four more lists that kept 10 000 take 100 000 since 2026-12-21: supplier
+  invoices, supplier returns, borrowed goods, stock lists
+  (`test_list_offsets.py`). So do the phone's three readers that stopped
+  where the server did (`LAST_OFFSET` in `suppliers/findPaged.ts`,
+  `suppliers/InvoiceActions.tsx`, `openings/Openings.tsx`). The catalog's
+  five searches keep 10 000, and their screens stop there too.
 - **Showing the app again reads every page held.** 26 pages read again in
   1.3 s; the list stayed as it was meanwhile. It grows with what was
   pressed: 51 pages took 1.9 s on the second run. That is the list as

@@ -52,7 +52,9 @@ and the [alerts report](m1-028-backup-alerts-report.md).
    longer matches, or is gone, fails the night (`kept_damaged`, naming that
    night), and the owner is told that night (since 2026-12-20; before,
    nothing on the server noticed,
-   [report](server-copy-damaged-rehearsal-2026-12-19-report.md)).
+   [report](server-copy-damaged-rehearsal-2026-12-19-report.md); on a
+   stand 2026-12-21, a copy damaged and one gone,
+   [report](recheck-on-stand-rehearsal-2026-12-21-report.md)).
 5. **Keep what the policy keeps**, and delete the rest. Only files this
    script named; never the newest; **never on a night that failed**.
 6. **Write `last-run.json`, and the night's row in `backup_run`** — the one
@@ -272,7 +274,9 @@ by date on every run, also one that failed, and a failed run says why:
   on the server, and every night after fails the same way, until the
   administrator deletes that night's files there (`rm
   /srv/birka/infra/backups/birka-<time>.*`); then delete them here and run
-  again. The next night holds and deletes what the policy no longer keeps.
+  again. The next night holds and deletes what the policy no longer keeps
+  (rehearsed on a stand 2026-12-21,
+  [report](recheck-on-stand-rehearsal-2026-12-21-report.md)).
   Before 2026-12-20 nothing on the server noticed: that night and its drill
   still said ok, and the server deleted the copy with its night, after 7
   days, or after 3 months if it was the month's first. Meanwhile restoring

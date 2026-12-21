@@ -86,7 +86,12 @@ for the rehearsal; only their public halves are logged.
 ## Not rehearsed
 
 - **Months of real time:** the nights were moved back by renaming; the
-  server's clock was today's.
+  server's clock was today's. Rehearsed by the clock on 2026-12-21
+  ([report](backups-across-months-rehearsal-2026-12-21-report.md)).
+- **The re-check finding something:** here it read moved nights and found
+  nothing wrong. A copy damaged on the server and one gone were rehearsed
+  on a stand on 2026-12-21
+  ([report](recheck-on-stand-rehearsal-2026-12-21-report.md)).
 - **A second key copied wrong:** read from the code, not run. Each key is
   checked as the first is (`recipients_from`): one not shaped as a key
   fails the night as `key_invalid`, one with a wrong character fails it at

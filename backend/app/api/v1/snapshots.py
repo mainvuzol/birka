@@ -515,7 +515,8 @@ async def list_lists(
     status: SnapshotStatus | None = None,
     location_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As far as every other list read page by page (2026-12-21).
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> dict[str, Any]:
     """The store's own lists, and every list at a warehouse it may import into."""
     return await list_snapshots(
