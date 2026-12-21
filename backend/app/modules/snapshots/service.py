@@ -2422,7 +2422,9 @@ async def list_snapshots(
     Both are left out *in the query*, so the page and `has_more` say nothing
     about the lists left out. `location_id` answers «what waits here».
     """
-    if not 1 <= limit <= 100 or not 0 <= offset <= 10_000:
+    # The API's bound (`api/v1/snapshots.py`, `list_lists`), as every list
+    # read page by page has it since 2026-12-21.
+    if not 1 <= limit <= 100 or not 0 <= offset <= 100_000:
         raise ValidationFailedError("Invalid page")
     permission = _reader_permission(scope, store_id)
     scope.require(permission, store_id)

@@ -401,8 +401,8 @@ function answeredText(list: StockList): string {
 
 /** The most lists the server gives a page. */
 const listsPerPage = 100;
-/** The furthest page the server reads (`offset`). */
-const LAST_OFFSET = 10000;
+/** The furthest page the server reads (`offset`; 100 000 since 2026-12-21). */
+const LAST_OFFSET = 100000;
 
 interface ListPage {
   items: StockList[];

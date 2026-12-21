@@ -241,7 +241,8 @@ async def list_invoices(
     status: InvoiceStatus | None = None,
     elsewhere: bool = False,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As far as every other list read page by page (2026-12-21).
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> InvoicePage:
     """The store's invoices, newest first; `status=OPEN` for those still
     owed. `elsewhere=true`: the stores' that do not trade, which this one

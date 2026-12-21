@@ -239,7 +239,8 @@ async def list_returns(
     session: SessionDep,
     supplier_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As far as every other list read page by page (2026-12-21).
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> ReturnPage:
     views, has_more = await service.list_returns(
         session,
@@ -304,7 +305,8 @@ async def list_borrowed(
     supplier_id: uuid.UUID | None = None,
     on_hand: bool = True,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    # As far as every other list read page by page (2026-12-21).
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> BorrowedPage:
     """What this store borrowed, newest first; `on_hand=false` for all of
     it, sold and returned too."""

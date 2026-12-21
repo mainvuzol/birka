@@ -85,6 +85,8 @@ the server's disk, as a disk fault would.
   again against its manifest; one that no longer matches fails the night,
   named, and the owner is told that night (owner pack № 112 for the words).
   As on any failed night, nothing is deleted until that night's files are.
+  Rehearsed on a stand on 2026-12-21, a copy damaged and one gone
+  ([report](recheck-on-stand-rehearsal-2026-12-21-report.md)).
 - **The month's first night damaged:** its keeping read from the code
   (`to_keep`), not waited for.
 - **A real disk fault, a real NAS:** 4 KiB zeroed by the rehearsal; a
