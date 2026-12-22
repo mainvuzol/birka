@@ -66,7 +66,10 @@ engine with nothing cached, every image and library fetched as a new
 server fetches them
 ([report](build-from-nothing-rehearsal-2026-12-04-report.md)); the same
 day for `linux/amd64`, under emulation, with an update and going back
-after it ([report](amd64-build-rehearsal-2026-12-04-report.md)).
+after it ([report](amd64-build-rehearsal-2026-12-04-report.md)). Steps 1 to
+4 and 6 to 10, then a restore, once more on 2026-12-22, on that day's
+refreshed images: every command held
+([report](install-restore-rehearsal-2026-12-22-report.md)).
 
 ### 1. The code
 
@@ -1249,9 +1252,9 @@ server:
   `tests/unit/test_pinned_inputs.py` fails while two places differ;
 - a library: the header of `backend/requirements.lock`;
 - an action: by its exact release, `gh api
-  repos/actions/checkout/git/ref/tags/v4.4.0` names the commit (an
+  repos/actions/checkout/git/ref/tags/v7.0.1` names the commit (an
   annotated tag takes one more `gh api …/git/tags/<sha>`); the release goes
-  in the comment beside it. The moving `v4` names no release;
+  in the comment beside it. The moving `v7` names no release;
 - Ubuntu, Python or Node in CI: together with the images they stand for.
 
 **When:** after a security release of PostgreSQL, Caddy, Python, Node or

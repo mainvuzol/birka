@@ -1010,3 +1010,48 @@ Main before #291 against main now, alternately on the host, each run's p95:
   2026-12-03: this laptop's CPUs against a hosting's vCPU are not compared,
   Caddy speaks plain HTTP, and a reading on the server itself remains the
   proof.
+
+## Update — 2026-12-22: after the libraries and images moved
+
+PR #324 (`3d4f0ee`) moved 25 of the server's 43 libraries, among them all
+that carry a request (FastAPI, Starlette, pydantic, uvicorn, uvloop,
+httptools, asyncpg), and Python, PostgreSQL (17.11 → 17.12) and Caddy under
+them. Neither `POST /sales` nor the stock read changed. Its own checks left
+the speed reading out, and the last was of 2026-12-15. Evidence:
+[`output/verification/2026-12-22-hot-path-after-refresh/`](../../output/verification/2026-12-22-hot-path-after-refresh/README.md).
+
+Taken on the server's own stack on two CPUs, as on 2026-12-15, three times
+on fresh databases, every case gated; and main before the refresh
+(`ae19a2e`), with its own images and lock, three times between them. Each
+run's p95:
+
+| Case | Before the refresh, p95 | **Now, p95** | p50, before / now (median of 3) | Budget |
+|---|---|---|---|---|
+| `GET /catalog/stock-options` | 18.3, 13.3, 14.0 | **17.3, 14.4, 13.9** | 11.9 / 12.3 | 300 ms |
+| `GET /catalog/stock-options`, 6 sellers | 92.2, 91.4, 83.4 | **86.2, 86.9, 85.2** | 39.0 / 39.9 | 300 ms |
+| `POST /sales`, 1 line | 13.9, 13.9, 14.0 | **13.9, 14.5, 14.3** | 12.1 / 11.7 | 500 ms |
+| `POST /sales`, 1 line, 6 sellers | 66.7, 66.2, 70.8 | **64.6, 67.4, 64.6** | 41.6 / 41.5 | 500 ms |
+| `POST /sales`, 4 lines, 6 sellers | 100.1, 96.3, 106.7 | **108.0, 101.2, 98.5** | 63.6 / 62.4 | 500 ms |
+| `POST /sales`, same coat, 6 sellers | 83.6, 76.1, 73.7 | **97.9, 66.7, 93.8** | 46.6 / 47.5 | 500 ms |
+| `POST /sales`, paid in parts | 15.8, 16.5, 16.5 | **15.8, 15.0, 17.8** | 13.9 / 13.7 | 500 ms |
+| `POST /sales`, paid in parts, 6 sellers | 80.0, 74.8, 78.2 | **82.4, 79.7, 75.9** | 48.4 / 49.1 | 500 ms |
+| `GET /catalog/stock-options · search` | 23.2, 22.4, 22.8 | **22.6, 21.8, 22.5** | 19.2 / 19.1 | 300 ms |
+| `GET /catalog/stock-options · search`, 6 sellers | 120.0, 132.5, 121.2 | **127.4, 117.1, 125.1** | 50.3 / 51.6 | 300 ms |
+| `GET /catalog/stock-options · every warehouse` | 26.6, 25.9, 26.2 | **26.7, 27.0, 26.2** | 14.0 / 13.9 | 300 ms |
+| `GET /catalog/stock-options · every warehouse`, 6 sellers | 124.7, 117.1, 128.7 | **121.3, 111.9, 114.9** | 50.5 / 48.9 | 300 ms |
+
+- **Every case passes in every run, all six.** The worst p95 now is 127.4 ms
+  against 300 (the search by six sellers) and 108.0 against 500 (four lines
+  by six sellers); on 2026-12-15 they were 125.6 and 97.3.
+- **Before and after the refresh cannot be told apart.** The runs overlap in
+  every case, and no median moved by more than 1.6 ms. The widest is again
+  the same coat by six sellers, waiting on one coat's lock: 66.7 to 97.9 now,
+  its median 46.6 before and 47.5 after. This stack read 93.9 for it on
+  2026-12-03 and 77.5 on 2026-12-15.
+- **What it used is as before:** the API at 98–99 % of one CPU, PostgreSQL at
+  116 %; at most 262 MiB of 768 for the API, 157 of 1 024 for PostgreSQL, 70
+  of 256 for Caddy; nothing killed or restarted.
+- **What it does not show** is as on 2026-12-15: a laptop's CPUs, not a
+  hosting's; Caddy on plain HTTP; six sizes. The laptop's host, on
+  PostgreSQL 16, was not read again. A reading on the server itself remains
+  the proof.

@@ -1917,7 +1917,8 @@ still passed the audit.
   against 2.x (`app/core/sentry.py`), and Sentry is off until the owner
   wants it. 2.78.0 already warns that `send_default_pii` is to go.
 - **Playwright 1.63.0:** a newer one needs its own browsers.
-- **CI's actions:** v4 and v5 releases, with v7 out; a change of its own.
+- ~~**CI's actions:** v4 and v5 releases, with v7 out; a change of its own.~~
+  Moved the same day (below).
 - React 19, TypeScript 7 and ESLint 10: new majors.
 
 **One test changed.** pydantic 2.14 no longer writes a pattern for money sent
@@ -1933,7 +1934,32 @@ import rules; both `pip-audit` and `npm audit` clean; the bundle built; 307
 browser journeys (sale outages, debts, sign-in, stocktakes, «Сьогодні»); and
 every step of CI's front-door job on the new images. Not run here: the other
 journeys and the restore drill, which CI runs, and the speed reading of the
-sale.
+sale. *Taken later the same day:* every case passes, and before and after
+the refresh cannot be told apart
+([report](hot-path-budget-report.md#update--2026-12-22-after-the-libraries-and-images-moved)).
+
+## CI's actions moved, and its journeys' database in memory — 2026-12-22
+
+- **The four actions** target Node 24 now: `checkout` 4.4.0 → 7.0.1,
+  `setup-node` 4.4.0 → 7.2.0, `setup-python` 5.6.0 → 7.1.0,
+  `upload-artifact` 4.6.2 → 7.0.2, each by its release's commit. GitHub had
+  marked every run: the old ones target Node 20, which it has deprecated,
+  and were being run on Node 24 regardless. What their majors
+  changed does not reach this CI: npm's cache turned on by `packageManager`
+  (ours is asked for by name), `pip-install` gone from `setup-python`, and
+  pull requests of forks under `pull_request_target`, which nothing here
+  uses. Only a run on GitHub proves them.
+- **The end-to-end jobs' PostgreSQL keeps its files in memory** (`--tmpfs`,
+  at most 4 GB). On #324 a runner's disk stood still for about five seconds
+  under one save, and its journey failed with nothing wrong in the app: of
+  60 timed checkpoints in 30 jobs, the one that ran late (5.2 s) was that
+  job's, at that moment. Tried on a laptop with the service's own options:
+  healthy, no volume beside it, 36 journeys passed (the failed one's file
+  and the stocktakes'), 52 MB used.
+- **What remains:** a journey still fails if the runner itself stands still,
+  its processors or the disk under Vite and the browser. The journeys no
+  longer say anything about a slow disk; the hot path's job, the database
+  tests and the restore drill keep theirs on one.
 
 ## Security review — 2026-12-14
 
