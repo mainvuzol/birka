@@ -1875,6 +1875,66 @@ advisory published that day (16:43 UTC), after the last run that passed it:
 - **What remains:** the server takes it at its next image build, after the
   merge — a deploy, which is the owner's.
 
+## The locks and the images refreshed — 2026-12-22
+
+The user picked the refresh before the launch: the backend's lock dated from
+2026-11-13, the images from 2026-10-10. Packages are the newest published by
+2026-12-15 (npm by 2026-12-18), so that one withdrawn in its first days is
+not taken.
+
+- **Images:** PostgreSQL 17.11 → 17.12, Caddy 2.11.6 → 2.11.9, Python
+  3.12.14 → 3.12.16, Node 24.21.0 → 24.24.0, Alpine 3.22's current build
+  (3.22.8). CI's Python and Node with them.
+- **The server's libraries:** 25 of 43, among them FastAPI 0.142.2 →
+  0.168.1, Starlette 1.7.0 → 1.10.0, pydantic 2.13.5 → 2.14.4, asyncpg
+  0.31.0 → 0.32.0, uvicorn 0.54.0 → 0.57.0, aiogram 3.31.0 → 3.33.0.
+  SQLAlchemy stays at 2.0.54, ruff, mypy and import-linter where
+  `pyproject.toml` pins them.
+- **The bundle's:** react-query 5.102.8 → 5.108.8, zustand 5.0.15 → 5.1.0;
+  the rest are types and build tools.
+
+**Three advisories our audits did not name.** aiogram 3.33.0 fixes
+GHSA-52j5-qrwv-2vf2, GHSA-fvpw-9jw8-rj3h and GHSA-hv98-r5fx-wc83 (each
+medium, published by aiogram on 2026-11-19, up to 3.32.0). On 2026-12-22
+neither GitHub's advisory database nor `pip-audit` knew them: the old lock
+still passed the audit.
+- The first one concerned us: on some network failures aiogram put the bot's
+  token into the error's text. Birka cuts the token from its log and from
+  what Sentry is given (`without_bot_token`, since 2026-10-03), so it was
+  covered twice over; the source is now fixed too.
+- The other two are about bots that take updates by webhook or filter
+  messages. Birka's bot only sends.
+- **What remains:** an advisory a project publishes only in its own
+  repository reaches neither Dependabot nor CI's audit. The monthly refresh
+  is what takes such a fix.
+
+**Held on purpose:**
+- **aiogram 3.34:** its `getMe` answer has a dozen required fields. The
+  watcher asks `getMe` whether the bot works, so one field Telegram left out
+  would read as a bot that does not. To be taken once it is tried with a
+  real bot's token.
+- **sentry-sdk 3:** a new major. What Birka cuts from an event is written
+  against 2.x (`app/core/sentry.py`), and Sentry is off until the owner
+  wants it. 2.78.0 already warns that `send_default_pii` is to go.
+- **Playwright 1.63.0:** a newer one needs its own browsers.
+- **CI's actions:** v4 and v5 releases, with v7 out; a change of its own.
+- React 19, TypeScript 7 and ESLint 10: new majors.
+
+**One test changed.** pydantic 2.14 no longer writes a pattern for money sent
+as a string, so `tests/unit/test_edge_bodies.py` could not see its length. It
+now asks the model itself whether it refuses forty digits. What the server
+takes and refuses did not change: 14 values compared on both versions.
+
+**Checked on a laptop, on the new versions:** 2129 unit tests; 1551
+integration tests in six runs, with 24 skipped that want PostgreSQL's
+client tools, `age` or the server's own collation, which CI has; the
+migrations down and up and no drift; the catalogue gate; the types, lint and
+import rules; both `pip-audit` and `npm audit` clean; the bundle built; 307
+browser journeys (sale outages, debts, sign-in, stocktakes, «Сьогодні»); and
+every step of CI's front-door job on the new images. Not run here: the other
+journeys and the restore drill, which CI runs, and the speed reading of the
+sale.
+
 ## Security review — 2026-12-14
 
 The whole app, read in five areas at once before the public domain

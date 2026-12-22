@@ -5,7 +5,7 @@
 # It is the multi-arch index, so it serves an amd64 server and an arm64 one
 # alike. To move it, see the server runbook, "a pinned version, changed on
 # purpose".
-FROM python:3.12.14-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS base
+FROM python:3.12.16-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS base
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

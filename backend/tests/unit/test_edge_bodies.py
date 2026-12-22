@@ -6,9 +6,11 @@ The largest valid body is computed from the API's own schemas, as a browser's
 `JSON.stringify` writes it: every array at its `maxItems`, every string at its
 `maxLength` and every character at six bytes (a control character's `\\u00XX`,
 the widest it writes; Cyrillic takes two). A field with no bound fails here,
-rather than being guessed. Money and lengths are a pattern of digits: at most
-13 characters as the app writes them, though the pattern lets leading zeros
-past that, which no client sends.
+rather than being guessed. Money and lengths are a number or a string of its
+digits: at most 13 characters as the app writes them, though leading zeros
+pass beyond that, which no client sends. The schema does not say how many
+digits (pydantic dropped the string's pattern in 2.14), so the model is asked:
+one that takes 40 has no bound.
 """
 
 from __future__ import annotations
@@ -19,14 +21,14 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel, ValidationError
+
 from app.api.v1.client_errors import MAX_BODY_BYTES
 from app.core.config import Settings
 from app.main import create_app
 
 CADDYFILE = Path(__file__).resolve().parents[3] / "infra" / "Caddyfile"
 UNBOUNDED = 10**12
-# A decimal's pattern (pydantic's, for `max_digits`/`decimal_places`).
-DIGITS = "^(?!^[-+.]*$)[+-]?0*"
 
 
 class UnboundedError(AssertionError):
@@ -39,12 +41,44 @@ def _openapi() -> dict[str, Any]:
     return create_app(settings).openapi()
 
 
+def _is_decimal(options: list[dict[str, Any]]) -> bool:
+    """A `Decimal` as pydantic writes it: a number, or a string of digits."""
+    return {"type": "string"} in options and any(o.get("type") == "number" for o in options)
+
+
+def _bounds_digits(where: str) -> bool:
+    """Whether the model refuses forty digits in this field (`max_digits`).
+    Two models of one name carry their module in the schema's name."""
+    name, _, field = where.partition(".")
+    waiting = [BaseModel]
+    while waiting:
+        model = waiting.pop()
+        waiting += model.__subclasses__()
+        module = model.__module__
+        if module.startswith("app.") and name in (
+            model.__name__,
+            f"{module.replace('.', '__')}__{model.__name__}",
+        ):
+            try:
+                model.model_validate({field: "1" * 40})
+            except ValidationError as refusal:
+                return any(
+                    error["loc"][:1] == (field,) and error["type"] == "decimal_max_digits"
+                    for error in refusal.errors()
+                )
+    return False
+
+
 def _largest(node: dict[str, Any], schemas: dict[str, Any], where: str) -> int:
     if "$ref" in node:
         name = node["$ref"].rsplit("/", 1)[1]
         return _largest(schemas[name], schemas, name)
     for key in ("anyOf", "oneOf", "allOf"):
         if key in node:
+            if _is_decimal(node[key]):
+                if not _bounds_digits(where):
+                    raise UnboundedError(f"{where}: a decimal with no max_digits")
+                return 24
             return max(_largest(option, schemas, where) for option in node[key])
     if "enum" in node:
         return max(len(json.dumps(v, ensure_ascii=False).encode()) for v in node["enum"])
@@ -74,8 +108,6 @@ def _largest(node: dict[str, Any], schemas: dict[str, Any], where: str) -> int:
             return 12
         if "maxLength" in node:
             return 2 + 6 * node["maxLength"]
-        if node.get("pattern", "").startswith(DIGITS):
-            return 24
         raise UnboundedError(f"{where}: a string with no maxLength")
     if kind in ("integer", "number"):
         return 24
