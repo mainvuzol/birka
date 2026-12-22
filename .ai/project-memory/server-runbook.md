@@ -1211,11 +1211,11 @@ Everything the server is built from is named exactly, as CI ran it (owner,
 
 | What | Where | Pinned as |
 |---|---|---|
-| PostgreSQL 17.11, Caddy 2.11.6 | `infra/docker-compose.yml`; also the dev compose, CI's services and the edge job's Caddyfile check | `name:tag@sha256:…`, the multi-arch index (amd64 and arm64) |
-| Python 3.12.14, Node 24.21.0, Alpine 3.22 | `backend/Dockerfile`, `frontend/Dockerfile` | the same |
+| PostgreSQL 17.12, Caddy 2.11.9 | `infra/docker-compose.yml`; also the dev compose, CI's services and the edge job's Caddyfile check | `name:tag@sha256:…`, the multi-arch index (amd64 and arm64) |
+| Python 3.12.16, Node 24.24.0, Alpine 3.22 | `backend/Dockerfile`, `frontend/Dockerfile` | the same |
 | the API's libraries | `backend/requirements.lock` (and `-dev` for CI) | a version, and the hash of each of its files |
 | the bundle's packages | `frontend/package-lock.json` | a version and its `integrity` hash, as before |
-| CI's actions, Ubuntu, Python and Node | `.github/workflows/ci.yml` | a commit, its release beside it; `ubuntu-24.04`; `3.12.14`; `24.21.0` |
+| CI's actions, Ubuntu, Python and Node | `.github/workflows/ci.yml` | a commit, its release beside it; `ubuntu-24.04`; `3.12.16`; `24.24.0` |
 
 The server needs nothing new for this. `docker compose up -d` pulls a
 missing image by its digest, and `docker compose build` builds from the
@@ -1229,9 +1229,12 @@ steps 2-4 as written, step 1 by a clone of the checkout, on a Docker engine
 that had never pulled or built anything. Every pinned base came by its
 digest and every library by its lock's hash; about a minute on a laptop's
 connection, on arm64. The release of 2026-10-16 then built on the same
-engine with its own locks; its pins are today's, as no pin has moved since
-2026-10-10. That day Docker Hub served every pinned digest, each index with
-amd64 and arm64.
+engine with its own locks and the images pinned on 2026-10-10. That day
+Docker Hub served every pinned digest, each index with amd64 and arm64.
+
+**Moved on 2026-12-22** ([what moved, what was held and
+why](known-risks.md#the-locks-and-the-images-refreshed--2026-12-22)): every
+image, both Python locks, the npm lock, and CI's Python and Node.
 
 **Not pinned:** the backup image's PostgreSQL client and `age` come from apt
 when it is built. The PostgreSQL project's repository keeps only its newest

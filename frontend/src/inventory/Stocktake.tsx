@@ -85,6 +85,14 @@ const FOLDED = 5;
 
 type Page = { items: StocktakePosition[]; has_more: boolean };
 
+/** The warehouse's stocktakes a page: the open one first, then the latest. */
+const recordsAPage = 20;
+
+interface RecordPage {
+  items: StocktakeRecord[];
+  has_more: boolean;
+}
+
 function signed(delta: number): string {
   return delta > 0 ? `+${String(delta)}` : `−${String(Math.abs(delta))}`;
 }
@@ -363,22 +371,38 @@ export function Stocktakes({
   onCount: (record: StocktakeRecord) => void;
 }): JSX.Element {
   const [asking, setAsking] = useState(false);
-  const list = useQuery({
+  // Page by page, twenty at a time: the twenty newest were all it read, the
+  // older ones out of reach (2026-12-22).
+  const list = useInfiniteQuery({
     queryKey: ["stocktakes", scopeKey, store.id, location.id],
-    queryFn: () =>
-      api<{ items: StocktakeRecord[] }>(
-        `/stocktakes?store_id=${store.id}&location_id=${location.id}`,
+    queryFn: ({ pageParam }) =>
+      api<RecordPage>(
+        `/stocktakes?store_id=${store.id}&location_id=${location.id}&limit=${String(recordsAPage)}&offset=${String(pageParam)}`,
         token,
       ),
+    initialPageParam: 0,
+    getNextPageParam: (last, _all, lastParam) =>
+      last.has_more ? lastParam + last.items.length : undefined,
     retry: false,
   });
-  const open = list.data?.items.find((item) => item.finished_at === null);
-  const finished = (list.data?.items ?? []).filter(
-    (item) => item.finished_at !== null,
-  );
+  // One begun between two pages moves the older ones down by one: each
+  // shown once.
+  const records = [
+    ...new Map(
+      (list.data?.pages ?? [])
+        .flatMap((page) => page.items)
+        .map((item) => [item.id, item]),
+    ).values(),
+  ];
+  const open = records.find((item) => item.finished_at === null);
+  const finished = records.filter((item) => item.finished_at !== null);
+  // An older page refused leaves what is read in sight, its retry at the
+  // thread's foot — but its right gone, nothing read before stays.
+  const nextFailed = useNextPageFailed(list) && !denied(list.error);
+  const unread = list.isError && !nextFailed;
   // None open: the screen's one action, Telegram's — set on entry, gone as
   // the person leaves or one is open (spec §6.4).
-  const startable = list.isSuccess && open === undefined;
+  const startable = !list.isPending && !unread && open === undefined;
   const ask = (): void => {
     if (!blocked) setAsking(true);
   };
@@ -401,7 +425,7 @@ export function Stocktakes({
           said="Завантажуємо інвентаризації…"
           thread={{ label: "Попередні", rows: 3 }}
         />
-      ) : list.isError ? (
+      ) : unread ? (
         <Unread
           error={list.error}
           retry={() => {
@@ -425,6 +449,15 @@ export function Stocktakes({
             token={token}
             scopeKey={scopeKey}
             finished={finished}
+            older={{
+              error: nextFailed ? list.error : null,
+              more: list.hasNextPage,
+              reading: list.isFetchingNextPage,
+              held: list.isFetching,
+              read: () => {
+                void list.fetchNextPage();
+              },
+            }}
           />
         </>
       )}
@@ -641,29 +674,66 @@ function StartSheet({
   );
 }
 
+/** The stocktakes older than those read, and their next page. */
+interface Older {
+  /** The next page's own refusal, kept until it is read. */
+  error: unknown;
+  more: boolean;
+  /** The next page asked and not answered yet. */
+  reading: boolean;
+  /** The list being read, its next page or whole: no page now. */
+  held: boolean;
+  read: () => void;
+}
+
 /** «Попередні» (spec §6.21): the day on the left, a knot each, what it
- * found and who finished it; the last three, and «+ ще N». */
+ * found and who finished it; the last three, and «+ ще N» for the rest of
+ * those read; unfolded, «Показати ще» for the older ones. */
 function History({
   store,
   token,
   scopeKey,
   finished,
+  older,
 }: {
   store: Store;
   token: string;
   scopeKey: string;
   finished: StocktakeRecord[];
+  older: Older;
 }): JSX.Element | null {
   const [all, setAll] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
-  // Unfolded: the cursor on the first that was folded — the tapped «+ ще
-  // N» is gone (audit 2026-11-13, frame P2-3).
-  const unfolded = useRef<HTMLLIElement>(null);
+  // Unfolded, or an older page read: the cursor on the first row it brings
+  // — the tapped «+ ще N» is gone (audit 2026-11-13, frame P2-3), and so is
+  // «Показати ще» after the last page. That row stays focusable: made plain
+  // again, it would lose the cursor.
+  const [first, setFirst] = useState(HISTORY);
+  const awaited = useRef(false);
+  const firstRow = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (all) unfolded.current?.focus();
-  }, [all]);
+    if (!awaited.current) return;
+    if (firstRow.current) firstRow.current.focus();
+    // Still on its way; none more and nothing new, it is let go.
+    else if (older.more) return;
+    awaited.current = false;
+  });
+  // Its page refused: no later read moves the cursor.
+  useEffect(() => {
+    if (older.error !== null) awaited.current = false;
+  }, [older.error]);
   if (finished.length === 0) return null;
-  const rows = all ? finished : finished.slice(0, HISTORY);
+  const folded = !all && finished.length > HISTORY;
+  const rows = folded ? finished.slice(0, HISTORY) : finished;
+  const unfoldTo = (row: number): void => {
+    setAll(true);
+    setFirst(row);
+    awaited.current = true;
+  };
+  const readOlder = (): void => {
+    unfoldTo(finished.length);
+    older.read();
+  };
   return (
     <>
       <h2 className="t-label customer-history-title">Попередні</h2>
@@ -677,8 +747,8 @@ function History({
             <li
               className="timeline-row"
               key={record.id}
-              ref={row === HISTORY ? unfolded : undefined}
-              tabIndex={row === HISTORY ? -1 : undefined}
+              ref={row === first ? firstRow : undefined}
+              tabIndex={row === first ? -1 : undefined}
             >
               <span className="timeline-day">{shortDay(at)}</span>
               <span className="timeline-node knot" aria-hidden="true" />
@@ -717,16 +787,27 @@ function History({
           );
         })}
       </ul>
-      {!all && finished.length > HISTORY && (
+      {folded ? (
         <button
           type="button"
           className="list-more"
           onClick={() => {
-            setAll(true);
+            unfoldTo(HISTORY);
           }}
         >
           + ще {finished.length - HISTORY}
         </button>
+      ) : older.error !== null ? (
+        // Its page alone asked again, never «Показати ще» beside it.
+        <Unread error={older.error} held={older.held} retry={readOlder} />
+      ) : (
+        older.more && (
+          <ListMore
+            reading={older.reading}
+            held={older.held}
+            more={readOlder}
+          />
+        )
       )}
     </>
   );
@@ -1079,13 +1160,17 @@ export function Stocktake({
         { store_id: store.id },
       );
       // The warehouse's list shows it finished at once, never «Продовжити».
-      cache.setQueryData<{ items: StocktakeRecord[] }>(
+      cache.setQueryData<InfiniteData<RecordPage>>(
         ["stocktakes", scopeKey, store.id, location.id],
         (old) =>
           old && {
-            items: old.items.map((item) =>
-              item.id === finished.id ? finished : item,
-            ),
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.id === finished.id ? finished : item,
+              ),
+            })),
           },
       );
       void cache.invalidateQueries({ queryKey: ["stocktakes"] });

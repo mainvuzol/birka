@@ -77,7 +77,10 @@ How it is carried out, not decided by the owner:
     asks what reading the warehouse's stock asks (`inventory:view`). The
     positions are a page: those with stock not counted yet, in the order
     «Залишки» lists them; those counted, last first; or only the
-    differences.
+    differences. *Since 2026-12-22* the warehouse's list is a page too, the
+    open one first, then the latest (`limit` to 100, 20 unless asked;
+    `offset` to 100 000; `has_more`): until then it held the 20 newest and
+    nothing opened an older one.
 13. **The schema** (`0040_warehouse_stocktake`): `stocktake` (a guard lets it
     change once, from open to finished, and never deletes it; one open per
     warehouse by a partial unique index), `stocktake_count` (append-only),

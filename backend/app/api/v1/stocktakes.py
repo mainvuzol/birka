@@ -85,6 +85,7 @@ class StocktakeResponse(BaseModel):
 
 class StocktakeListResponse(BaseModel):
     items: list[StocktakeResponse]
+    has_more: bool
 
 
 class CountResponse(BaseModel):
@@ -195,11 +196,13 @@ async def of_warehouse(
     session: SessionDep,
     store_id: Annotated[uuid.UUID, Query()],
     location_id: Annotated[uuid.UUID, Query()],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> StocktakeListResponse:
-    views = await stocktakes.of_warehouse(
-        session, scope, store_id=store_id, location_id=location_id
+    views, has_more = await stocktakes.of_warehouse(
+        session, scope, store_id=store_id, location_id=location_id, limit=limit, offset=offset
     )
-    return StocktakeListResponse(items=[_stocktake(view) for view in views])
+    return StocktakeListResponse(items=[_stocktake(view) for view in views], has_more=has_more)
 
 
 @router.get("/{stocktake_id}", response_model=StocktakeResponse)

@@ -315,9 +315,12 @@ async def of_warehouse(
     *,
     store_id: uuid.UUID,
     location_id: uuid.UUID,
-    limit: int = 20,
-) -> list[StocktakeView]:
-    """This warehouse's stocktakes, the open one first, then the latest."""
+    limit: int,
+    offset: int,
+) -> tuple[list[StocktakeView], bool]:
+    """A page of this warehouse's stocktakes, the open one first, then the
+    latest, and whether there are more: the twenty newest were all there was
+    until 2026-12-22, the older ones out of reach."""
     await _may_read(session, scope, store_id=store_id, location_id=location_id)
     stocktakes = list(
         (
@@ -327,12 +330,17 @@ async def of_warehouse(
                     Stocktake.organization_id == scope.organization_id,
                     Stocktake.location_id == location_id,
                 )
-                .order_by(Stocktake.finished_at.is_(None).desc(), Stocktake.created_at.desc())
-                .limit(limit)
+                .order_by(
+                    Stocktake.finished_at.is_(None).desc(),
+                    Stocktake.created_at.desc(),
+                    Stocktake.id,
+                )
+                .limit(limit + 1)
+                .offset(offset)
             )
         ).all()
     )
-    return await _views(session, stocktakes)
+    return await _views(session, stocktakes[:limit]), len(stocktakes) > limit
 
 
 def fingerprint(

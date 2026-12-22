@@ -102,7 +102,9 @@ The API's log said why:
 - **«Інвентаризація» reads the 20 newest stocktakes, whatever their
   number.** The screen shows 3, then «+ ще 17». The older ones are not
   reached from it (`stocktake/service.py`, `of_warehouse`, `limit=20`; the
-  screen's `HISTORY = 3`, read from the code). That is as built.
+  screen's `HISTORY = 3`, read from the code). That was as built; since
+  2026-12-22 «Показати ще» reads the older ones, 20 at a time
+  ([report](older-stocktakes-2026-12-22-report.md)).
 - **A page of customers whose debts hold more than 32 767 payments
   together fails with the server's error.** `GET /credits/customers` looks
   up every payment's way in one query, one argument per payment
