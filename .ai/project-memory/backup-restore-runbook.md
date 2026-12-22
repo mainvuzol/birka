@@ -10,7 +10,8 @@ server.
 The server itself is set up by the [server runbook](server-runbook.md), which
 sends you here at its step 8.
 Its "setting it up" is in Ukrainian too, in
-[server-setup-uk.md](server-setup-uk.md), step 8: a change to it is made in
+[server-setup-uk.md](server-setup-uk.md), step 8, and "restoring for real" in
+[server-update-uk.md](server-update-uk.md): a change to either is made in
 both.
 
 The owner hears of every failed or missing night in the app and in Telegram

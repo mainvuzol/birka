@@ -1,10 +1,8 @@
 > The seller's ordinary day on one page, to print or send, beside
 > [the page for when the server does not answer](paper-when-the-server-is-down.md)
 > and [the managers' page](managers-stock-uk.md). Written on 2026-12-22 from
-> the app's screens, its steps walked as a seller on a test shop that day
-> (three only read: a price fixed by returning and selling again, a return
-> of another store's sale, a parcel come back), and from what the owner
-> already decided (business-rules.md: 2026-10-01,
+> the app's screens, every step walked as a seller on a test shop that day,
+> and from what the owner already decided (business-rules.md: 2026-10-01,
 > 2026-10-04, 2026-10-16, 2026-10-23). It decides nothing new. **The owner
 > has not read it yet:** owner pack № 115.
 > `backend/tests/unit/test_guide_words.py` fails when a button named here is
@@ -41,8 +39,8 @@
 
 - **Не той спосіб оплати:** «Каса» → «Змінити спосіб оплати» → операція → новий
   спосіб. Можна, поки касу не закрито; потім — менеджер.
-- **Не той товар чи ціна:** оформіть повернення цього продажу й продайте
-  правильно.
+- **Не той товар чи ціна:** одразу після продажу — «Оформити повернення»,
+  пізніше — як нижче, у «Повертають». Тоді продайте правильно.
 
 ## Повертають
 
@@ -51,7 +49,8 @@
 3. Як повертаєте гроші → кнопка «Повернути покупцю …». Гроші віддайте після
    неї: якщо купували частинами, спершу зменшиться борг, і сума буде інша.
 
-- Купили в іншому нашому магазині — «Шукати там».
+- Купили в іншому нашому магазині — «Шукати там». Спитає «Цілі — на який
+  склад?» — оберіть свій.
 - Купили ще до Бірки — покличте менеджера.
 
 ## Несуть гроші за борг
@@ -66,7 +65,8 @@
    пізніше.
 3. Далі так само: «Прибув на пошту», а коли забрали — «Клієнт забрав» і як
    заплатили.
-4. Не забрали й посилка вже у вас — «Товар повернувся на склад».
+4. Не забрали й посилка вже у вас — «Товар повернувся на склад» → причина →
+   позначка, що товар у вас → «Прийняти повернення».
 
 ## Гроші з каси й закриття
 

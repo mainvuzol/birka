@@ -688,6 +688,59 @@ jobs:
         # refuses to start as `production` (app/core/config.py).
         run: echo "BIRKA_SESSION_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
+      - name: The server check, on a real Ubuntu server with Docker
+        # `infra/check-server.sh`, which an administrator runs before the
+        # install (server-runbook.md, step 2). Its unit tests pretend a
+        # server; this machine is one: systemd's clock, Docker's own engine,
+        # the kernel's table of ports. Before the stack, so that 80 and 443
+        # are free. A site that does not answer and the runner's own disk are
+        # not judged here. What the step changes, it puts back.
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          check() { echo "--- $1"; code=0; said=$(sh check-server.sh) || code=$?; echo "$said"; }
+          says() { grep -Fq -- "$1" <<<"$said" || fail "the server check does not say: $1"; }
+          zone=$(timedatectl show -p Timezone --value)
+          restore() { rm -f .env; sudo timedatectl set-timezone "$zone"; sudo sed -i '/birka[.]example[.]com$/d' /etc/hosts; }
+          trap restore EXIT
+
+          sudo timedatectl set-timezone Europe/Warsaw
+          sudo python3 -m http.server 80 >/dev/null 2>&1 &
+          for attempt in $(seq 20); do curl -s -o /dev/null http://127.0.0.1/ && break; sleep 0.5; done
+          check "another hour, port 80 taken, no settings yet"
+          test "$code" = 1 || fail "the server check found nothing to fix"
+          says "FIX   the time zone is Europe/Warsaw"
+          says "FIX   taken by another program: port 80."
+          says "look  there is none yet"
+          sudo pkill -f 'http[.]server 80'
+          for attempt in $(seq 20); do curl -s -o /dev/null http://127.0.0.1/ || break; sleep 0.5; done
+
+          sudo timedatectl set-timezone Europe/Kyiv
+          echo "$(hostname -I | cut -d' ' -f1) birka.example.com" | sudo tee -a /etc/hosts >/dev/null
+          cp .env.example .env && chmod 600 .env
+          cat >> .env <<SETTINGS
+          BIRKA_DOMAIN=birka.example.com
+          POSTGRES_PASSWORD=$(openssl rand -base64 32)
+          BIRKA_APP_DB_PASSWORD=$(openssl rand -base64 32)
+          BIRKA_SESSION_SECRET=$(openssl rand -base64 48)
+          BIRKA_TELEGRAM_BOT_TOKEN=1234567890:not-a-real-token-only-its-form-000
+          BIRKA_BACKUP_AGE_RECIPIENTS=age1$(printf 'q%.0s' $(seq 58))
+          BIRKA_ADMIN_TELEGRAM_IDS=123456789
+          BIRKA_HEARTBEAT_URL=https://hc.example.com/ping/abc
+          SETTINGS
+          check "a server and its settings as the runbook asks"
+          for held in "Linux, x86_64" "Docker Engine " "the Compose plugin" "the clock is synchronized" \
+            "the time zone is Kyiv's" "ports 80 and 443 are free" "Caddy may read infra/Caddyfile" \
+            "only you read it" "the domain points at this server" "the domain has no AAAA record" \
+            "POSTGRES_PASSWORD" "BIRKA_APP_DB_PASSWORD" "BIRKA_SESSION_SECRET"; do
+            says "ok    $held"
+          done
+          if grep '^FIX' <<<"$said" | grep -Ev 'no answer from: |the disk under '; then fail "the server check asks to fix what is right"; fi
+          if ! grep -q '^FIX' <<<"$said"; then
+            test "$code" = 0 || fail "nothing to fix, and it exits $code"
+            says "ok    compose takes the file"
+            says "Nothing to fix. Go on with step 3."
+          fi
+
       - name: Caddy accepts the Caddyfile, as a server with a real domain reads it
         run: |
           docker run --rm -e BIRKA_DOMAIN=birka.example.com \

@@ -1094,6 +1094,32 @@ tried on the server's stack:
 - *Python's garbage collector*: with what the API loaded at its start set
   aside (`gc.freeze()`), the reads by six sellers fell from 87, 118 and 118
   to 56, 77 and 91 ms, and one seller's slowest search from 74 to 29. One
-  reading, on a scratch copy. **Not changed:** every case is well inside its
-  budget as it is, and it is a change to the running API, to be chosen and
-  read three times over.
+  reading, on a scratch copy. Changed the same day, once it was read three
+  times over: the next section.
+
+## Update — 2026-12-22: the short freezes, gone
+
+Python's garbage collector walked everything the API had loaded, its code and
+models, each time it looked for what to throw away: about 70 ms in which
+every request waited. That part never becomes garbage. `backend/app/main.py`
+now sets it aside once, at the start (`gc.collect()`, `gc.freeze()`), and
+gives it back at the stop. What requests leave behind is collected as before.
+
+Three runs before and three after, in turns, on the server's stack with two
+CPUs ([figures](../../output/verification/2026-12-22-hot-path-collector/README.md)):
+
+| Six sellers at once, p95, ms | Before | Now |
+|---|---|---|
+| Stock | 92, 87, 94 | 54, 63, 54 |
+| Search | 121, 123, 122 | 77, 87, 81 |
+| Every warehouse | 123, 131, 111 | 84, 84, 87 |
+| Same coat | 115, 108, 101 | 77, 78, 91 |
+
+- **The slow end is what moved.** All seven six-seller cases have a lower p99
+  in every run; for one seller, the slowest search fell from 82 to 29–44 ms.
+  The usual request (p50) is the same, and so is a one-line sale's p95.
+- **Nothing was near its budget before,** so the shops may not notice. It
+  leaves room on a smaller or busier server.
+- **Memory** at its most: 260, 238, 238 MB before, 234, 235, 234 now, of 768.
+- **Not read:** the API running for days. What is set aside is fixed at the
+  start, so it should not grow.

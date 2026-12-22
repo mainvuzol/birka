@@ -5,6 +5,7 @@ These exercise the real ASGI app. Nothing here touches the database.
 
 from __future__ import annotations
 
+import gc
 import uuid
 from collections.abc import Iterator
 
@@ -32,6 +33,16 @@ def client() -> Iterator[TestClient]:
     # the engine. Without it the app under test is not the app that runs.
     with TestClient(app) as test_client:
         yield test_client
+
+
+def test_what_is_loaded_at_the_start_is_set_aside_until_the_app_stops() -> None:
+    """The collector does not walk it again while requests wait."""
+    app = create_app(Settings(app_env="local", session_secret=TEST_SECRET))
+    with TestClient(app) as test_client:
+        assert test_client.get("/api/v1/health").status_code == 200
+        assert gc.get_freeze_count() > 10_000
+        assert gc.isenabled()
+    assert gc.get_freeze_count() == 0
 
 
 def test_health_reports_the_environment(client: TestClient) -> None:

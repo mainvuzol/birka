@@ -1979,17 +1979,24 @@ the refresh cannot be told apart
   now fails when an image brings others, the update asks the database, and
   the remedy is in the runbook. A real move was not tried: the rules of
   17.11's and 17.12's images are the same.
-- **`infra/check-server.sh` has not met a real server.** It ran on Debian in
-  a container, Docker's answers pretended, and in 41 tests on a pretend
-  server. What it calls ready is what the runbook asks for, not a proof.
+- **`infra/check-server.sh` has not met the shops' server.** It ran on
+  Debian in a container, Docker's answers pretended, and in 41 tests on a
+  pretend server. Since the same day CI's edge job runs it on GitHub's own
+  Ubuntu server, with a real Docker, clock and ports, once with two things
+  wrong and once with everything right. What it calls ready is what the
+  runbook asks for, not a proof.
 - **The sellers' page says what the screens said on 2026-12-22.** A test fails
   when a button it names leaves the app
   (`tests/unit/test_guide_words.py`, the managers' and the outage pages
   too). It does not notice a step that moved, or a rule that changed.
-- **The API stands still for about 70 ms at times under a rush**: Python's
-  garbage collector, by one trial. Every case is well inside its budget; the
-  fix is known and not made
-  ([report](hot-path-budget-report.md#update--2026-12-22-what-ci-warns-of)).
+- ~~**The API stands still for about 70 ms at times under a rush.**~~ Python's
+  garbage collector; what the API loads at its start is now set aside from
+  it, read three times before and after
+  ([report](hot-path-budget-report.md#update--2026-12-22-the-short-freezes-gone)).
+- **The administrator's Ukrainian pages were followed on a laptop only.** The
+  new one, for updating, going back and restoring, had each of its blocks run
+  as printed on 2026-12-22, but no administrator has read it. A test keeps
+  its commands the English runbooks'; nothing keeps the words around them.
 
 ## Security review — 2026-12-14
 

@@ -8,42 +8,36 @@ correct.
 
 ## Status
 
-**Milestone 1 is not complete.**
-- **What a shop needs on day one is built and verified,** except, for the
-  way in the owner chose on 2026-10-08 for the shops' existing stock, its
-  final local CI run, the edge's body check, and a file picked on a real
-  phone in Telegram (release checklist, row 26), still to come. That way in
-  is built: photos → parser → JSON files in Birka's format
-  ([`formats/birka-stock-list/`](formats/birka-stock-list/README.md)), which
-  fill a warehouse's list in «Початкові залишки», every line reviewed by a
-  person ([report](.ai/project-memory/json-stock-import-report.md)). It was
-  reviewed adversarially on 2026-10-09; its findings fixed, or kept with the
-  reason (report, "Review of the built change"). The owner confirmed the
-  last six readings of how it is carried out as built on 2026-10-09.
-- **The catalogue's verified promotion (M1-021/022) is still partial.** It
-  waits for human-confirmed data.
-- **The release is blocked** on steps only the owner, an administrator with
-  a server, or the shops can take: a server and the bot, the real
-  organization and its people, backups there, the shops' existing stock
-  (the parser's files, and a file picked on a real phone in Telegram), a
-  sale timed in the shop, and the owner's sign-off. The hot path's release
-  reading, every case gated, was taken again on 2026-10-08, after the outage
-  work's mark on a sale: every case passes (release checklist, row 22).
+**Milestone 1 is built and not released** (2026-12-22).
+- **What a shop needs on day one is built and proven,** on a laptop and in
+  CI. Nothing has run on a real server yet, and no shop has used it.
+- **The release waits for people,** not code: a server and its domain, the
+  bot, the organization and who works where, backups there, the shops'
+  existing stock, a check on a real phone in Telegram, a sale timed in the
+  shop, and the owner's sign-off. What the owner is asked is one page, the
+  [launch letter](.ai/project-memory/launch-letter-uk.md); it is written and
+  not sent.
 - **The shops' existing stock goes in before anything else moves** in a
   warehouse. The first delivery or sale there closes it to an opening list
   for good ([server runbook, step 9](.ai/project-memory/server-runbook.md#9-the-shops-existing-stock-before-anything-moves)).
+  Their notebooks come in as photos → parser → JSON files
+  ([`formats/birka-stock-list/`](formats/birka-stock-list/README.md)), every
+  line reviewed by a person.
+- **The catalogue's verified promotion (M1-021/022) is partial.** It waits
+  for human-confirmed data.
 
 See the
 [release checklist](.ai/project-memory/release-checklist.md); the
 [server runbook](.ai/project-memory/server-runbook.md) covers installing,
-the shops' existing stock, updating and going back.
+the shops' existing stock, updating and going back. For the administrator,
+in Ukrainian: [installing and every day](.ai/project-memory/server-setup-uk.md),
+[updating, going back and restoring](.ai/project-memory/server-update-uk.md).
 
 CI verifies every pull request, at each push to it, and every push to main
 (a pull request with a merge conflict runs nothing until its base is merged
 in; CI can also be run on a branch by hand, from the Actions tab):
 - every backend test, on PostgreSQL 17 with the production locale;
-- 261 Playwright journeys on a phone profile, against the real API
-  (249 before the JSON stock import);
+- 1 383 Playwright journeys on a phone profile, against the real API;
 - the nightly backup and its restore drill, from the `ops` image;
 - the hot-path budgets;
 - lint, strict types, the architecture contracts and the frontend build.
