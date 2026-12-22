@@ -17,10 +17,11 @@ to it at the step where it belongs.
 **In Ukrainian:** [server-setup-uk.md](server-setup-uk.md) carries what it
 needs, the first install, backups' setting up, the day-to-day running and
 what to do when the server does not answer, for the administrator (owner
-decision, 2026-10-11). This runbook is the source: a change to those steps
-is made in both, and `check_guides.py`
-(`output/verification/2026-10-11-launch-guide-uk/`) checks that the
-Ukrainian page's commands are this runbook's.
+decision, 2026-10-11); [server-update-uk.md](server-update-uk.md), a new
+version, going back and restoring from a copy (2026-12-22). This runbook is
+the source: a change to those steps is made in both, and
+`backend/tests/unit/test_guide_commands.py` fails when a Ukrainian page's
+command is no longer one of the English pages'.
 
 ## What it needs
 

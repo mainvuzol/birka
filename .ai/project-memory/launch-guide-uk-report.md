@@ -148,3 +148,34 @@ date and attribution holds. It found, all addressed:
 - **Step 9** is summed up; its detail stays in the English runbook.
 - **The managers' guide is not in the app.** It is printed or sent, as the
   sellers' page is.
+
+## Update — 2026-12-22: updating, going back and restoring
+
+The owner's decision of 2026-10-11 left these in English, for a developer.
+Asked for on 2026-12-22: whoever looks after the server needs them on a bad
+day. [server-update-uk.md](server-update-uk.md) carries a new version, the
+three ways back, and a restore from a copy on the same and on a new server.
+It opens with what happened and where to go. What only concerns migrations
+older than `0041` stays in English: the first server will start past them.
+
+- **Followed as printed.** A script read every block from the page by its
+  heading and ran them in the page's order, on the server's own stack in
+  Docker, on a shop with data: 30 checks, 30 held
+  ([evidence](../../output/verification/2026-12-22-update-guide-uk/README.md)).
+  A phone lost after the copy was refused from the first answer, on the same
+  server and on a new one; the erased customer came back, and was erased
+  again.
+- **The two languages cannot drift unheard.**
+  `backend/tests/unit/test_guide_commands.py` replaces `check_guides.py`'s
+  look at the commands and runs in CI: every command in both Ukrainian pages
+  is an English page's, and the three blocks that can lose the shops' data
+  are the runbook's whole and in order. Links are followed to their heading.
+- **The sellers' page** was walked to the end where it had only been read: a
+  wrong price returned and sold again, a return of another store's sale, a
+  parcel come back. Two steps were missing and are added: the warehouse asked
+  for at another store's return, and the reason, the tick and «Прийняти
+  повернення» after «Товар повернувся на склад».
+
+**Not covered:** a real server, `ssh`, an administrator reading it; an update
+across a migration from this page (the English one was rehearsed across
+`0039`–`0041`); a `REINDEX` that refuses.

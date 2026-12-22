@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -44,10 +45,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings.require_runtime_secrets()
     install_sentry(settings, component="api")
     init_engine(settings)
+    # What is loaded by now, the code and its models, stays until the process
+    # ends. Set aside, the garbage collector no longer walks it: each full
+    # walk held every request for about 70 ms, and came once in some fifty to
+    # a hundred and fifty of them (hot-path-budget-report.md, 2026-12-22).
+    gc.collect()
+    gc.freeze()
     logger.info("app.startup", environment=settings.app_env)
     try:
         yield
     finally:
+        gc.unfreeze()
         await dispose_engine()
         logger.info("app.shutdown")
 
