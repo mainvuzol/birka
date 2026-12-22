@@ -42,9 +42,9 @@ owner's computer, the app used through its API, no Telegram. What changed:
 
 ## Not rehearsed
 
-- **An update from the old images to these.** No server runs the old ones, so
-  none will make it. The next monthly refresh will be the first a real server
-  takes; PostgreSQL then starts on files an earlier 17 wrote.
+- ~~**An update from the old images to these.**~~ Rehearsed later the same
+  day, there and back, on a shop with data
+  ([report](update-across-images-rehearsal-2026-12-22-report.md)).
 - **What needs a real server, a real phone or Telegram:** as on 2026-12-03
   ([list](install-restore-rehearsal-2026-12-03-report.md#not-rehearsed)),
   and the release checklist's rows 16 to 21 and 24 to 26.

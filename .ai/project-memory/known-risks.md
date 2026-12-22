@@ -375,7 +375,11 @@ See the [release checklist](release-checklist.md) and the
   of docs alone was among the worst), though the reads grew since
   2026-10-01; the laptop's release reading at head has them under 100 ms.
   A regression under concurrency is now hidden in CI's noise, not only
-  ungated: the laptop's reading is the one that shows it. The runbook's "2 vCPU" estimate no longer has CI's runner
+  ungated: the laptop's reading is the one that shows it. *(Since
+  2026-12-22 CI compares six sellers with one in the same run, which the
+  runner's speed does not move, and warns when that is unusual
+  ([report](hot-path-budget-report.md#update--2026-12-22-what-ci-warns-of)).
+  A regression that slows one and six alike still shows only here.)* The runbook's "2 vCPU" estimate no longer has CI's runner
   behind it. *(The same day it was given the server's own stack instead,
   pinned to two of the laptop's CPUs: within every budget, on one CPU too
   ([report](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus)).
@@ -1960,6 +1964,32 @@ the refresh cannot be told apart
   its processors or the disk under Vite and the browser. The journeys no
   longer say anything about a slow disk; the hot path's job, the database
   tests and the restore drill keep theirs on one.
+
+## An update that moves the images, and a check before installing — 2026-12-22
+
+- ~~**An update that moves PostgreSQL and Caddy was never run.**~~ Rehearsed
+  from 17.11 and 2.11.6 to 17.12 and 2.11.9, back by code alone, and
+  forward again, on a shop with data: 8 to 19 s away each time, nothing
+  lost ([report](update-across-images-rehearsal-2026-12-22-report.md)).
+- ~~**An image Docker Hub does not give stopped an update after its
+  migration.**~~ The runbook now fetches both before anything changes, and
+  on every way back.
+- **The database's sorting rules may move with PostgreSQL's image**, and the
+  app does not notice: `/ready` stays 200 while an index may miss rows. CI
+  now fails when an image brings others, the update asks the database, and
+  the remedy is in the runbook. A real move was not tried: the rules of
+  17.11's and 17.12's images are the same.
+- **`infra/check-server.sh` has not met a real server.** It ran on Debian in
+  a container, Docker's answers pretended, and in 41 tests on a pretend
+  server. What it calls ready is what the runbook asks for, not a proof.
+- **The sellers' page says what the screens said on 2026-12-22.** A test fails
+  when a button it names leaves the app
+  (`tests/unit/test_guide_words.py`, the managers' and the outage pages
+  too). It does not notice a step that moved, or a rule that changed.
+- **The API stands still for about 70 ms at times under a rush**: Python's
+  garbage collector, by one trial. Every case is well inside its budget; the
+  fix is known and not made
+  ([report](hot-path-budget-report.md#update--2026-12-22-what-ci-warns-of)).
 
 ## Security review — 2026-12-14
 

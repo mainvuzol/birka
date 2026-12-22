@@ -429,57 +429,14 @@ jobs:
 
       - name: Breaches that do not fail the run, where they are seen
         # A case over its budget that this run does not gate (six sellers at
-        # once, on a shared two-CPU runner) is printed "(not gated)" above,
-        # and was seen only by whoever opened the artifact. It becomes a
-        # warning on the run and a line in its summary. What fails is
-        # unchanged: this step reads the harness's JSON and never fails.
+        # once, on a shared runner) is printed "(not gated)" above and
+        # listed in the run's summary. It is a warning only when it is
+        # unusual for such a machine: warned of every time, it was on two
+        # runs of three and told nobody anything (scripts/hot_path_notes.py).
+        # What fails is unchanged: this step reads the figures, never fails.
         if: always()
         continue-on-error: true
-        shell: python
-        env:
-          HOT_PATH_OUTPUT: /tmp/hot-path.txt
-        run: |
-          import json
-          import os
-          from pathlib import Path
-
-          path = Path(os.environ["HOT_PATH_OUTPUT"])
-          text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-          # The harness ends with its rows, one JSON list.
-          rows = []
-          decoder = json.JSONDecoder()
-          at = len(text)
-          while not rows and at > 0:
-              at = text.rfind("\n[", 0, at)
-              if at < 0:
-                  break
-              try:
-                  found, _ = decoder.raw_decode(text, at + 1)
-              except ValueError:
-                  continue
-              if isinstance(found, list) and all(isinstance(row, dict) for row in found):
-                  rows = found
-          if not rows:
-              print("no figures to read")
-
-          def ms(value):
-              return f"{value:.1f}" if isinstance(value, (int, float)) else str(value)
-
-          breached = [row for row in rows if row.get("verdict") == "FAIL" and not row.get("gated")]
-          said = []
-          for row in breached:
-              line = (
-                  f"{row.get('case')}: p95 {ms(row.get('p95'))} ms, "
-                  f"over its {ms(row.get('budget'))} ms budget (not gated)"
-              )
-              escaped = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-              print(f"::warning title=Hot path over budget (not gated)::{escaped}")
-              said.append(f"- {line}")
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary and said:
-              with open(summary, "a", encoding="utf-8") as out:
-                  out.write("### Hot path: over budget, not gated\n\n" + "\n".join(said) + "\n")
-          print(f"{len(breached)} case(s) over budget and not gated")
+        run: python -m scripts.hot_path_notes /tmp/hot-path.txt
 
       - name: Preserve the figures
         if: always()

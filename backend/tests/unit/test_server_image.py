@@ -17,7 +17,6 @@ Nothing here runs Docker or Caddy; CI's `edge` job does, with these files.
 import asyncio
 import ipaddress
 import json
-import os
 import re
 import subprocess
 import sys
@@ -522,81 +521,19 @@ def _hot_path_steps() -> list[dict[str, Any]]:
     return steps
 
 
-def _annotate(tmp_path: Path, output: str | None) -> tuple[str, str]:
-    """Run the hot-path job's annotating step on the harness's `output`."""
-    [step] = [step for step in _hot_path_steps() if step.get("shell") == "python"]
-    figures, summary = tmp_path / "hot-path.txt", tmp_path / "summary.md"
-    if output is not None:
-        figures.write_text(output)
-    finished = subprocess.run(  # noqa: S603 — the workflow's own step, current test interpreter
-        [sys.executable, "-c", step["run"]],
-        env={**os.environ, "HOT_PATH_OUTPUT": str(figures), "GITHUB_STEP_SUMMARY": str(summary)},
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert finished.returncode == 0, finished.stderr
-    return finished.stdout, summary.read_text() if summary.exists() else ""
-
-
-def _row(case: str, p95: float, budget: float, *, gated: bool) -> dict[str, object]:
-    return {
-        "case": case,
-        "concurrency": 1 if gated else 6,
-        "n": 200,
-        "p50": p95 / 2,
-        "p95": p95,
-        "p99": p95,
-        "max": p95,
-        "budget": budget,
-        "verdict": "pass" if p95 <= budget else "FAIL",
-        "gated": gated,
-    }
-
-
-def test_a_breach_ci_does_not_gate_is_a_warning_and_a_summary_line(tmp_path) -> None:
-    rows = [
-        _row("GET /catalog/stock-options", 30.0, 300.0, gated=True),
-        _row("POST /sales · 1 line (6 sellers)", 512.25, 500.0, gated=False),
-        _row("POST /sales · same coat, 6 sellers", 100.0, 500.0, gated=False),
-        _row("POST /sales · 1 line", 501.0, 500.0, gated=True),
-    ]
-    output = "gate: one-seller; 2 CPUs\nPOST /sales · 1 line  …  (not gated)\n\n"
-    stdout, summary = _annotate(tmp_path, output + json.dumps(rows, indent=2) + "\n")
-
-    warnings = [line for line in stdout.splitlines() if line.startswith("::warning")]
-    assert warnings == [
-        "::warning title=Hot path over budget (not gated)::"
-        "POST /sales · 1 line (6 sellers): p95 512.2 ms, over its 500.0 ms budget (not gated)"
-    ]
-    assert "- POST /sales · 1 line (6 sellers): p95 512.2 ms" in summary
-    assert "same coat" not in summary and "POST /sales · 1 line:" not in summary
-
-
-def test_no_figures_and_no_breach_say_nothing_and_fail_nothing(tmp_path) -> None:
-    assert "::warning" not in _annotate(tmp_path, None)[0]
-    passing = json.dumps([_row("POST /sales · 1 line", 50.0, 500.0, gated=True)], indent=2)
-    stdout, summary = _annotate(tmp_path, f"gate: all\n\n{passing}\n")
-    assert "::warning" not in stdout and summary == ""
-
-
 def test_the_annotation_reads_what_the_harness_writes_and_changes_no_verdict() -> None:
     steps = _hot_path_steps()
     names = [step.get("name") for step in steps]
     measure = steps[names.index("Measure, and fail on a budget breached")]
     annotate = steps[names.index("Breaches that do not fail the run, where they are seen")]
     assert "set -o pipefail" in measure["run"]
-    figures = annotate["env"]["HOT_PATH_OUTPUT"]
+    command, figures = annotate["run"].rsplit(" ", 1)
+    assert command == "python -m scripts.hot_path_notes"
     assert f"| tee {figures}" in measure["run"], "the step reads what the harness wrote"
     assert annotate["if"] == "always()" and annotate["continue-on-error"] is True
     assert names.index("Breaches that do not fail the run, where they are seen") == (
         names.index("Measure, and fail on a budget breached") + 1
     )
-    # The keys the step reads, from the harness itself.
-    from scripts.measure_hot_path import summarise
-
-    row = summarise("POST /sales · 1 line", 1, [1.0, 2.0])
-    assert {"case", "p95", "budget", "verdict", "gated"} <= set(row)
 
 
 def test_the_edge_job_probes_what_the_server_relies_on() -> None:
