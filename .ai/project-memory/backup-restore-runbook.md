@@ -304,7 +304,9 @@ added the step on backups on the new server (now step 9). Again on 2026-12-03, a
 the server runbook, with every container held and the app's own role; it
 found that step 3 did not say how the new server gets its code and build
 without the install's migration, and step 3 now says
-([report](install-restore-rehearsal-2026-12-03-report.md)). Not yet on a
+([report](install-restore-rehearsal-2026-12-03-report.md)). Again on
+2026-12-22, on the refreshed images, the dump sent as step 3 now says
+([report](install-restore-rehearsal-2026-12-22-report.md)). Not yet on a
 production server (release checklist, row 20).
 The nightly drill uses the same `pg_restore` flags, so a copy whose drill
 passed restores with them.

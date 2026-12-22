@@ -1,0 +1,10 @@
+docker: 29.10.2, VM 10 CPUs, 8319438848 bytes
+birka-edge-check-api-1 birka-edge-check-api Up 4 seconds (health: starting)
+birka-edge-check-caddy-1 caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 Up 4 seconds
+birka-edge-check-db-1 postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 Up 10 seconds (healthy)
+caddy: cpuset=0,1 memory=268435456
+api: cpuset=0,1 memory=805306368
+db: cpuset=0,1 memory=1073741824
+caddy: OOMKilled=false restarts=0
+api: OOMKilled=false restarts=0
+db: OOMKilled=false restarts=0
