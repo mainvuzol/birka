@@ -1055,3 +1055,45 @@ run's p95:
   hosting's; Caddy on plain HTTP; six sizes. The laptop's host, on
   PostgreSQL 16, was not read again. A reading on the server itself remains
   the proof.
+
+## Update — 2026-12-22: what CI warns of
+
+CI gates what one seller sees and, since 2026-10-03, raised a warning for
+every six-seller case over its budget. It did so on 33 of the 48 green runs
+from 2026-12-15 to 2026-12-22, whatever they changed, so it told nobody
+anything. Evidence and all figures:
+[`output/verification/2026-12-22-hot-path-pool/`](../../output/verification/2026-12-22-hot-path-pool/README.md).
+
+- **GitHub's machine moves the milliseconds, not the ratio.** From run to run
+  a six-seller p95 differs 1.8 to 5.9 times. How many times longer six
+  sellers wait than one, by the medians of the same run, went at most 8 %
+  over its usual in any case: 3.4 times for the plain read, 4.0 for a one-line
+  sale.
+- **So the warning is now for the unusual** (`backend/scripts/hot_path_notes.py`):
+  a ratio over 1.25 times its usual, or a p95 over twice its budget (the
+  worst of the 48 was 1.5 times). On those 48 runs it says nothing. What is
+  merely over budget is a line in the run's summary. What fails the run is
+  unchanged.
+- **It hears what the old one did not.** With every request made to wait for
+  the one before it, on the server's stack, it warns in five cases of
+  seven, while every p95 is inside its budget. It missed the same coat (5.1
+  times, usually 4.6) and the search (4.5, usually 4.1). The stand has two
+  CPUs and the usual ratios are GitHub's, with four: some are lower on the
+  stand to begin with (the search 2.6), so the same queue weighs less.
+- **What it cannot hear:** code slower for one seller and for six alike. That
+  is the one-seller gate's, which has ten times headroom, and the release
+  reading's (row 22).
+
+**Where the slow end comes from.** Slow requests come six at a time, at even
+distances, about 70 ms each time: the whole API stands still. Two causes were
+tried on the server's stack:
+
+- *The connections to the database* (5 kept, 5 more opened when needed):
+  with all 10 kept, the plain read by six sellers falls from 79–95 to 59–73
+  ms and nothing else moves. Left as it is.
+- *Python's garbage collector*: with what the API loaded at its start set
+  aside (`gc.freeze()`), the reads by six sellers fell from 87, 118 and 118
+  to 56, 77 and 91 ms, and one seller's slowest search from 74 to 29. One
+  reading, on a scratch copy. **Not changed:** every case is well inside its
+  budget as it is, and it is a change to the running API, to be chosen and
+  read three times over.

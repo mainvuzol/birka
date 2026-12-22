@@ -112,6 +112,19 @@ In `.env`:
 
 **Keep a copy of `.env` in the password manager.** It is in no backup.
 
+**Then ask the server whether it is ready:**
+
+```sh
+sh /srv/birka/infra/check-server.sh      # "Nothing to fix. Go on with step 3."
+```
+
+It reads Docker's version, the processors, memory and disk, the clock and
+its zone, the ports, the way out to what the build and the app need, the
+domain's records, and `.env`. It changes nothing and prints no secret. `FIX`
+says what to put right, and how; `look` is what only a person can judge,
+the hosting's firewall for one. It may be run before `.env` exists too, on a
+server not chosen for good yet.
+
 ### 3. Build, and the database
 
 ```sh
@@ -768,6 +781,7 @@ cd /srv/birka/infra
 docker compose --profile ops run --rm ops                 # a backup now, before anything changes
 git -C /srv/birka fetch && git -C /srv/birka checkout <the new release commit>   # if this fails, stop here
 export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
+docker compose pull db caddy   # the release's own images, before anything changes; if this fails, stop here
 docker compose build && docker compose --profile ops build ops
 docker compose --profile ops run --rm --no-deps ops alembic upgrade head   # if this fails, stop here: see below
 docker compose --profile ops run --rm --no-deps ops python -m scripts.app_role   # the rights, new tables too
@@ -818,6 +832,25 @@ Rehearsed on 2026-12-19 from `7d6835db` (2026-10-16): pasted whole, the
 block's migration failed so, and held after this line, both after `up -d`
 had already moved the database and on an update with nothing moved yet
 ([report](bot-during-update-rehearsal-2026-12-19-report.md)).
+
+**If `docker compose pull` fails, stop there too.** Docker Hub did not
+answer, or no longer serves an image the release names. Nothing has changed
+but the backup and the checkout, and the shops sell on. Try again later, or
+go back to the commit that runs (`git checkout`). Without the line the images
+were fetched only by `up -d`, after the migration: the old version would then
+have worked on the new schema until Docker Hub answered (2026-12-22,
+[report](update-across-images-rehearsal-2026-12-22-report.md)).
+
+**If the release moves PostgreSQL's image** («A pinned version», its table),
+ask the database after `up -d` whether its sorting rules are still the ones
+its indexes were built by:
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -Atc "SELECT datcollversion = pg_database_collation_actual_version(oid) FROM pg_database WHERE datname = current_database()"'   # t
+```
+
+`t`: nothing to do. `f`, or a warning «collation version mismatch»: [build
+the indexes again](#when-the-databases-sorting-rules-move), the same night.
 
 **If `git fetch` or the checkout fails, stop there too.** Nothing has
 changed yet but the backup. If the rest is pasted anyway, it builds the
@@ -912,7 +945,8 @@ outage's paper sale and return; reopened, it was the new page.)
 
 1. **The code alone.**
    - Check out the previous commit, `export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)`,
-     build, `up -d`, and the readiness check, as after an update. The build
+     `docker compose pull db caddy`, build, `up -d`, and the readiness check,
+     as after an update. The build
      installs that commit's `requirements.lock`, so its library versions
      come back too.
    - Safe while the new version's migrations only added things; most do.
@@ -1017,6 +1051,7 @@ outage's paper sale and return; reopened, it was the new page.)
      docker compose --profile ops run --rm --no-deps ops alembic downgrade <the previous release's head revision>   # if this refuses, stop here: the new code still runs
      git -C /srv/birka checkout <the previous release commit>
      export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
+     docker compose pull db caddy   # if this fails, try again: until it does, the new code runs on the old schema
      docker compose build && docker compose --profile ops build ops
      docker compose up -d
      curl -fsS --retry 30 --retry-delay 2 --retry-all-errors https://<domain>/api/v1/ready
@@ -1062,6 +1097,7 @@ outage's paper sale and return; reopened, it was the new page.)
      docker compose --profile ops run --rm ops       # the state being left, kept too
      git -C /srv/birka checkout <the previous release commit>   # the code the backup was taken with
      export BIRKA_RELEASE=$(git -C /srv/birka rev-parse --short HEAD)
+     docker compose pull db caddy   # if this fails, stop here: below, the database goes, and only its image makes a new one
      docker compose build && docker compose --profile ops build ops
      docker compose stop api backup-watch            # nothing writes while the database goes back
      # here, while the database can still be read: restoring for real's step 7, its first query, and step 8's
@@ -1250,6 +1286,12 @@ server:
   caddy:2-alpine`, its first `Digest:` is the index), put it in every place
   the table names, and let the whole CI run.
   `tests/unit/test_pinned_inputs.py` fails while two places differ;
+- **PostgreSQL's**: read its release notes' part «Migration to Version …»
+  too. It says when an index must be built again after the update. Birka has
+  btree indexes and one GIN, `ix_product_variant_attributes_gin`; no GiST,
+  no SP-GiST, no `bpchar` column without a length. 17.12's notes ask it of
+  a GIN index only if damage is suspected, and of no other kind Birka has.
+  No server runs an older 17, so none has it to do;
 - a library: the header of `backend/requirements.lock`;
 - an action: by its exact release, `gh api
   repos/actions/checkout/git/ref/tags/v7.0.1` names the commit (an
@@ -1260,6 +1302,31 @@ server:
 **When:** after a security release of PostgreSQL, Caddy, Python, Node or
 Alpine, and otherwise every month or so, with the backup tools' refresh.
 Caddy's tag already named a newer build than the one pinned on 2026-10-10.
+
+### When the database's sorting rules move
+
+Ukrainian names are sorted, and 29 indexes built, by the rules of the ICU
+library inside PostgreSQL's image. Another build of the image may bring other
+rules. An index built by the old ones can then miss rows or let a double in,
+and nobody is told: the app stays ready, only PostgreSQL warns in its log
+(«database … has a collation version mismatch»). CI says so first, when the
+image moves (`tests/integration/test_sorting_rules.py`). On the server, with
+the shops closed:
+
+```sh
+cd /srv/birka/infra
+docker compose stop api backup-watch
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "REINDEX DATABASE" -c "ALTER DATABASE \"$POSTGRES_DB\" REFRESH COLLATION VERSION"'
+docker compose up -d
+```
+
+If `REINDEX` refuses («could not create unique index»), stop: two rows are
+the same by the new rules. Leave the version as it is, go back to the
+previous release, and find the two. Rehearsed on 2026-12-22 with the
+version alone changed: the rules themselves were the same, so what a real
+move does to the rows was not tried
+([report](update-across-images-rehearsal-2026-12-22-report.md)). From 17.11
+to 17.12 the rules did not move.
 
 ## The hot path on this server (optional)
 
