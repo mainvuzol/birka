@@ -2278,3 +2278,120 @@ test("«Попередні»: the last three and «+ ще N»; a finished one's 
   );
   await noUnits(page);
 });
+
+test("«Попередні» older than the twenty newest are read by «Показати ще», each once though one is begun between two pages; a page refused leaves those read, its retry at their foot, and the start; the cursor on the first it brings; its right gone, nothing read stays (2026-12-22)", async ({
+  page,
+}) => {
+  const recordOf = (day: number, open = false): Record<string, unknown> => {
+    const at = new Date(Date.now() - day * 86_400_000).toISOString();
+    return {
+      id: randomUUID(),
+      location_id: fixture.stocktake_location_id,
+      location_name: "Склад інвентаризації",
+      store_id: fixture.store_id,
+      started_by: "Тетяна",
+      started_at: at,
+      finished_by: open ? null : `Людина ${String(day)}`,
+      finished_at: open ? null : at,
+      sums: {
+        counted_positions: 1,
+        unchecked_positions: 0,
+        shortage_units: 0,
+        shortage_positions: 0,
+        surplus_units: 0,
+        surplus_positions: 0,
+      },
+    };
+  };
+  // The warehouse's, as the server keeps them: 45, the newest first.
+  const all = Array.from({ length: 45 }, (_, at) => recordOf(at + 1));
+  let refuse: number | null = null;
+  const asked: string[] = [];
+  await page.route("**/api/v1/stocktakes?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get("location_id") !== fixture.stocktake_location_id) {
+      await route.fulfill({ json: { items: [], has_more: false } });
+      return;
+    }
+    // «Сьогодні» reads each warehouse's first page, unasked for by offset.
+    if (params.has("offset")) asked.push(params.get("offset") ?? "");
+    const offset = Number(params.get("offset") ?? "0");
+    if (refuse !== null && offset > 0) {
+      await route.fulfill({
+        status: refuse,
+        json: {
+          error: {
+            code: refuse === 403 ? "FORBIDDEN" : "INTERNAL_ERROR",
+            message: "",
+            details: {},
+          },
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        items: all.slice(offset, offset + 20),
+        has_more: all.length > offset + 20,
+      },
+    });
+  });
+  await enter(page, "Склад інвентаризації");
+  const history = page.getByRole("list", { name: "Попередні інвентаризації" });
+  const rows = history.locator(":scope > li");
+  const more = page.getByRole("button", { name: "Показати ще", exact: true });
+  const start = page.getByRole("button", {
+    name: "Почати інвентаризацію",
+    exact: true,
+  });
+  await expect(rows).toHaveCount(3);
+  // Folded, one button under it: those read, unfolded first.
+  await expect(more).toHaveCount(0);
+  await page.getByRole("button", { name: "+ ще 17", exact: true }).click();
+  await expect(rows).toHaveCount(20);
+  await expect(rows.nth(3)).toBeFocused();
+  await expectListMore(more, history);
+
+  // Its next page refused: those read stand, and the start with them.
+  refuse = 500;
+  await more.click();
+  const again = page.getByRole("button", {
+    name: "Спробувати ще раз",
+    exact: true,
+  });
+  await expect(again).toHaveCount(1);
+  await expect(more).toHaveCount(0);
+  await expect(rows).toHaveCount(20);
+  await expect(start).toBeEnabled();
+
+  // One begun and finished elsewhere meanwhile moves the older down by one:
+  // the last one read comes again, and is shown once.
+  all.unshift(recordOf(0));
+  refuse = null;
+  asked.length = 0;
+  await again.click();
+  await expect(rows).toHaveCount(39);
+  expect(asked).toEqual(["20"]);
+  await expect(rows.nth(20)).toBeFocused();
+  await expect(rows.nth(19)).toContainText("Людина 20");
+  await expect(rows.nth(20)).toContainText("Людина 21");
+  await expect(again).toHaveCount(0);
+
+  // Its last page: no «Показати ще» after it.
+  await more.click();
+  await expect(rows).toHaveCount(45);
+  expect(asked).toEqual(["20", "40"]);
+  await expect(rows.nth(39)).toBeFocused();
+  await expect(rows.last()).toContainText("Людина 45");
+  await expect(more).toHaveCount(0);
+  await noUnits(page);
+
+  // The right to read it gone between two pages: nothing read stays.
+  await page.reload();
+  await enter(page, "Склад інвентаризації");
+  await page.getByRole("button", { name: "+ ще 17", exact: true }).click();
+  refuse = 403;
+  await more.click();
+  await expect(again).toHaveCount(1);
+  await expect(history).toHaveCount(0);
+});

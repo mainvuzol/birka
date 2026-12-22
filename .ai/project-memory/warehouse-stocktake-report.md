@@ -52,7 +52,8 @@ On 2026-10-10, each answer the recommended one:
   positions with stock nobody counted, the shortage and the surplus in units
   and in positions. Finishing again answers it as it was. The bot's message
   to the network's owners is written in the same transaction.
-- **Reading:** `GET /stocktakes` (a warehouse's, the open one first),
+- **Reading:** `GET /stocktakes` (a warehouse's, the open one first; a page
+  at a time since 2026-12-22, «Показати ще» under «Попередні»),
   `GET /stocktakes/{id}`, and `GET /stocktakes/{id}/positions` (those not
   counted, those counted with their last count and what the stocktake
   changed, or only the differences), for whoever sees the warehouse's

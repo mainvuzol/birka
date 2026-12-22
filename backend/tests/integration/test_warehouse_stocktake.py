@@ -400,6 +400,59 @@ async def test_a_finished_stocktake_takes_no_count_and_answers_as_it_was(maker):
     ]
 
 
+async def test_every_stocktake_of_a_warehouse_is_read_page_by_page(maker):
+    """The open one first, then the latest, each once, whoever reads. Only the
+    twenty newest were read until 2026-12-22."""
+    net = await network(maker)
+    made: list[str] = []
+    for _ in range(22):
+        stocktake = await started(maker, net)
+        made.append(stocktake)
+        done = await finish(maker, net, stocktake)
+        assert done.status_code == 200, done.text
+    # The other store's own warehouse has one of its own, in no page here.
+    elsewhere = await begin(
+        maker, net, net.child_owner, store=net.shops.child_store, warehouse=net.own
+    )
+    assert elsewhere.status_code == 201, elsewhere.text
+    made.append(await started(maker, net))
+    newest_first = made[::-1]
+
+    async def page(**params) -> tuple[list[str], bool]:
+        async with as_(maker, net, net.seller) as client:
+            response = await client.get(
+                "/api/v1/stocktakes",
+                params={
+                    "store_id": str(net.shops.primary_store),
+                    "location_id": str(net.shops.shared_warehouse),
+                    **params,
+                },
+            )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        return [s["id"] for s in body["items"]], body["has_more"]
+
+    # As a phone from before asks: the twenty newest, and that there are more.
+    assert await page() == (newest_first[:20], True)
+    assert await page(offset=20) == (newest_first[20:], False)
+    # A page that ends on the last one says there are no more.
+    assert await page(limit=3, offset=20) == (newest_first[20:], False)
+    assert await page(limit=22) == (newest_first[:22], True)
+    assert await page(offset=100_000) == ([], False)
+
+    for invalid in ({"limit": 0}, {"limit": 101}, {"offset": -1}, {"offset": 100_001}):
+        async with as_(maker, net, net.seller) as client:
+            response = await client.get(
+                "/api/v1/stocktakes",
+                params={
+                    "store_id": str(net.shops.primary_store),
+                    "location_id": str(net.shops.shared_warehouse),
+                    **invalid,
+                },
+            )
+        assert response.status_code == 422, (invalid, response.text)
+
+
 async def test_a_count_is_recorded_once_however_late_it_is_resent(maker):
     net = await network(maker)
     coat = await stocked(maker, net, net.shops.shared_warehouse, qty=3)

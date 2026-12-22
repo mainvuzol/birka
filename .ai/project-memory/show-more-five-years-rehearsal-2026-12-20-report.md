@@ -130,7 +130,8 @@ Each press was timed from the tap until its rows were drawn.
   the code.
 - **Counts older than the latest 20 on «Інвентаризація»:** the server
   lists a warehouse's latest 20 (`stocktake/service.py`), so older ones
-  are not offered; there is no page to press.
+  are not offered; there is no page to press. Since 2026-12-22 there is
+  ([report](older-stocktakes-2026-12-22-report.md)).
 - **A phone in Telegram, or on a mobile network; a hosting's disk and
   CPU:** a Chromium page and a laptop.
 
