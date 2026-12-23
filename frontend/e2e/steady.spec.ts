@@ -399,7 +399,9 @@ test("a delivery: the sizes stand as the selling price comes, «Як надій�
   price.hold();
   sizes.hold();
   await section(page, "Приймання");
-  await receiveModel(page, "Лоран");
+  // The seed's own model by its whole name: the catalogue's journeys leave
+  // one named «Лоран» beside it (CI, #331).
+  await receiveModel(page, "Лоран", /^Лоран шоколад 70(?:\.0)? см$/);
   const way = page.getByRole("button", { name: /^Як надійшов/ });
   await expect(page.getByText("Завантажуємо розміри…")).toHaveCount(1);
   await expect(way).toHaveCount(0);
