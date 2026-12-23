@@ -149,6 +149,13 @@ journeys use. The till's own panel, the lists and the reports had no such break.
   were lost that way; once the page stands, none of 48. The journeys wait for
   that now. **The app is as it was,** so a person can lose such a tap too, if it
   falls in that moment, and has to tap again.
+- **Its third run failed on GitHub's own machine:** the edge job found port 443
+  taken by the runner's `outbound-proxy` (127.0.0.2:443), still there after two
+  minutes; in the eight runs before, it was free within 16 s. The proxy is
+  GitHub's and is left alone. The server check must now say that the port is
+  taken, and the stack in that job never publishes 443, which nothing there
+  asks. The server's own compose file is unchanged, and the job now reads that
+  it publishes 80, 443 and 443 over UDP, by Caddy alone.
 
 ## Checks
 

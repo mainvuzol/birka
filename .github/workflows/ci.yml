@@ -565,7 +565,10 @@ jobs:
         # on 2026-12-23 its clock was not set yet, or something of the
         # runner's own still listened on 443, and the script rightly said so.
         # A server is long up by then, so the step waits for this one, and
-        # names what holds the port. A clock never set is let go, not judged.
+        # names what holds the port. A clock never set is let go, not judged,
+        # and so is 443 when the runner's own `outbound-proxy` keeps it: it was
+        # still there after two minutes the same day. The proxy is GitHub's and
+        # stays; the script must say that the port is taken.
         run: |
           fail() { echo "::error::$*"; exit 1; }
           check() { echo "--- $1"; code=0; said=$(sh check-server.sh) || code=$?; echo "$said"; }
@@ -579,11 +582,18 @@ jobs:
           let_go='no answer from: |the disk under '
           on_443
           for attempt in $(seq 60); do
-            if clock_set && test -z "$(on_443)"; then break; fi
+            if clock_set && { test -z "$(on_443)" || [ "$attempt" -gt 20 ]; }; then break; fi
             sleep 2
           done
           echo "the machine waited for: $((attempt * 2 - 2)) s"
-          test -z "$(on_443)" || fail "443 is still taken: $(on_443)"
+          with_80="FIX   taken by another program: port 80."
+          ports="ok    ports 80 and 443 are free"
+          if test -n "$(on_443)"; then
+            echo "443 stays the runner's own: $(on_443)"
+            with_80="FIX   taken by another program: port 80 443"
+            ports="FIX   taken by another program: port 443"
+            let_go="$let_go|taken by another program: port 443"
+          fi
           clock="ok    the clock is synchronized"
           if ! clock_set; then clock="the clock is "; let_go="$let_go|the clock is not synchronized"; fi
 
@@ -593,7 +603,7 @@ jobs:
           check "another hour, port 80 taken, no settings yet"
           test "$code" = 1 || fail "the server check found nothing to fix"
           says "FIX   the time zone is Europe/Warsaw"
-          says "FIX   taken by another program: port 80."
+          says "$with_80"
           says "look  there is none yet"
           sudo pkill -f 'http[.]server 80'
           for attempt in $(seq 20); do curl -s -o /dev/null http://127.0.0.1/ || break; sleep 0.5; done
@@ -613,12 +623,13 @@ jobs:
           SETTINGS
           check "a server and its settings as the runbook asks"
           for held in "Linux, x86_64" "Docker Engine " "the Compose plugin" \
-            "the time zone is Kyiv's" "ports 80 and 443 are free" "Caddy may read infra/Caddyfile" \
+            "the time zone is Kyiv's" "Caddy may read infra/Caddyfile" \
             "only you read it" "the domain points at this server" "the domain has no AAAA record" \
             "POSTGRES_PASSWORD" "BIRKA_APP_DB_PASSWORD" "BIRKA_SESSION_SECRET"; do
             says "ok    $held"
           done
           says "$clock"
+          says "$ports"
           if grep '^FIX' <<<"$said" | grep -Ev "$let_go"; then fail "the server check asks to fix what is right"; fi
           if ! grep -q '^FIX' <<<"$said"; then
             test "$code" = 0 || fail "nothing to fix, and it exits $code"
@@ -639,9 +650,20 @@ jobs:
         # network (backend/Dockerfile), must never be one.
         run: |
           published=$(docker compose --profile ops config --format json \
-            | jq -c '[.services | to_entries[] | select((.value.ports // []) | length > 0) | .key]')
-          echo "services that publish ports: $published"
-          test "$published" = '["caddy"]'
+            | jq -c '[.services | to_entries[] | .key as $name | (.value.ports // [])[]
+                      | "\($name) \(.published):\(.target)/\(.protocol)"]')
+          echo "published ports: $published"
+          test "$published" = '["caddy 80:80/tcp","caddy 443:443/tcp","caddy 443:443/udp"]'
+
+      - name: The stack here leaves 443 to the runner
+        # The runner's own `outbound-proxy` listens on 127.0.0.2:443 at times,
+        # and Docker then cannot publish the port: the stack would not start
+        # (2026-12-17). Nothing below asks 443, plain HTTP on :80 is all, so
+        # the stack never takes it here, whoever holds it. What the server's
+        # file publishes is read in the step above, before this.
+        run: |
+          printf 'services:\n  caddy:\n    ports: !override ["80:80"]\n' > "$RUNNER_TEMP/without-443.yml"
+          echo "COMPOSE_FILE=docker-compose.yml:$RUNNER_TEMP/without-443.yml" >> "$GITHUB_ENV"
 
       - name: Build the images and start the stack
         run: |
