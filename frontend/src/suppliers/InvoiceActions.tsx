@@ -56,7 +56,7 @@ export function Reasoned({
   held: boolean;
   busy: boolean;
   problem: string | null;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   run: (reason: string) => void;
   /** The quiet way out. */
@@ -152,7 +152,7 @@ export function InvoiceActions({
   send: (command: Command) => Promise<Sent>;
   /** A sheet of its own is over the card: its MainButton steps aside. */
   opened: (open: boolean) => void;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   /** A set-off or a write-off recorded: its words, and the invoice now. */
   recorded: (text: string, invoice: Invoice) => void;
   /** The invoice cancelled: as the server answered it. */
@@ -424,7 +424,7 @@ function SetOff({
   invoice: Invoice;
   held: boolean;
   pressing: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   /** Sent: a refusal's words, or nothing once the sheet is done. */
   send: (supplierReturnId: string, cents: bigint) => Promise<string | null>;
@@ -755,7 +755,7 @@ export function EntryCancel({
   invoice: Invoice;
   entry: InvoiceEntry;
   held: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   cancelled: (invoice: Invoice) => void;
   refused: (text: string) => void;

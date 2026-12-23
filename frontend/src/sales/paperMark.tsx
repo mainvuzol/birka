@@ -288,7 +288,7 @@ export function PaperSeries({
   /** Whoever is named, as the list read them; null — nobody. */
   named: string | null;
   open: () => void;
-  row: RefObject<HTMLButtonElement>;
+  row: RefObject<HTMLButtonElement | null>;
 }): JSX.Element {
   return (
     <button
@@ -348,7 +348,7 @@ export function PaperSheet({
   chosen: string | null;
   name: (userId: string | null) => void;
   close: () => void;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
 }): JSX.Element {
   const group = useId();
   return (

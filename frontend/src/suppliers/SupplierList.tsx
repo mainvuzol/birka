@@ -167,7 +167,7 @@ function SupplierEdit({
   store: Store;
   token: string;
   supplier: Supplier;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
 }): JSX.Element {
   const cache = useQueryClient();

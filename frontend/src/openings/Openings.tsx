@@ -2334,7 +2334,7 @@ function Approval({
   /** Another sheet over the list: its MainButton is not this one. */
   quiet: boolean;
   /** Where the cursor goes as the sheet closes, its button gone. */
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   refresh: () => Promise<void>;
   said: (problem: string | null) => void;
 }): JSX.Element {
@@ -2449,7 +2449,7 @@ function RejectSheet({
   token: string;
   warehouse: string;
   blocked: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   reason: string;
   setReason: (reason: string) => void;
   close: () => void;
@@ -2606,7 +2606,7 @@ function ApproveSheet({
   warehouse: string;
   busy: boolean;
   held: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   approve: () => void;
   close: () => void;
 }): JSX.Element {

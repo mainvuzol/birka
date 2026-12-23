@@ -352,7 +352,7 @@ export function StockSearch({
   /** At the till, the search stays at the top while the tags scroll under
    * it; a field the page scrolls to keeps clear of it (`--find-h`). */
   sticky: boolean;
-  searchRef: RefObject<HTMLInputElement>;
+  searchRef: RefObject<HTMLInputElement | null>;
   /**
    * The way to a coat in hand the list does not show (redesign P1-5): under
    * a search, and when the warehouse holds nothing. Null for whoever may

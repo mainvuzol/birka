@@ -582,7 +582,7 @@ function UnitSheet({
   /** The step being sent for this unit. */
   busy: Step | null;
   problem: string | null;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   decide: (
     step: Step,

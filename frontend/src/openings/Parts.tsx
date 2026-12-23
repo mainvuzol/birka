@@ -164,7 +164,7 @@ function ListBack({
   );
 }
 
-function useTitleFocus(): RefObject<HTMLHeadingElement> {
+function useTitleFocus(): RefObject<HTMLHeadingElement | null> {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -442,7 +442,7 @@ function RemoveSheet({
   part: StockPart;
   busy: boolean;
   blocked: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   remove: () => void;
   close: () => void;
 }): JSX.Element {

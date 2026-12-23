@@ -513,7 +513,7 @@ function OpenTag({
   /** Where the start's sheet sends the cursor back when a start refused as
    * one is open shows this tag in place of «Почати інвентаризацію»
    * (review, 2026-11-07). */
-  verb: RefObject<HTMLButtonElement>;
+  verb: RefObject<HTMLButtonElement | null>;
   onCount: () => void;
 }): JSX.Element {
   const title = useId();
@@ -573,7 +573,7 @@ function StartSheet({
   token: string;
   location: Location;
   held: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   started: (record: StocktakeRecord) => void;
   conflict: () => void;
   close: () => void;
@@ -1779,7 +1779,7 @@ function CountSheet({
   start: number;
   /** What was recorded last in it: «Записано: … · M — облік 3 → 1 (−2)». */
   told: string | null;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   /** Whether a position is still to count, as the list was last read. */
   left: (key: string) => boolean;
   /** Recorded; `last` when no cell of it is left, and the sheet goes. */
@@ -1993,7 +1993,7 @@ function FinishSheet({
   held: boolean;
   finishing: boolean;
   failure: unknown;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   finish: () => void;
   close: () => void;
 }): JSX.Element {

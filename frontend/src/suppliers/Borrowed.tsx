@@ -533,7 +533,7 @@ function LotSheet({
   /** A mark of sold, or a return, sent for the first time. */
   selling: boolean;
   returning: boolean;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   sell: (quantity: number) => Promise<string | null>;
   sendBack: (quantity: number) => Promise<string | null>;

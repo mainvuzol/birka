@@ -33,7 +33,7 @@ export function Sheet({
    * касі 5 260,00 грн?», spec S27). */
   title: ReactNode;
   close: () => void;
-  fallback?: RefObject<HTMLElement>;
+  fallback?: RefObject<HTMLElement | null>;
   foot?: ReactNode;
   said?: string;
   /** A send on its way, or an operation kept: no way out. */

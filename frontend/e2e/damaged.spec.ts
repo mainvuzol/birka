@@ -917,7 +917,7 @@ test("inside Telegram a decision's yes is its MainButton — for a unit sold fro
   await open(page, "8.0");
   const unit = units(page, "Чужа");
   await unit.getByRole("button", { name: "Вирішити" }).click();
-  let sheet = await sheetOf(page, "Чужа");
+  await sheetOf(page, "Чужа");
   // Two decisions, no yes yet.
   await expect
     .poll(
@@ -931,7 +931,7 @@ test("inside Telegram a decision's yes is its MainButton — for a unit sold fro
   await expect(unit.getByRole("button", { name: "Вирішити" })).toBeFocused();
 
   await unit.getByRole("button", { name: "Вирішити" }).click();
-  sheet = await sheetOf(page, "Чужа");
+  const sheet = await sheetOf(page, "Чужа");
   await sheet.getByRole("button", { name: "Повернути в продаж" }).click();
   await expect(sheet).toContainText(
     "Його продали з власного складу іншого магазину. Оберіть склад вашого магазину.",

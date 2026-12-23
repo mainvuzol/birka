@@ -85,7 +85,7 @@ function PickField({
   labelShown?: boolean;
   shown: ReactNode;
   disabled: boolean;
-  opener: RefObject<HTMLButtonElement>;
+  opener: RefObject<HTMLButtonElement | null>;
   /** Its list opens under it, not in a sheet. */
   inPlace: boolean;
   open: boolean;
@@ -293,7 +293,7 @@ export function SupplierPicker({
   /** Inside a sheet already: the list opens under the field. */
   inPlace?: boolean;
   /** Where the cursor goes once a supplier is picked: the sum next. */
-  next?: RefObject<HTMLElement>;
+  next?: RefObject<HTMLElement | null>;
   /** Its own sheet open, and closed again: the screen's MainButton waits
    * under it — one main a screen (frame P1-1; review). */
   sheetOpen?: (open: boolean) => void;

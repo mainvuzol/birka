@@ -100,7 +100,7 @@ export function reportError(kind: Kind, error: unknown): void {
  * handler, a timer) and a promise nobody awaited. Neither replaces the screen.
  *
  * Each is noted a moment later, so a render crash that the browser also sees
- * as an error — React's development build throws it again for the console —
+ * as an error — React 18's development build threw it again, 19's does not —
  * is noted once, as the crash it is.
  */
 export function noteUnhandledErrors(): void {

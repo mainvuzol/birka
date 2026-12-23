@@ -527,7 +527,7 @@ function StateSheet({
   held: boolean;
   busy: boolean;
   refusal: ApiError | null;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   run: (reason: string) => void;
 }): JSX.Element {

@@ -431,7 +431,7 @@ function RenameSheet({
   send: (command: Command) => Promise<ApiError | null>;
   mergeInto: (model: string) => void;
   close: () => void;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
 }): JSX.Element {
   const [fields, setFields] = useState<Record<Field, string>>({
     concept: card.concept,

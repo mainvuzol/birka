@@ -347,7 +347,7 @@ function WaitingTags({
   /** «Сьогодні» searched: kept as it was, unseen, its toast standing. */
   searched: boolean;
   /** The search's field: the cursor's place while the tags are unseen. */
-  field: RefObject<HTMLInputElement>;
+  field: RefObject<HTMLInputElement | null>;
 }): JSX.Element | null {
   const label = useId();
   const [all, setAll] = useState(false);
