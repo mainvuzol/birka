@@ -2036,6 +2036,27 @@ ESLint 9 → 10.17.0. No screen, word or rule of the app changed.
 - **What remains:** no real phone has opened the app yet, on either version
   ([the phone card](phone-test-card-uk.md)).
 
+## A first read slower than a kept operation's answer — 2026-12-23
+
+Found by CI: three journeys of «Каса» failed in one run. An operation kept on
+the phone is sent again as «Каса» opens, beside the drawer's first read. When
+that read came back after the operation's answer, the phone did not ask
+again: the query library joins a repeat onto a first read still on its way.
+«Каса» then stood on a drawer read before the answer, until it was opened
+again: a count refused as too late could be opened again though the drawer
+was closed meanwhile, and cash taken out was confirmed but not listed. The
+server's own rules held throughout: a second close is refused there.
+
+- **Fixed in «Каса»** and for whoever learns of its operation over another
+  tab: the unfinished first read is let go, and the drawer read anew
+  (`shared/readAgain.ts`). Two journeys hold the first read back on purpose.
+- **Not React 19's:** both journeys fail the same way on the code before the
+  upgrade, with React 18.
+- **What remains:** the other kept operations (a sale, a return, a delivery, a
+  stocktake, a debt, an invoice) ask again the old way. Read in the code, not
+  tried: a list there may miss what was just recorded, until the app is left
+  and opened again or the list is read by its button.
+
 ## Security review — 2026-12-14
 
 The whole app, read in five areas at once before the public domain
