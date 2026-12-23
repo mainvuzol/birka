@@ -5,6 +5,7 @@ import {
   listRow,
   menu,
   openStore,
+  expectHeardWhole,
   shippedFace,
 } from "./fixtures";
 import type { Locator, Page, Route } from "@playwright/test";
@@ -1730,6 +1731,7 @@ for (const [name, theme] of [
     await page.evaluate(() => document.fonts.ready);
     const owing = placeSums(page, "Ви винні постачальникам");
     await expect(owing.first()).toHaveText("38 000,00 грн");
+    await expectHeardWhole(page.locator("section.money").first());
     for (const sum of await page.locator(".money-figure .sum").all())
       await expectSumRole(sum, "money-m");
     // One line, in its column.

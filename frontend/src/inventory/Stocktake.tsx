@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { JSX, RefObject } from "react";
+import type { JSX, ReactNode, RefObject } from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -362,6 +362,7 @@ export function Stocktakes({
   blocked,
   location,
   onCount,
+  children,
 }: {
   store: Store;
   token: string;
@@ -369,6 +370,9 @@ export function Stocktakes({
   blocked: boolean;
   location: Location;
   onCount: (record: StocktakeRecord) => void;
+  /** What stands under them, drawn once they are read: before, it jumped as
+   * they came (2026-12-23). */
+  children?: ReactNode;
 }): JSX.Element {
   const [asking, setAsking] = useState(false);
   // Page by page, twenty at a time: the twenty newest were all it read, the
@@ -415,88 +419,91 @@ export function Stocktakes({
   const opener = useRef<HTMLButtonElement>(null);
 
   return (
-    // Its heading is the screen's own title, «Інвентаризація» (sections
-    // task list, P1-5).
-    <section aria-label="Інвентаризація складу" className="stocktakes">
-      {list.isPending ? (
-        // «Попередні»'s thread in grey (goods task list after stage 2,
-        // P2-2): what a warehouse's stocktakes most often are.
-        <Placeholder
-          said="Завантажуємо інвентаризації…"
-          thread={{ label: "Попередні", rows: 3 }}
-        />
-      ) : unread ? (
-        <Unread
-          error={list.error}
-          retry={() => {
-            void list.refetch();
-          }}
-        />
-      ) : (
-        <>
-          {open && (
-            <OpenTag
-              record={open}
-              blocked={blocked}
-              verb={opener}
-              onCount={() => {
-                onCount(open);
-              }}
-            />
-          )}
-          <History
-            store={store}
-            token={token}
-            scopeKey={scopeKey}
-            finished={finished}
-            older={{
-              error: nextFailed ? list.error : null,
-              more: list.hasNextPage,
-              reading: list.isFetchingNextPage,
-              held: list.isFetching,
-              read: () => {
-                void list.fetchNextPage();
-              },
+    <>
+      {/* Its heading is the screen's own title, «Інвентаризація» (sections
+          task list, P1-5). */}
+      <section aria-label="Інвентаризація складу" className="stocktakes">
+        {list.isPending ? (
+          // «Попередні»'s thread in grey (goods task list after stage 2,
+          // P2-2): what a warehouse's stocktakes most often are.
+          <Placeholder
+            said="Завантажуємо інвентаризації…"
+            thread={{ label: "Попередні", rows: 3 }}
+          />
+        ) : unread ? (
+          <Unread
+            error={list.error}
+            retry={() => {
+              void list.refetch();
             }}
           />
-        </>
-      )}
-      {startable && !main && (
-        // Outside Telegram, its MainButton as the dock's one button.
-        <div className="pay-panel order-dock" ref={dock}>
-          <button
-            ref={opener}
-            type="button"
-            className="main-mimic"
-            aria-haspopup="dialog"
-            disabled={blocked}
-            onClick={ask}
-          >
-            Почати інвентаризацію
-          </button>
-        </div>
-      )}
-      {asking && (
-        <StartSheet
-          store={store}
-          token={token}
-          location={location}
-          held={blocked}
-          fallback={opener}
-          started={(record) => {
-            setAsking(false);
-            void list.refetch();
-            onCount(record);
-          }}
-          conflict={() => {
-            void list.refetch();
-          }}
-          close={() => {
-            setAsking(false);
-          }}
-        />
-      )}
-    </section>
+        ) : (
+          <>
+            {open && (
+              <OpenTag
+                record={open}
+                blocked={blocked}
+                verb={opener}
+                onCount={() => {
+                  onCount(open);
+                }}
+              />
+            )}
+            <History
+              store={store}
+              token={token}
+              scopeKey={scopeKey}
+              finished={finished}
+              older={{
+                error: nextFailed ? list.error : null,
+                more: list.hasNextPage,
+                reading: list.isFetchingNextPage,
+                held: list.isFetching,
+                read: () => {
+                  void list.fetchNextPage();
+                },
+              }}
+            />
+          </>
+        )}
+        {startable && !main && (
+          // Outside Telegram, its MainButton as the dock's one button.
+          <div className="pay-panel order-dock" ref={dock}>
+            <button
+              ref={opener}
+              type="button"
+              className="main-mimic"
+              aria-haspopup="dialog"
+              disabled={blocked}
+              onClick={ask}
+            >
+              Почати інвентаризацію
+            </button>
+          </div>
+        )}
+        {asking && (
+          <StartSheet
+            store={store}
+            token={token}
+            location={location}
+            held={blocked}
+            fallback={opener}
+            started={(record) => {
+              setAsking(false);
+              void list.refetch();
+              onCount(record);
+            }}
+            conflict={() => {
+              void list.refetch();
+            }}
+            close={() => {
+              setAsking(false);
+            }}
+          />
+        )}
+      </section>
+      {!list.isPending && children}
+    </>
   );
 }
 
@@ -1496,8 +1503,9 @@ export function Stocktake({
             )}
             {/* Only for whoever may receive: what it searches and the
                 sizes it reads are receiving's, as on the entry (audit
-                2026-11-20, goods P2-4 (а)). */}
-            {canReceive && (
+                2026-11-20, goods P2-4 (а)). Once what stands over it is
+                read: a tap on it was lost as that came (2026-12-23). */}
+            {canReceive && !waiting && (
               <button
                 ref={finder}
                 type="button"

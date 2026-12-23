@@ -2262,3 +2262,17 @@ opened in iOS 27's own Safari on a simulator
   field where Telegram put it, just above the keyboard.
 - **The nightly run watches main only,** and GitHub stops a public
   repository's schedule after 60 days with no commit.
+
+## A page that moves under a finger — 2026-12-23
+
+[Report](steady-buttons-2026-12-23-report.md).
+
+- ~~**A tap as an answer came could press the button beside.**~~ Fixed for
+  the whole app by one rule (`frontend/src/shared/press.ts`): on Android the
+  phone gave the tap to whatever had come under the finger, another size or
+  another warehouse; on an iPhone it was lost.
+- **Some pages still move as they load:** what stands under a search's
+  results, «Гроші» where nobody owes, the ways under the returns to
+  suppliers, the sizes of «Нова модель». The tap is right, the eye still sees
+  the jump.
+- **Seen in Chrome's touch and under a mouse only,** not on a real phone.

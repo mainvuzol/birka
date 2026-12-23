@@ -248,7 +248,9 @@ function SupplierList({
           )}
         </>
       )}
-      {foot}
+      {/* Once the rows over it are read: it was pushed out from under a
+          finger as they came (2026-12-23). */}
+      {!suppliers.isPending && foot}
     </div>
   );
 }

@@ -16,7 +16,7 @@ import {
   tillWays,
   TAP_TAKES_CURSOR,
 } from "./fixtures";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -1157,13 +1157,41 @@ function reminder(page: Page): Locator {
   return page.getByRole("region", { name: "Сервер знову відповідає" });
 }
 
+interface Server {
+  down: boolean;
+  /** Down from now on, once whatever was asked of it is answered. */
+  lost: () => Promise<void>;
+}
+
 /**
  * Ліда at «Центр»'s till; then the server answers nothing while `down`
  * says so, and the till, opened again, cannot read its warehouses: the
  * phone has seen it lost. Any answer of the server's own is its return.
  */
-async function tillAfterOutage(page: Page): Promise<{ down: boolean }> {
-  const server = { down: false };
+async function tillAfterOutage(page: Page): Promise<Server> {
+  let going = 0;
+  const api = (request: Request): boolean => request.url().includes("/api/v1/");
+  page.on("request", (request) => {
+    if (api(request)) going += 1;
+  });
+  for (const over of ["requestfinished", "requestfailed"] as const)
+    page.on(over as "requestfinished", (request) => {
+      if (api(request)) going -= 1;
+    });
+  const server: Server = {
+    down: false,
+    lost: async () => {
+      // Nothing in flight, nor asked by what came: an answer sent before the
+      // outage would be its end. Never the page's «networkidle»: once idle,
+      // it is idle for good (3 of 30 failed on a busy laptop, 2026-12-23).
+      await expect(async () => {
+        expect(going).toBe(0);
+        await page.waitForTimeout(150);
+        expect(going).toBe(0);
+      }).toPass();
+      server.down = true;
+    },
+  };
   await page.route("**/api/v1/**", async (route) => {
     if (server.down) await route.fulfill({ status: 503, body: "" });
     else await route.fallback();
@@ -1173,9 +1201,7 @@ async function tillAfterOutage(page: Page): Promise<{ down: boolean }> {
   await expect(till(page)).toBeVisible();
   // Nothing lost yet: nothing to remind of.
   await expect(reminder(page)).toHaveCount(0);
-  // Nothing in flight: an answer sent before the outage would be its end.
-  await page.waitForLoadState("networkidle");
-  server.down = true;
+  await server.lost();
   await tillAgain(page);
   await expect(failed(page).first()).toBeVisible();
   // Not back yet: still nothing.
@@ -1192,7 +1218,7 @@ function till(page: Page): Locator {
  * The server answers again: whatever the till could not read is read once
  * more — the warehouses, the goods with them, and the sellers in paper mode.
  */
-async function answered(page: Page, server: { down: boolean }): Promise<void> {
+async function answered(page: Page, server: Server): Promise<void> {
   server.down = false;
   await expect(async () => {
     if ((await failed(page).count()) > 0)
@@ -1273,9 +1299,7 @@ test("«Пізніше» puts the reminder away until the server is lost and bac
   await answered(page, server);
   await expect(reminder(page)).toBeVisible();
   // Lost again before it is answered: nothing said while it does not answer.
-  // Nothing in flight: an answer sent before the outage would be its end.
-  await page.waitForLoadState("networkidle");
-  server.down = true;
+  await server.lost();
   await tillAgain(page);
   await expect(failed(page).first()).toBeVisible();
   await expect(reminder(page)).toHaveCount(0);
@@ -1289,9 +1313,7 @@ test("«Пізніше» puts the reminder away until the server is lost and bac
   await expect(reminder(page)).toHaveCount(0);
 
   // Lost again: nothing said while it does not answer.
-  // Nothing in flight: an answer sent before the outage would be its end.
-  await page.waitForLoadState("networkidle");
-  server.down = true;
+  await server.lost();
   await tillAgain(page);
   await expect(failed(page).first()).toBeVisible();
   await expect(reminder(page)).toHaveCount(0);

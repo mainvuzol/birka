@@ -456,8 +456,9 @@ jobs:
     # And one part more since 2026-12-23, the same journeys as an iPhone runs
     # them: in Safari's engine (WebKit), Telegram's on an iPhone and a Mac.
     # The files where it proved to differ — how the page opens, what a sheet
-    # does with the cursor, how a timeout is named; every one of them each
-    # night (.github/workflows/nightly-safari.yml).
+    # does with the cursor, how a timeout is named, what a tap does on a page
+    # that moves; every one of them each night
+    # (.github/workflows/nightly-safari.yml).
     name: end to end ${{ matrix.engine == 'webkit' && 'as an iPhone' || format('{0}/{1}', matrix.shard, matrix.of) }} (Playwright, real API, PostgreSQL 17)
     strategy:
       fail-fast: false
@@ -468,7 +469,7 @@ jobs:
           - shard: iPhone
             of: 5
             engine: webkit
-            files: start csp cash-close stores price till-tray openings-file
+            files: start csp cash-close stores price till-tray openings-file steady
     uses: ./.github/workflows/e2e.yml
     with:
       part: ${{ format('{0}', matrix.shard) }}

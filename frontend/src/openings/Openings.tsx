@@ -288,6 +288,18 @@ export function Openings({
         locations={(locations.data ?? []).filter(
           (l) => l.is_active && l.can_receive && !l.damaged_returns,
         )}
+        reading={locations.isPending}
+        unread={
+          locations.isError && locations.data === undefined ? (
+            <Unread
+              error={locations.error}
+              held={locations.isFetching}
+              retry={() => {
+                void locations.refetch();
+              }}
+            />
+          ) : null
+        }
         blocked={blocked}
         done={(list) => {
           openOnceRead(list.snapshot_id);
@@ -759,6 +771,8 @@ function NewList({
   scopeKey,
   person,
   locations,
+  reading,
+  unread,
   blocked,
   done,
   openList,
@@ -769,6 +783,10 @@ function NewList({
   scopeKey: string;
   person: string;
   locations: Location[];
+  /** The warehouses on their way. */
+  reading: boolean;
+  /** They could not be read: the plate with its retry. */
+  unread: JSX.Element | null;
   blocked: boolean;
   done: (list: StockList) => void;
   /** Open a list already waiting at the chosen warehouse. */
@@ -1044,7 +1062,19 @@ function NewList({
           press();
         }}
       >
-        {only ? (
+        {reading ? (
+          // The warehouses' choices in grey, as «Прийшов товар»'s: before,
+          // nothing, and all under them jumped as they came (2026-12-23).
+          <Placeholder
+            said="Завантажуємо склади…"
+            chips={2}
+            className="opening-places"
+          />
+        ) : unread ? (
+          // Refused, said here with its retry: before, no warehouse was
+          // shown and nothing said why (2026-12-23).
+          unread
+        ) : only ? (
           <p className="t-row opening-place">Склад «{visible(only.name)}»</p>
         ) : (
           <div className="chips opening-places" role="group" aria-label="Склад">

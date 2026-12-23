@@ -26,6 +26,7 @@ export function Placeholder({
   day = true,
   block = false,
   under,
+  search = false,
   lineTags = 0,
   stores = 0,
   cells = 0,
@@ -58,6 +59,9 @@ export function Placeholder({
   /** What stands under the search field, over the tags, in its own place:
    * the till's paper switch («Усе на бірці» task list, P0-5). */
   under?: ReactNode;
+  /** The till's search, where it comes: no name over it, so what stands
+   * under it stays where it is (2026-12-23). */
+  search?: boolean;
   /** Row tags 76 of a line and its meta, no cells, in the order tags' own
    * list: an order's, a unit's of «Брак» (spec §6.9; orders and «Каса» task
    * list after stage 2, P1-1). */
@@ -255,6 +259,11 @@ export function Placeholder({
   return (
     <>
       {status}
+      {search && (
+        <div className="placeholder find" aria-hidden="true">
+          <span className="skeleton skeleton-field" />
+        </div>
+      )}
       {field && (
         <div className="placeholder" aria-hidden="true">
           <span className="skeleton skeleton-label" />

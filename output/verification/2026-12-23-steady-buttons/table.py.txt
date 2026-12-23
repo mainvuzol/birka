@@ -1,0 +1,26 @@
+import json,sys,collections,re
+def rows(files):
+    out=[]
+    for f in files:
+        for l in open(f,encoding='utf-8'):
+            try: out.append(json.loads(l))
+            except Exception: pass
+    return out
+def spec(r): return r['spec'].split(' › ')[0]
+def table(rs,least=3):
+    g=collections.defaultdict(list)
+    for r in rs:
+        if not r['lost'] or 'main-mimic' in r['cls']: continue
+        what=re.sub(r'\?.*','',r['what']); name=re.sub(r'\s+',' ',r['name'])[:40]
+        g[(r['screen'][:32] if not re.search(r'\d{3}|[0-9a-f]{6}',r['screen']) else '…',what[:34],name)].append(r)
+    lines=[]
+    for k,v in g.items():
+        j=len({r['spec'] for r in v})
+        d=sorted(r['dy'] for r in v)
+        lines.append((j,k,d[0],d[-1]))
+    lines.sort(key=lambda x:(-x[0],x[1]))
+    return lines
+if __name__=='__main__':
+    ls=table(rows(sys.argv[1:])); print(len(ls),'screen + answer + control');
+    for j,k,a,b in ls:
+        if j>=4: print(f"{j:4}  {k[0]:<33}{k[1]:<35}{k[2]:<41}{a:+}" + (f" … {b:+}" if a!=b else ""))

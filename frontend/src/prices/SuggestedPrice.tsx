@@ -73,9 +73,25 @@ export function SuggestedPrice({
     <>
       <div className="price">
         {prices.isPending ? (
-          // A field row in grey where the price comes (audit after stage 2,
-          // frame P1-4).
-          <Placeholder said="Завантажуємо ціну продажу…" field tags={0} />
+          // Its row in grey where the price comes (audit after stage 2,
+          // frame P1-4), «Змінити ціну»'s place in it: a field's place, a
+          // third higher, pulled the sizes up as it came, a tap on «+» lost
+          // (2026-12-23).
+          <>
+            <p role="status" className="visually-hidden">
+              Завантажуємо ціну продажу…
+            </p>
+            <span className="t-row" aria-hidden="true">
+              <span className="skeleton-line">
+                <span>
+                  Ціна продажу <span className="model-price">0 000 грн</span>
+                </span>
+              </span>
+            </span>
+            {maySet && (
+              <span className="skeleton skeleton-change" aria-hidden="true" />
+            )}
+          </>
         ) : prices.error ? (
           // The warning's plate (stage 2's audit, goods P1-1).
           <Unread
