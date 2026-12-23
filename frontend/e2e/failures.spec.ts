@@ -593,7 +593,7 @@ test.describe("a screen that breaks", () => {
   });
 });
 
-test("the app's code that never arrives is said so, but only after a wait", async ({
+test("the app's code that did not come is said so", async ({
   page,
 }) => {
   await page.route("**/src/main.tsx", async (route) => {
@@ -603,11 +603,9 @@ test("the app's code that never arrives is said so, but only after a wait", asyn
   const fallback = page.getByText(
     "Застосунок не завантажився. Перевірте зв’язок і відкрийте його ще раз.",
   );
-  // A normal open never flashes it.
-  await expect(fallback).toBeHidden();
-  await page.waitForTimeout(3000);
-  await expect(fallback).toBeHidden();
-  await expect(fallback).toBeVisible({ timeout: 10_000 });
+  // At once: the file failed, and nothing is on its way. When one is, and a
+  // slow line's words: e2e/start.spec.ts.
+  await expect(fallback).toBeVisible();
   // An outage, in practice: the owner's words under it (ADR-0013 §3), on
   // the paper's warning plate with its triangle (stage 2, orders task
   // list, P2-2).
@@ -638,7 +636,7 @@ test("the app's code that never arrives is said so, but only after a wait", asyn
   ).toBeGreaterThanOrEqual(4.5);
 });
 
-test("the app's code that never arrives, in the dark theme: the paper's dark and its ink, the owner's words on the warning's plate, its triangle seen at 3:1, its words at 4.5:1 (stage 2, orders task list, P2-2)", async ({
+test("the app's code that did not come, in the dark theme: the paper's dark and its ink, the owner's words on the warning's plate, its triangle seen at 3:1, its words at 4.5:1 (stage 2, orders task list, P2-2)", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -649,7 +647,7 @@ test("the app's code that never arrives, in the dark theme: the paper's dark and
   const fallback = page.getByText(
     "Застосунок не завантажився. Перевірте зв’язок і відкрийте його ще раз.",
   );
-  await expect(fallback).toBeVisible({ timeout: 12_000 });
+  await expect(fallback).toBeVisible();
   expect(
     await page.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor,

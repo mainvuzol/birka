@@ -1,12 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { JSX, PointerEvent, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
+import { cursorAt } from "./cursor";
 import { CARRIED_TAP } from "./panel";
 import { addBackWay, showBack } from "./telegram";
 import type { BackWay } from "./telegram";
 
 /** How far down the handle is pulled before the sheet closes. */
 const PULLED = 80;
+
+/** The sheets open now, the one on top last: a key is that one's alone. */
+const open: HTMLElement[] = [];
 
 /**
  * A sheet over the screen (spec §6.29; «Усе на бірці» task list, P0-5): the
@@ -16,9 +20,11 @@ const PULLED = 80;
  * as its own button does; what it shows is kept by the screen, never lost.
  * The screen behind is out of reach while it is open. The cursor goes into
  * it, and back where it was once it closes — or to `fallback` when that is
- * gone. `foot` stands under its scrolling inside, always in view; `said`,
- * the id of what it is about, is read with its title. `held` while its send
- * is on its way or kept: Telegram's «Назад» is hidden, as a held «←»'s is.
+ * gone. Inside, a field shut under it leaves it on the sheet, and Escape is
+ * heard wherever it is. `foot` stands under its scrolling inside, always in
+ * view; `said`, the id of what it is about, is read with its title. `held`
+ * while its send is on its way or kept: Telegram's «Назад» is hidden, as a
+ * held «←»'s is.
  */
 export function Sheet({
   title,
@@ -67,20 +73,45 @@ export function Sheet({
   // No tab, tap or reader gets behind it. Before the cursor's way back
   // below: the screen takes the cursor again only once it is in reach.
   useEffect(() => {
+    const node = sheet.current;
+    if (node === null) return;
     const root = document.getElementById("root");
     root?.setAttribute("inert", "");
+    open.push(node);
+    // Heard by the page, not by the sheet: the cursor may be nowhere (a
+    // send on its way shuts the field it was in), and Escape did nothing
+    // then (2026-12-23).
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || open.at(-1) !== node) return;
+      event.stopPropagation();
+      shut.current();
+    };
+    document.addEventListener("keydown", escape);
+    // Lost with a field shut or a step gone: on the sheet, so the next Tab
+    // goes on inside it, never from the page's start.
+    const kept = new MutationObserver(() => {
+      const at = document.activeElement;
+      const lost =
+        at === null ||
+        at === document.body ||
+        (node.contains(at) && at.matches(":disabled"));
+      if (lost && open.at(-1) === node) node.focus({ preventScroll: true });
+    });
+    kept.observe(node, {
+      attributeFilter: ["disabled"],
+      childList: true,
+      subtree: true,
+    });
     return () => {
-      root?.removeAttribute("inert");
+      kept.disconnect();
+      document.removeEventListener("keydown", escape);
+      open.splice(open.indexOf(node), 1);
+      if (open.length === 0) root?.removeAttribute("inert");
     };
   }, []);
-  // Where the cursor was as it opened, read once. The page's body is
-  // nowhere: a tapped button takes no cursor on iOS.
-  const [before] = useState(() =>
-    document.activeElement instanceof HTMLElement &&
-    document.activeElement !== document.body
-      ? document.activeElement
-      : null,
-  );
+  // Where the cursor was as it opened, read once: on iOS, where a tapped
+  // button takes none, the button tapped.
+  const [before] = useState(cursorAt);
   useEffect(() => {
     const node = sheet.current;
     // A field inside may have taken the cursor already.
@@ -158,11 +189,6 @@ export function Sheet({
         style={
           pulled > 0 ? { transform: `translateY(${String(pulled)}px)` } : {}
         }
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          event.stopPropagation();
-          close();
-        }}
       >
         <div
           className="sheet-grip"

@@ -196,16 +196,27 @@ async function stubDrawer(
 
 /** «Каса», opened as Оля with the kept command already on the phone; its
  * main screen awaited unless `main` is false — then the app opens «Каса»
- * by itself, as it does for a kept command, and the count may stand there
- * before anything is pressed, the menu out of its way («Усе на бірці»
- * sections task list, P1-2). */
-async function cash(page: Page, main = true, version?: string): Promise<void> {
+ * by itself, as it does for a kept command — or "count": the count is to
+ * stand there before anything is pressed, the menu out of its way («Усе на
+ * бірці» sections task list, P1-2). */
+async function cash(
+  page: Page,
+  main: boolean | "count" = true,
+  version?: string,
+): Promise<void> {
   await page.goto("about:blank");
   const hash = new URLSearchParams({ tgWebAppData: initData(olya) });
   if (version) hash.set("tgWebAppVersion", version);
   await page.goto(`/#${hash.toString()}`);
+  if (main === "count") {
+    // It may stand over the menu before the door is looked for.
+    const count = page.getByRole("heading", { name: "Підрахунок каси" });
+    const store = page.getByRole("button", { name: /^Каса CASH/ });
+    await expect(count.or(store).first()).toBeVisible();
+    if (await count.isVisible()) return;
+  }
   await openStore(page, /^Каса CASH/);
-  if (!main) return;
+  if (main !== true) return;
   await section(page, "Каса");
   await expect(
     page.getByRole("heading", { name: "Каса", exact: true }),
@@ -678,7 +689,7 @@ for (const [name, now, counted] of [
       await route.fulfill({ status: 201, json: closeOf() });
     });
     // The count may open before «Каса»'s own screen is seen.
-    await cash(page, false);
+    await cash(page, "count");
     await expect(
       page.getByRole("heading", { name: "Підрахунок каси" }),
     ).toBeVisible();

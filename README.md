@@ -37,7 +37,7 @@ CI verifies every pull request, at each push to it, and every push to main
 (a pull request with a merge conflict runs nothing until its base is merged
 in; CI can also be run on a branch by hand, from the Actions tab):
 - every backend test, on PostgreSQL 17 with the production locale;
-- 1 383 Playwright journeys on a phone profile, against the real API;
+- 1 407 Playwright journeys on a phone profile, against the real API;
 - the nightly backup and its restore drill, from the `ops` image;
 - the hot-path budgets;
 - lint, strict types, the architecture contracts and the frontend build.
@@ -378,7 +378,8 @@ CI runs the database tests in three parts at once, each on its own PostgreSQL:
 `pytest -m integration --shard 2/3` runs the second part, the same files CI's second job
 runs (whole files, balanced by `backend/tests/durations.json`; see `backend/tests/sharding.py`).
 The journeys split into five the same way: `BIRKA_E2E_SHARD=2/5 npx playwright test`
-(`frontend/e2e/sharding.ts`).
+(`frontend/e2e/sharding.ts`). `BIRKA_E2E_ENGINE=webkit` runs them as an iPhone does, in
+Safari's engine; CI runs some of the files that way too.
 
 With Docker installed, a local PostgreSQL 17 (same image and locale as CI) and the whole CI
 backend pipeline, including the "integration tests really ran" assertion, are one command:

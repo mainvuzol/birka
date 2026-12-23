@@ -169,7 +169,7 @@ test("a delivery of a known model is received into an explicitly chosen warehous
   // Stepped back to 0, «−» is held and keeps the cursor.
   await plus(page, "L", 1);
   const fewer = receiveSize(page, "L").getByRole("button", { name: "Менше" });
-  await fewer.click();
+  await fewer.press("Enter");
   await expect(fewer).toBeFocused();
   await expect(fewer).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Enter");

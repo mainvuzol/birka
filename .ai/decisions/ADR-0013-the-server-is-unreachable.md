@@ -289,7 +289,9 @@ The phone reads a 503 as unreachable, so the seller sees the paper text
     безпечне.» (G13);
   - the page whose code never arrives: the text, as a second sentence under
     «Застосунок не завантажився. Перевірте зв’язок і відкрийте його ще
-    раз.». A server dead whole shows nothing of birka's (owner, 2026-10-04):
+    раз.». Since 2026-12-23 only when a file failed or nothing came for
+    20 s; while files come, «Завантажуємо застосунок…» (business rules,
+    2026-12-23). A server dead whole shows nothing of birka's (owner, 2026-10-04):
     unchanged.
 - **The owner's and managers' own "no answer, press again, it is safe"
   texts** stay (suppliers, invoices, the suggested price, «Початкові

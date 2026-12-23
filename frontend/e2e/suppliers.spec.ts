@@ -1517,9 +1517,10 @@ test("a return refused as more than is free marks the line the server named with
     expect(await contrast(fewer)).toBeGreaterThanOrEqual(4.5);
   }
   await page.emulateMedia({ colorScheme: "light" });
-  // Pressed held, the cursor stays on it and nothing changes (review).
+  // Pressed held, the cursor stays on it and nothing changes (review): by a
+  // key, since a finger's press takes the cursor off a button in Safari.
   await fewer.focus();
-  await fewer.click({ force: true });
+  await fewer.press("Enter");
   await expect(fewer).toBeFocused();
   await expect(fewer).toHaveAttribute("aria-disabled", "true");
   await tapMore(page, "M", 3);

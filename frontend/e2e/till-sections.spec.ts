@@ -14,6 +14,7 @@ import {
   storeLine,
   tapSize,
   tillWays,
+  TAP_TAKES_CURSOR,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -384,7 +385,7 @@ test("«Замовлення» is a tab of its own and «Покупці» a row 
   ).toBeVisible();
   expect(await taps()).toBe(1);
   await expect(orders).toHaveAttribute("aria-current", "page");
-  await expect(orders).toBeFocused();
+  if (TAP_TAKES_CURSOR) await expect(orders).toBeFocused();
   await expect(
     page.getByRole("group", { name: "Борги або замовлення" }),
   ).toHaveCount(0);

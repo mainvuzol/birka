@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
+import { timeoutSignal } from "@/shared/timeout";
 import { visible } from "@/shared/visible";
 import { isToday, whenText } from "@/shared/when";
 
@@ -177,7 +178,7 @@ async function probe(): Promise<void> {
   try {
     const response = await fetch("/api/v1/ready", {
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: timeoutSignal(5000),
     });
     if (response.status === 200) {
       const body: unknown = await response.json();

@@ -7,6 +7,8 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>Бірка</title>
+    <!-- What the page says before the app's code. -->
+    <script vite-ignore src="/src/start.js"></script>
     <!-- The one face that ships, asked for at once: its «optional» display
          gives it only the first moments to arrive («Усе на бірці», P0-1). -->
     <link
@@ -24,16 +26,43 @@
         background: #ecede7;
         color: #15170f;
       }
-      /* Shown only when the app's code never arrives: hidden for its first
-         seconds, so a normal open never flashes it. React replaces it. */
+      /* Before the app's code: that it is still coming, hidden for its first
+         seconds, so a normal open never flashes it; that it did not come;
+         that this phone is too old for it. Which of them, start.js says, by
+         `data-start`. React replaces it all. */
       .not-loaded {
-        visibility: hidden;
-        animation: not-loaded-show 0s linear 8s forwards;
         max-width: 560px;
         margin: auto;
         padding: 24px 18px;
         font-family: ui-sans-serif, system-ui, sans-serif;
         line-height: 1.55;
+      }
+      .loading {
+        visibility: hidden;
+        animation: start-show 0s linear 3s forwards;
+      }
+      .not-arrived,
+      .too-old,
+      .too-old-android {
+        display: none;
+      }
+      [data-start="late"] .loading,
+      [data-start^="old"] .loading {
+        display: none;
+      }
+      [data-start="late"] .not-arrived,
+      [data-start="old"] .too-old,
+      [data-start="old-android"] .too-old-android {
+        display: block;
+      }
+      /* start.js did not come either: the same two, by time alone. */
+      html:not([data-start]) .loading {
+        animation: start-show 17s linear 3s;
+      }
+      html:not([data-start]) .not-arrived {
+        display: block;
+        visibility: hidden;
+        animation: start-show 0s linear 20s forwards;
       }
       /* The owner's words as the paper's warning: its triangle, its plate,
          the plate's corner 4; the content as wide as the app's, 560 (audit
@@ -69,7 +98,8 @@
           stroke: #f2c451;
         }
       }
-      @keyframes not-loaded-show {
+      @keyframes start-show {
+        from,
         to {
           visibility: visible;
         }
@@ -79,23 +109,38 @@
   <body>
     <div id="root">
       <div class="not-loaded">
-        <p>
-          Застосунок не завантажився. Перевірте зв’язок і відкрийте його ще раз.
-        </p>
-        <!-- An outage, in practice: the owner's words (ADR-0013 §3). -->
-        <div class="not-loaded-paper">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d="M10.27 4.5a2 2 0 0 1 3.46 0l7.5 13a2 2 0 0 1-1.73 3H4.5a2 2 0 0 1-1.73-3z"
-            />
-            <path d="M12 9.5V14M12 17h.01" />
-          </svg>
+        <p class="loading" role="status">Завантажуємо застосунок…</p>
+        <div class="not-arrived">
           <p>
-            Сервер не відповідає. Продавайте на папері: модель, розмір, ціна, як
-            оплачено, час. Коли сервер відповість — внесіть продажі до закриття
-            каси.
+            Застосунок не завантажився. Перевірте зв’язок і відкрийте його ще
+            раз.
           </p>
+          <!-- An outage, in practice: the owner's words (ADR-0013 §3). -->
+          <div class="not-loaded-paper">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                d="M10.27 4.5a2 2 0 0 1 3.46 0l7.5 13a2 2 0 0 1-1.73 3H4.5a2 2 0 0 1-1.73-3z"
+              />
+              <path d="M12 9.5V14M12 17h.01" />
+            </svg>
+            <p>
+              Сервер не відповідає. Продавайте на папері: модель, розмір, ціна,
+              як оплачено, час. Коли сервер відповість — внесіть продажі до
+              закриття каси.
+            </p>
+          </div>
         </div>
+        <!-- Drafts, not read by the owner yet (owner pack № 116). -->
+        <p class="too-old">
+          Бірка не відкриється на цьому пристрої: його система застара. Оновіть
+          її в параметрах: на айфоні потрібна iOS 15.4 або новіша. Якщо оновлень
+          немає — відкрийте Бірку на іншому телефоні.
+        </p>
+        <p class="too-old-android">
+          Бірка не відкриється на цьому телефоні: його програми застарі. Оновіть
+          у Google Play «Android System WebView» і Chrome та відкрийте Бірку ще
+          раз. Якщо оновлень немає — відкрийте Бірку на іншому телефоні.
+        </p>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

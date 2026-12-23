@@ -17,6 +17,8 @@ COPY . .
 # `npm ci`, so a new commit does not reinstall the packages.
 ARG BIRKA_RELEASE=dev
 RUN npm run build
+# The same files packed small, for the phones that take them so.
+RUN node scripts/pack.mjs dist
 
 # Alpine 3.20's support ended in spring 2026; 3.22 is supported until 2027.
 FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
@@ -44,7 +46,9 @@ CMD set -eu; \
     mkdir -p /output/assets; \
     if [ -f /output/index.html ]; then \
         grep -o 'assets/[^"]*' /output/index.html | while IFS= read -r file; do \
-            if [ -f "/output/$file" ]; then touch "/output/$file"; fi; \
+            for kept in "/output/$file" "/output/$file.br"; do \
+                if [ -f "$kept" ]; then touch "$kept"; fi; \
+            done; \
         done; \
     fi; \
     cd /dist; \

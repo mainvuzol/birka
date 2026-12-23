@@ -15,6 +15,7 @@ import {
   expectSignedLink,
   expectFieldLine,
   chevronTurn,
+  NEXT,
 } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { createHmac } from "node:crypto";
@@ -436,7 +437,8 @@ test("a heading is drawn in the display face, not in what stands after it, once 
     const style = getComputedStyle(node);
     return [
       style.fontFamily,
-      style.fontFamily.replace(/^"Fira Sans Extra Condensed",\s*/, ""),
+      // Safari writes the name without its quotes.
+      style.fontFamily.replace(/^"?Fira Sans Extra Condensed"?,\s*/, ""),
     ].map((family) => {
       const probe = document.createElement("span");
       probe.textContent = node.textContent;
@@ -466,15 +468,17 @@ test("a heading is drawn in the display face, not in what stands after it, once 
 test("the display face is one file of the app's own, never from the network, and draws the headings (direction §4, «Шрифт»; P0-1)", async ({
   page,
 }) => {
-  const fonts: string[] = [];
+  // Each once: the development server lets nothing be kept, and Safari asks
+  // it again for what the page had preloaded; the built app asks once.
+  const fonts = new Set<string>();
   page.on("request", (request) => {
-    if (request.resourceType() === "font") fonts.push(request.url());
+    if (request.resourceType() === "font") fonts.add(request.url());
   });
   await page.goto("/");
   const heading = page.getByRole("heading", { name: "Вхід через Telegram" });
   await expect(heading).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  expect(fonts).toHaveLength(1);
+  expect(fonts.size).toBe(1);
   const [font = ""] = fonts;
   expect(new URL(font).origin).toBe(new URL(page.url()).origin);
   expect(new URL(font).pathname).toMatch(
@@ -482,7 +486,7 @@ test("the display face is one file of the app's own, never from the network, and
   );
   expect(
     await heading.evaluate((node) => getComputedStyle(node).fontFamily),
-  ).toMatch(/^"Fira Sans Extra Condensed"/);
+  ).toMatch(/^"?Fira Sans Extra Condensed"?,/);
   expect(
     await page.evaluate(() =>
       document.fonts.check('800 34px "Fira Sans Extra Condensed"', "Бірка ₴"),
@@ -939,7 +943,7 @@ for (const scheme of ["light", "dark"] as const)
     // A real button, reached by the keyboard: its ring 2, 2 away — never
     // one inside a tag or the menu, whose ring is drawn inward.
     for (let at = 0; at < 30; at += 1) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(NEXT);
       if (
         await page.evaluate(() => {
           const node = document.activeElement;

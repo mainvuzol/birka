@@ -2,6 +2,7 @@ import { fileProblemText, isFileIssue } from "@/openings/fileErrors";
 import { money } from "@/orders/types";
 import { noteAnswered, noteUnreachable } from "@/shared/reach";
 import { noteSessionEnded } from "@/shared/sessionEnd";
+import { timeoutSignal } from "@/shared/timeout";
 import { visible } from "@/shared/visible";
 
 /**
@@ -114,15 +115,6 @@ export class ApiError extends Error {
   }
 }
 
-/** A timeout's own abort, as `fetch` rejects with it. */
-function timedOut(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { name?: unknown }).name === "TimeoutError"
-  );
-}
-
 export async function api<T>(
   path: string,
   token?: string,
@@ -141,6 +133,7 @@ export async function api<T>(
   const slow = options.slow === true;
   // Built before the request: what fails here is the app's own, never the
   // connection.
+  const limit = timeoutSignal(slow ? SLOW_TIMEOUT_MS : 20000);
   const init: RequestInit = {
     method: body === undefined ? "GET" : method,
     headers: {
@@ -149,14 +142,14 @@ export async function api<T>(
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(slow ? SLOW_TIMEOUT_MS : 20000),
+    signal: limit,
   };
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, init);
   } catch (error) {
     // A slow call's own 60 s ran out: the server may still be at it.
-    if (slow && timedOut(error)) throw new SlowAnswer(error);
+    if (slow && limit.aborted) throw new SlowAnswer(error);
     // `fetch`'s own rejection, or the 20 s abort: no answer.
     noteUnreachable();
     throw new Unreachable(error);
@@ -194,7 +187,7 @@ export async function api<T>(
     data = (await response.json()) as T;
   } catch (error) {
     // The answer began, and a slow call's 60 s ran out while it arrived.
-    if (slow && timedOut(error)) throw new SlowAnswer(error);
+    if (slow && limit.aborted) throw new SlowAnswer(error);
     // A 2xx that is not the API's JSON: a page answering for the server.
     noteUnreachable();
     throw new Unreachable(error);

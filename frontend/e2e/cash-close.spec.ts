@@ -18,6 +18,7 @@ import {
   expectWarningLine,
   resultJustStood,
   resultTakesPresses,
+  NEXT,
 } from "./fixtures";
 import type { Locator, Page, Request } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -483,6 +484,16 @@ test("the count: the card reads the drawer again, a task's screen with the app's
   await sheet.getByRole("button", { name: "Скасувати" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(field(page)).toHaveValue("2\u00a0000");
+  await expect(close).toBeFocused();
+  // Tapped as in Safari, where a tapped button takes no cursor: back on it
+  // all the same (2026-12-23).
+  await close.evaluate((node: HTMLButtonElement) => {
+    node.blur();
+    node.click();
+  });
+  await expect(sheet).toHaveAttribute("data-ready", "");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
   await expect(close).toBeFocused();
   // Escape, as «Назад», keeps it too.
   await close.click();
@@ -1818,7 +1829,7 @@ for (const [name, theme, scheme] of [
     // Its focus ring drawn over the face, at 3:1 on it: the face would
     // paint over the tag's own, and ink is lost on ink (review, 2026-11-03).
     await page.getByRole("heading", { name: "Каса", exact: true }).focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(NEXT);
     await expect(card(page)).toBeFocused();
     const ring = await card(page).evaluate((node) => {
       const drawn = getComputedStyle(node, "::after");

@@ -466,12 +466,23 @@ jobs:
     # save waited for it, and its journey, which waits five, failed with
     # nothing wrong in the app. The journeys ask what the app does, not how
     # long a disk takes; the hot path's job measures that and keeps its disk.
-    name: end to end ${{ matrix.shard }}/${{ strategy.job-total }} (Playwright, real API, PostgreSQL 17)
+    #
+    # And one part more since 2026-12-23, the same journeys as an iPhone runs
+    # them: in Safari's engine (WebKit), Telegram's on an iPhone and a Mac.
+    # The files where it proved to differ — how the page opens, what a sheet
+    # does with the cursor, how a timeout is named — not every one.
+    name: end to end ${{ matrix.engine == 'webkit' && 'as an iPhone' || format('{0}/{1}', matrix.shard, matrix.of) }} (Playwright, real API, PostgreSQL 17)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5]
+        of: [5]
+        include:
+          - shard: iPhone
+            of: 5
+            engine: webkit
+            files: start csp cash-close stores price till-tray openings-file
 
     services:
       postgres:
@@ -507,7 +518,8 @@ jobs:
       BIRKA_HEAVY_REQUESTS_PER_MINUTE_PER_PERSON: "100000"
       BIRKA_HEAVY_REQUEST_BURST_PER_PERSON: "100000"
       # Which part of the journeys this job runs (playwright.config.ts).
-      BIRKA_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      BIRKA_E2E_SHARD: ${{ matrix.engine != 'webkit' && format('{0}/{1}', matrix.shard, matrix.of) || '' }}
+      BIRKA_E2E_ENGINE: ${{ matrix.engine }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -564,7 +576,7 @@ jobs:
         # any phone's font, and a line that fits a phone at 360 px wraps.
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.engine || 'chromium' }}
           sudo apt-get install -y --no-install-recommends fontconfig fonts-roboto
           mkdir -p ~/.config/fontconfig
           cat > ~/.config/fontconfig/fonts.conf <<'EOF'
@@ -586,13 +598,20 @@ jobs:
         # file that is gone; then the journeys, timed for e2e/durations.json.
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: /tmp/e2e-report.json
+          FILES: ${{ matrix.files }}
         run: |
-          node e2e/sharding.ts --check ${{ strategy.job-total }}
-          npx playwright test --reporter=dot,json
+          node e2e/sharding.ts --check ${{ matrix.of }}
+          only=()
+          for file in $FILES; do
+            test -f "e2e/$file.spec.ts" || { echo "::error::no e2e/$file.spec.ts"; exit 1; }
+            only+=("e2e/$file\.spec\.ts")
+          done
+          npx playwright test --reporter=dot,json "${only[@]}"
 
       - name: Preserve the part's timings
-        # For e2e/durations.json: node e2e/sharding.ts e2e-report-*.json
-        if: always()
+        # For e2e/durations.json: node e2e/sharding.ts e2e-report-*.json.
+        # The iPhone's are no part of a whole run.
+        if: always() && matrix.engine != 'webkit'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-report-${{ matrix.shard }}
@@ -909,6 +928,27 @@ jobs:
           echo "$asset"
           grep -qix 'cache-control: public, max-age=31536000, immutable' <<<"$asset" \
             || fail "the bundle is not cached as immutable"
+
+          # The app's own code: sent as the image packed it (Brotli, a fifth
+          # smaller) to a phone that takes that, by gzip to one that does not,
+          # the same file every way, and kept for a year.
+          code=$(curl -fsS "$base/" | grep -o -m1 '/assets/index-[^"]*\.js' || true)
+          test -n "$code" || fail "the page names no code of the app"
+          curl -fsS -o /tmp/code.js "$base$code"
+          unpack() {
+            case "$1" in
+              gzip) gunzip ;;
+              br) node -e 'process.stdin.pipe(require("zlib").createBrotliDecompress()).pipe(process.stdout)' ;;
+            esac
+          }
+          for way in br gzip; do
+            took=$(headers_of -H "Accept-Encoding: ${way/br/gzip, deflate, br}" "$base$code")
+            grep -qix "content-encoding: $way" <<<"$took" || fail "the app's code is not sent by $way: $took"
+            grep -qix 'cache-control: public, max-age=31536000, immutable' <<<"$took" || fail "by $way it is not kept for a year"
+            grep -qi '^content-type: text/javascript' <<<"$took" || fail "by $way it is no script: $took"
+            curl -fsS -H "Accept-Encoding: $way" "$base$code" | unpack "$way" | cmp - /tmp/code.js || fail "by $way it is another file"
+          done
+          curl -fsS -o /dev/null -w 'the app'\''s code by Brotli: %{size_download} bytes\n' -H 'Accept-Encoding: br' "$base$code"
 
           # A file that is not there is an honest 404, not the page, and not
           # cached for a year.

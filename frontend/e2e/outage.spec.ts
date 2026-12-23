@@ -8502,7 +8502,14 @@ test.describe("13. a kept operation answered while its screen's first read is st
     await expect(
       sheet.getByRole("alert").filter({ hasText: "ще не підтверджено" }),
     ).toBeVisible();
-    await page.locator(".sheet-scrim").click({ position: { x: 8, y: 8 } });
+    // The field it was typed in is shut: the cursor stays in the sheet, Tab
+    // goes on inside it, and Escape closes it (2026-12-23).
+    await expect(sheet.getByRole("textbox")).toBeDisabled();
+    await expect(sheet).toBeFocused();
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     const again = page.getByRole("button", { name: /^Перевірити результат/ });
     await expect(again).toBeEnabled();

@@ -19,6 +19,7 @@ import {
   ownStub,
   section,
   tokenColour,
+  watchClipboard,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -2402,7 +2403,7 @@ test("where it went, folded, then the history's thread: a version's day at the l
 test("«Скопіювати ТТН» puts the waybill exactly as it was written on the clipboard, with a buzz and «ТТН скопійовано»; refused, says to copy it by hand («Усе на бірці» sections task list, P0-2)", async ({
   page,
 }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = await watchClipboard(page);
   // Written as it was typed: the server keeps it so.
   const waybill = "2045 0012 3456 78";
   await open(page, {
@@ -2418,9 +2419,7 @@ test("«Скопіювати ТТН» puts the waybill exactly as it was written
   await expect(
     page.getByRole("status").filter({ hasText: /^ТТН скопійовано$/ }),
   ).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    waybill,
-  );
+  expect(await copied()).toBe(waybill);
   expect(await buzzes(page)).toEqual([
     { type: "notification", notification_type: "success" },
   ]);
@@ -2444,7 +2443,7 @@ test("«Скопіювати ТТН» puts the waybill exactly as it was written
 test("outside Telegram a toast stands 16 over the card's dock where the dock stands at the foot, and over the menu where the dock stands higher, in its flow: never over the dock's button (spec §6.23; audit 2026-11-13, frame P2-5)", async ({
   page,
 }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await watchClipboard(page);
   await page.setViewportSize({ width: 360, height: 640 });
   await open(
     page,
