@@ -20,6 +20,8 @@ import {
   section,
   tokenColour,
   watchClipboard,
+  deviceFace,
+  expectWholeSum,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -4463,6 +4465,23 @@ test("«Клієнт забрав» in parts, on its way, in the dark theme: pre
       },
     },
   ]);
+});
+
+test("in the device's face a stub of 120 000 at 360: its kopecks and «грн» never broken inside (2026-12-23)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await deviceFace(page);
+  await open(page, {
+    order: order({ status: "ARRIVED", total: "120000.00" }),
+    sent: [],
+  });
+  const taking = await ways(page);
+  await taking.getByRole("button", { name: "Картка", exact: true }).click();
+  const sum = page.locator(".order-collected .stub-sum .sum");
+  await expect(sum).toHaveText(/^120\s000,00\sгрн$/);
+  await expectWholeSum(sum);
+  await page.screenshot({ path: "test-results/order-collected-large.png" });
 });
 
 for (const [name, theme] of [

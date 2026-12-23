@@ -11,6 +11,8 @@ import {
   section,
   expectWarningPlate,
   unrouted,
+  newList,
+  warehouseChecked,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
@@ -307,16 +309,25 @@ async function refuseOnce(
  * draft or a file that filled them opens it by itself.
  */
 async function aboutList(scope: Page | Locator): Promise<void> {
+  await warehouseChecked(scope);
   const about = scope.getByRole("button", { name: "Ще про список" });
   if ((await about.getAttribute("aria-expanded")) !== "true")
     await about.click();
   await expect(about).toHaveAttribute("aria-expanded", "true");
 }
 
-async function newFromFile(page: Page, location: string): Promise<Locator> {
-  await page.getByRole("button", { name: "Новий список" }).click();
+async function newFromFile(
+  page: Page,
+  location: string,
+  /** The lists' read held back: their grey tags stay, nothing moves. */
+  listsHeld = false,
+): Promise<Locator> {
+  if (listsHeld)
+    await page.getByRole("button", { name: "Новий список" }).click();
+  else await newList(page);
   const form = page.getByRole("form", { name: "Новий список" });
   await warehouse(page, location);
+  await warehouseChecked(form);
   await form
     .getByRole("group", { name: "Як внести список" })
     .getByRole("button", { name: "Завантажити файл" })
@@ -1606,7 +1617,7 @@ test("the shared warehouse's list is seen and filled from the other store, and n
   await page
     .getByRole("button", { name: "Назад до «Початкові залишки»" })
     .click();
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   const another = page.getByRole("form", { name: "Новий список" });
   await chip(page, "Спільний новий склад");
   // A warning's plate said after an answer, led by its line (audit
@@ -1661,7 +1672,7 @@ test("a new list's draft is its person's: another who may start lists in the sto
     await page.goto(launch(telegramUserId));
     await openStore(page, "Південний SOUTH");
     await section(page, "Початкові залишки");
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const form = page.getByRole("form", { name: "Новий список" });
     await aboutList(form);
     return form;
@@ -1772,7 +1783,7 @@ test("a shared list whose own store stopped trading is only rejected, from the o
     );
     await openStore(page, "Південний SOUTH");
     await section(page, "Початкові залишки");
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const form = page.getByRole("form", { name: "Новий список" });
     await chip(page, "Склад півночі й півдня");
     const waits = form.locator(".warning-plate");
@@ -1834,9 +1845,10 @@ test("a shared list whose own store stopped trading is only rejected, from the o
     await page
       .getByRole("button", { name: "Назад до «Початкові залишки»" })
       .click();
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const fresh = page.getByRole("form", { name: "Новий список" });
     await chip(page, "Склад півночі й півдня");
+    await warehouseChecked(fresh);
     await fresh
       .getByRole("group", { name: "Як внести список" })
       .getByRole("button", { name: "Завантажити файл" })
@@ -3285,7 +3297,11 @@ test("a list saved while the screen's first read of the lists is still on its wa
   await expect(
     page.getByRole("status").filter({ hasText: "Завантажуємо списки…" }),
   ).toHaveClass(/visually-hidden/);
-  const form = await newFromFile(page, fixture.file_narrow_location_id);
+  const form = await newFromFile(
+    page,
+    fixture.file_narrow_location_id,
+    true,
+  );
   await choose(
     form,
     "поперед-списків.json",

@@ -84,6 +84,26 @@ asked twice. Seconds from the tap on the store to the last figure
 
 A seller has no such day and asks nothing more.
 
+## Big sums where the shipped face is missing
+
+The app's display face is narrow; a phone where it never came, or came late,
+draws its own, wider one for good. There a big sum takes two lines on a small
+phone, and it broke wherever the line ended: «12 400,00 г» and «рн» on a 360 px
+phone, «120 000,0» and «0 грн». Nothing was cut off, and it was so before this
+change. The user chose to fix it here.
+
+Four places had it: what a customer owes (her card and the debt's own screen),
+what is owed on a supplier's invoice, the question as the till is closed, and
+the slip of a sale, a payment or a return. They break before the kopecks or the
+«грн» now, never inside them, as the owner's day already did. With the shipped
+face nothing looks different, and a screen reader hears the sum as before: the
+day's own way (`inline-block`) put a space before «,00» there, so these four
+only forbid the break.
+
+How they were found: on the screens that show money, each sum was tried with
+12 400, 120 000 and 1 120 000 in its place, in the wide face, at every width the
+journeys use. The till's own panel, the lists and the reports had no such break.
+
 ## CI
 
 - **Every journey in Safari's engine each night** at 03:30 Kyiv time
@@ -122,6 +142,13 @@ A seller has no such day and asks nothing more.
     purpose, as a double tap's second half. The journey goes past that now;
   - the sum of 120 000 grn was measured in the machine's own wide face when the
     shipped one came late. It is measured in the shipped one now.
+- **Its second run found one more, in two places:** a tap on «Новий список» or
+  «Завантажити файл» that did nothing. The page moved between the finger's down
+  and up: the lists' grey tags gave way to the lists, or the line «Перевіряємо,
+  чи на складі не чекає список…» went. With the finger held 60 ms, 10 taps of 48
+  were lost that way; once the page stands, none of 48. The journeys wait for
+  that now. **The app is as it was,** so a person can lose such a tap too, if it
+  falls in that moment, and has to tap again.
 
 ## Checks
 
@@ -144,16 +171,17 @@ A seller has no such day and asks nothing more.
   `supplier-invoices` and `till-first-days` 66, `stocktake` and `catalog` 57,
   `today` 45, `openings-file` 19; in Safari's `credits-debt` and
   `design-system` 98, `today` 45, `openings-file` 19. All passed.
-- **Four new journeys,** 1 411 in all. Eleven faults put in on purpose, each
-  caught.
+- **After the big sums,** in each engine: `credits-debt`, `credits-list`,
+  `cash-close`, `orders-card`, `returns-elsewhere`, `returns-sale-screen` and
+  `till-money-words` 245; `supplier-invoices` and `borrowed` 52. After the lost
+  taps, in each engine: `openings-file` 19, `openings` 20. All passed.
+- **Eleven new journeys,** 1 418 in all, seven of them for the big sums: six of
+  the seven fail without the new rule, in each engine. Eleven faults put in on
+  purpose, each caught.
 - Backend unit tests 2 197 passed; ESLint, TypeScript, Ruff, mypy, the
   architecture contracts and the build clean.
 
 ## Not done
 
 - Nobody has seen this in Telegram on a real phone.
-- With the shipped face missing or late, a debt of 120 000 grn on a 360 px
-  phone breaks inside its kopecks: «120 000,0» and «0 грн» under it. Nothing is
-  cut off, and it was so before this change; the owner's day already keeps its
-  kopecks whole. Left as it is until the user decides.
 - The whole set was not run again on this branch; CI does that.

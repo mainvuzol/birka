@@ -1327,6 +1327,28 @@ export async function expectOneSticker(scope: Page | Locator): Promise<void> {
 }
 
 /**
+ * «Новий список», pressed once the lists stand: their grey tags give way to
+ * them and the button moves. A finger down on it and up beside it presses
+ * nothing — a few milliseconds on a busy runner, and the form never opened
+ * (CI in Safari's engine, 2026-12-23).
+ */
+export async function newList(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: "Новий список" });
+  await expect(button).toBeVisible();
+  await expect(page.getByText("Завантажуємо списки…")).toHaveCount(0);
+  await button.click();
+}
+
+/** The warehouse chosen for a new list checked: its line «Перевіряємо…»
+ * gone, and all under it where it stays — a way or a field pressed as the
+ * line goes is not pressed, as in `newList`. */
+export async function warehouseChecked(scope: Page | Locator): Promise<void> {
+  await expect(
+    scope.getByText("Перевіряємо, чи на складі не чекає список…"),
+  ).toHaveCount(0);
+}
+
+/**
  * The display face drawn from the first paint, for a journey that measures
  * what fits in it. The app's face is `optional` (styles.css): a till never
  * redraws its sum when the face comes late, so on a busy runner a page may
@@ -1347,6 +1369,52 @@ export async function shippedFace(page: Page): Promise<void> {
     document.fonts.add(face);
     void face.load();
   });
+}
+
+/** The device's own face in the display one's place, as a phone draws every
+ * sum for good where that never came or came late (`font-display:
+ * optional`). */
+export async function deviceFace(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.setProperty(
+        "--font-display",
+        "system-ui, sans-serif",
+      );
+    });
+  });
+}
+
+/** A big sum on two lines where one is too narrow: its kopecks and its
+ * «грн» each whole, all inside the screen; and in the line of its
+ * figures, for a box of its own puts a space before «,00» where the sum is
+ * heard in a name (2026-12-23). */
+export async function expectWholeSum(sum: Locator): Promise<void> {
+  await expect(sum).toBeVisible();
+  const look = await sum.evaluate((node) => {
+    // The words' own boxes: a part's one box says nothing of its lines.
+    const boxes = (part: Element): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      return [...range.getClientRects()].filter((box) => box.width > 0);
+    };
+    return {
+      parts: [...node.querySelectorAll(".sum-kop, .sum-unit")].map(
+        (part) =>
+          new Set(boxes(part).map((box) => Math.round(box.top))).size,
+      ),
+      displays: [...node.querySelectorAll(".sum-kop, .sum-unit")].map(
+        (part) => getComputedStyle(part).display,
+      ),
+      right: Math.max(...boxes(node).map((box) => Math.floor(box.right))),
+      screen: window.innerWidth,
+      face: getComputedStyle(node).fontFamily,
+    };
+  });
+  expect(look.face).not.toContain("Fira Sans Extra Condensed");
+  expect(look.parts).toEqual([1, 1]);
+  expect(look.right).toBeLessThanOrEqual(look.screen);
+  expect(look.displays).toEqual(["inline", "inline"]);
 }
 
 /**

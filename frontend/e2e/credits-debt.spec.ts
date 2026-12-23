@@ -20,6 +20,8 @@ import {
   resultJustStood,
   resultTakesPresses,
   shippedFace,
+  deviceFace,
+  expectWholeSum,
 } from "./fixtures";
 import type { Locator, Page, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -422,6 +424,36 @@ test("a debt says who and what in one line, what is owed first and large, how mu
   );
   await expect(page.getByLabel(/^Сума/)).toHaveCount(0);
 });
+
+for (const owed of ["12400.00", "120000.00", "1120000.00"])
+  test(`in the device's face a debt of ${owed} at 360: its kopecks and «грн» never broken inside, on her card and on the debt's own screen (2026-12-23)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await deviceFace(page);
+    await serve(
+      page,
+      debt({ amount: owed, paid: "0.00", returned: "0.00", owed }),
+      undefined,
+      [aside()],
+    );
+    await page.goto(launch());
+    await openStore(page, "Основний MAIN");
+    await toTill(page);
+    await section(page, "Покупці");
+    await page.getByRole("button", { name: /^Оксана/ }).click();
+    // Hers here, never the other store's grey place while it is read.
+    await expectWholeSum(
+      page.locator(".customer-owed .sum:not(.skeleton-line)"),
+    );
+    await page.screenshot({ path: `test-results/owed-card-${owed}.png` });
+    await page
+      .getByRole("list", { name: "Борги в магазині «Основний»" })
+      .getByRole("button", { name: /^Відкрити борг: Лоран/ })
+      .click();
+    await expectWholeSum(page.locator(".owed-card .owed-sum .sum"));
+    await page.screenshot({ path: `test-results/owed-debt-${owed}.png` });
+  });
 
 test("«Винні» one look on her card and on the debt's own screen as on S21: the debt's glyph, money-xl, «120 000,00 грн» one line at 360; «Історія» the section's caption (audit 2026-11-13, sale P2-4)", async ({
   page,

@@ -23,6 +23,8 @@ import {
   section,
   sizeCell,
   nothingFound,
+  newList,
+  warehouseChecked,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
@@ -172,6 +174,7 @@ async function warehouse(page: Page, location: string): Promise<void> {
  * draft or a file that filled them opens it by itself.
  */
 async function aboutList(scope: Page | Locator): Promise<void> {
+  await warehouseChecked(scope);
   const about = scope.getByRole("button", { name: "Ще про список" });
   if ((await about.getAttribute("aria-expanded")) !== "true")
     await about.click();
@@ -184,7 +187,7 @@ async function typeList(
   source: string,
   lines: string[],
 ): Promise<void> {
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   await warehouse(page, location);
   await aboutList(page);
   await page.getByLabel("Звідки список (необов’язково)").fill(source);
@@ -1166,7 +1169,7 @@ test("at 360 px, light and dark, the lists, a list's big tag and a line's screen
   await openings(page);
   const name =
     "Зошит вузького телефона, сторінки з першої по двадцять четверту включно";
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   await expect(
     page.getByRole("heading", { name: "Новий список" }),
   ).toBeFocused();
@@ -1176,7 +1179,7 @@ test("at 360 px, light and dark, the lists, a list's big tag and a line's screen
   await expect(
     page.getByRole("heading", { name: "Початкові залишки" }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   const form = page.getByRole("form", { name: "Новий список" });
   await expect(form.locator(".opening-place")).toHaveText(`Склад «${place}»`);
   await expect(form.getByRole("group", { name: "Склад" })).toHaveCount(0);
@@ -1869,7 +1872,7 @@ test("the check that no list waits at the warehouse, failed, is the warning's pl
     });
   });
   await openings(page);
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   await warehouse(page, fixture.opening_location_id);
   const plate = page
     .getByRole("form", { name: "Новий список" })
@@ -1897,7 +1900,7 @@ test("the check that no list waits at the warehouse, while it is read, is a grey
     await route.fallback();
   });
   await openings(page);
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   hold = true;
   await warehouse(page, fixture.opening_location_id);
   const form = page.getByRole("form", { name: "Новий список" });
@@ -2043,7 +2046,7 @@ test("«Новий список»: the way in a switch, the list its one field; 
     });
   });
   await openings(page);
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   const form = page.getByRole("form", { name: "Новий список" });
   await warehouse(page, fixture.opening_location_id);
 
@@ -2163,7 +2166,7 @@ test("«Новий список»: the way in a switch, the list its one field; 
   await page
     .getByRole("button", { name: "Назад до «Початкові залишки»" })
     .click();
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   await expect(about).toHaveAttribute("aria-expanded", "true");
   await expect(captured).toHaveValue("вересень");
   await expect(source).toHaveValue("");
@@ -2193,7 +2196,7 @@ test("a list typed is kept on the phone, and saved once when its answer is lost"
   await page.reload();
   await openStore(page, "Основний MAIN");
   await section(page, "Початкові залишки");
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   await expect(
     page.getByLabel("Рядки списку — кожен товар з нового рядка, як написано"),
   ).toHaveValue(`${coat} сірий 1 шт`);

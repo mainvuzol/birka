@@ -20,6 +20,8 @@ import {
   resultJustStood,
   resultTakesPresses,
   NEXT,
+  deviceFace,
+  expectWholeSum,
 } from "./fixtures";
 import type { Locator, Page, Request } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -2089,6 +2091,22 @@ test("the owner's «Каса»: every task as a row, «Закриття» among 
       };
     }),
   ).toEqual({ day: 0, node: true, sum: 0, line: "1.5px" });
+});
+
+test("in the device's face a count of 120 000 at 360: its kopecks and «грн» never broken inside as it is confirmed (2026-12-23)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await deviceFace(page);
+  await stubDrawer(page, { now: drawer(), answer: closeOf() });
+  await cash(page);
+  await card(page).click();
+  await field(page).fill("120000");
+  await page.getByRole("button", { name: "Закрити касу", exact: true }).click();
+  const ask = (await closeSheet(page)).locator(".count-ask .sum");
+  await expect(ask).toHaveText(/^120\s000,00\sгрн$/);
+  await expectWholeSum(ask);
+  await page.screenshot({ path: "test-results/count-ask-large.png" });
 });
 
 test("the count is four taps and the sum: «Каса», the card, «Закрити касу», «Так, закрити»", async ({
