@@ -707,21 +707,25 @@ export function Receive({
               )}
             </>
           )}
-          <button
-            ref={detailsRow}
-            type="button"
-            className="quiet receive-way"
-            aria-haspopup="dialog"
-            onClick={() => {
-              setDetails(true);
-            }}
-          >
-            <span>
-              <span className="visually-hidden">Як надійшов: </span>
-              {way}
-            </span>
-            <Icon name="chevron-right" size={20} />
-          </button>
+          {/* Under the sizes once they are read: over their grey places it
+              was pushed down by them, and a tap on it lost (2026-12-23). */}
+          {!(variant && sizes.isPending) && (
+            <button
+              ref={detailsRow}
+              type="button"
+              className="quiet receive-way"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setDetails(true);
+              }}
+            >
+              <span>
+                <span className="visually-hidden">Як надійшов: </span>
+                {way}
+              </span>
+              <Icon name="chevron-right" size={20} />
+            </button>
+          )}
           {variant && (
             <button
               type="button"

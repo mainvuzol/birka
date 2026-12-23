@@ -2972,7 +2972,7 @@ section.credits.customer-card {
 /* «Змінити ціну»'s place on a model's hero while it is read (audit
    2026-11-18, goods P2-3): the button's height and corner — over
    `.skeleton`'s own corner, drawn later (review). */
-.model-price-row > .skeleton-change {
+:is(.model-price-row, .price) > .skeleton-change {
   flex-shrink: 0;
   width: 8em;
   height: 44px;
@@ -6138,7 +6138,8 @@ html[data-carried] .tab-bar .tab {
 /* Whatever face draws it — the display face may come too late
    (`font-display: optional`), and the device's is wider — a sum keeps to
    the tag and to its column: it breaks before its kopecks or its unit, and
-   as a last resort inside its figures. */
+   as a last resort inside its figures. Never `inline-block` for it: heard,
+   it was «2 000 ,00 грн» (2026-12-23). */
 .day-total .t-money-hero,
 .day-columns .day-store-sum {
   min-width: 0;
@@ -6148,7 +6149,7 @@ html[data-carried] .tab-bar .tab {
 .day-total .sum-unit,
 .day-columns .day-store-sum .sum-kop,
 .day-columns .day-store-sum .sum-unit {
-  display: inline-block;
+  white-space: nowrap;
 }
 /* Narrower than 390 px, a store's sum at 20, as under 360 in the spec:
    with «,00 грн» at 32 its column has no room left for its lines. */
@@ -6773,11 +6774,12 @@ button.money-place-open {
 .money-store-columns .money-figure.long {
   font-size: 24px;
 }
-/* Its kopecks and «грн» kept whole, without raising its line. */
+/* Its kopecks and «грн» kept whole, without raising its line; never
+   `inline-block`, as the day's. */
 .money-store-columns .money-figure .sum-kop,
 .money-store-columns .money-figure .sum-unit {
-  display: inline-block;
   line-height: 1;
+  white-space: nowrap;
 }
 .money-store-rows .money-figure {
   font-size: 20px;
@@ -7151,7 +7153,7 @@ p.receive-place {
   min-height: 44px;
   padding: 8px 12px;
 }
-.receive .price > :not(p, button) {
+.receive .price > :not(p, button, [aria-hidden]) {
   flex-basis: 100%;
 }
 .receive-sizes {
@@ -8175,6 +8177,23 @@ label.way-option {
    under the quiet «Ще про список». */
 .opening-new .opening-way {
   margin: 16px 0 0;
+}
+/* Nothing under the warehouse moves as it comes, one or two: its line the
+   chips' row's 52, as «Прийшов товар»'s; and whether a list waits there is
+   read in the gap that is there anyway (2026-12-23: a tap on the switch or
+   the field was lost as they came and went). */
+.opening-new .opening-place {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+}
+.opening-new .placeholder-line {
+  height: 0;
+  margin: 0;
+}
+.opening-new .placeholder-line > .skeleton {
+  top: 4px;
+  height: 8px;
 }
 .opening-new .opening-extra label:first-child {
   margin-top: 4px;

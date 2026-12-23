@@ -315,19 +315,18 @@ export function Stocktaking({
               </div>
             )}
             {selected && (
-              <>
-                <Stocktakes
-                  store={store}
-                  token={token}
-                  scopeKey={scopeKey}
-                  blocked={countingBlocked}
-                  location={selected}
-                  onCount={(record) => {
-                    setCounting(record);
-                    setFindingAt(null);
-                    setFound(null);
-                  }}
-                />
+              <Stocktakes
+                store={store}
+                token={token}
+                scopeKey={scopeKey}
+                blocked={countingBlocked}
+                location={selected}
+                onCount={(record) => {
+                  setCounting(record);
+                  setFindingAt(null);
+                  setFound(null);
+                }}
+              >
                 {found && (
                   // Its stub, as a model's detail says a correction (P1-2).
                   <section className="notice stub-notice" role="status">
@@ -353,7 +352,7 @@ export function Stocktaking({
                     Знайшли товар, якого немає в списку
                   </button>
                 )}
-              </>
+              </Stocktakes>
             )}
           </>
         )}

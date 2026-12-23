@@ -8,6 +8,7 @@ import {
   menu,
   openStore,
   section,
+  expectHeardWhole,
   shippedFace,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
@@ -872,6 +873,7 @@ test("at 390 × 741, light and dark, the day-tag of «Центр + Ринок» 
     expect(await tag.evaluate((node) => getComputedStyle(node).padding)).toBe(
       "28px 16px 16px",
     );
+    await expectHeardWhole(tag);
     // «продано · N шт.» — `body`, 16/23 at 400 (spec S04 №5; audit
     // 2026-11-15, frame P2-3).
     expect(

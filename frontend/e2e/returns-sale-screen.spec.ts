@@ -1332,9 +1332,13 @@ test("Telegram buzzes once the server answers a return: an error refused, a succ
   ]);
   // Hours later, the app opened again: the phone confirms it by itself,
   // felt once as a success (audit 2026-11-24, sale P2-1) — the count read
-  // afresh after the reload.
+  // afresh after the reload. Lost until the app is gone: answered sooner,
+  // the phone confirmed it before the reload, and no notice came after (9 of
+  // 30 on a busy laptop, 2026-12-23).
+  const here = page.url();
+  await page.goto("about:blank");
   lose = false;
-  await page.reload();
+  await page.goto(here);
   await openStore(page, "Основний MAIN");
   const notice = page.locator("section.notice", {
     has: page.getByRole("heading", { name: "Повернення записано один раз" }),

@@ -35,11 +35,13 @@ const queryClient = new QueryClient({
 
 import { App } from "@/App";
 import { CrashBoundary } from "@/shared/CrashScreen";
+import { steadyPresses } from "@/shared/press";
 import { noteUnhandledErrors } from "@/shared/report";
 import { applyLaunchTheme } from "@/shared/telegram";
 
 noteUnhandledErrors();
 applyLaunchTheme();
+steadyPresses();
 
 const container = document.getElementById("root");
 if (!container) {

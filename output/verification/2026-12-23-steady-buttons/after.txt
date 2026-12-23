@@ -1,0 +1,21 @@
+138 screen + answer + control
+  20  Прийшов товар                    /stock-locations                   Пошук у каталозі                         +960 … +1080
+  20  Прийшов товар                    /stock-locations                   Як надійшов: Закупівля · ціна не вказана +74 … +1080
+  12  Прийшов товар                    /stocktakes                        Як надійшов: Закупівля · ціна не вказана +202
+   8  Розмір                           /catalog/receivable-variants       L                                        -128
+   8  Розмір                           /catalog/receivable-variants       M                                        -128
+   8  Розмір                           /catalog/receivable-variants       Розмір невідомий                         -128
+   6  Прийшов товар                    /snapshots                         Як надійшов: Закупівля · ціна не вказана +202
+   5  Новий список                     /stock-locations                   Вставити текст                           +960
+   5  Новий список                     /stock-locations                   Завантажити файл                         +960
+   5  Новий список                     /stock-locations                   Рядки списку — кожен товар з нового рядк +960
+   5  Новий список                     /stock-locations                   Ще про список                            +960
+   5  Постачальник                     /suppliers                         Пошук постачальника                      -454 … -64
+   5  Постачальникам                   /supplier-returns                  Позичене й під реалізацію                -152 … +1049
+   5  Постачальникам                   /supplier-returns                  Список постачальників                    -152 … +1049
+   4  Продаж                           /catalog/stock-options             Внесок                                   -130 … +130
+   4  Продаж                           /catalog/stock-options             Вношу продаж з паперу                    +27 … +130
+   4  Продаж                           /catalog/stock-options             Знайти модель                            +27 … +130
+   4  Продаж                           /catalog/stock-options             Повернути                                -130 … +130
+   4  Продаж                           /catalog/stock-options             Продати                                  -130 … +130
+   4  Розмір                           /catalog/receivable-variants       Перелічили                               -128

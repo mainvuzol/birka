@@ -1417,6 +1417,14 @@ export async function expectWholeSum(sum: Locator): Promise<void> {
   expect(look.displays).toEqual(["inline", "inline"]);
 }
 
+/** The sums of `scope` as they are heard, «2 000,00 грн»: a part drawn in a
+ * box of its own is heard apart, «2 000 ,00 грн» (2026-12-23). */
+export async function expectHeardWhole(scope: Locator): Promise<void> {
+  const heard = await scope.ariaSnapshot();
+  expect(heard).toMatch(/\d,\d\d\sгрн/);
+  expect(heard).not.toMatch(/\d\s,\d/);
+}
+
 /**
  * A plate said at once, as drawn (stage 2, orders task list, P0-2): a
  * refusal in the error's colours with the crossed circle, what could not be

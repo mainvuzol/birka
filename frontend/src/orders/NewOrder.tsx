@@ -385,6 +385,10 @@ export function NewOrder({
   const closeSheet = (): void => {
     setSheetOpen(false);
   };
+  // «Куди» under the goods once they are first read: over grey places it was
+  // pushed down by them, and a tap on it lost (2026-12-23).
+  const goodsRead =
+    !locations.isPending && (sellable.length === 0 || !stock.isPending);
 
   return (
     <>
@@ -403,7 +407,7 @@ export function NewOrder({
       <section className="order-new">
         <fieldset disabled={blocked}>
           {locations.isPending ? (
-            <Placeholder said="Завантажуємо склади…" field />
+            <Placeholder said="Завантажуємо склади…" search />
           ) : locations.error ? (
             <Unread
               error={locations.error}
@@ -468,20 +472,24 @@ export function NewOrder({
               {plate}
             </p>
           )}
-          <WhereTo
-            destination={destination}
-            carrier={carrier}
-            disabled={blocked}
-            change={(nextDestination, nextCarrier) => {
-              setDestination(nextDestination);
-              setCarrier(nextCarrier);
-            }}
-          />
-          <p className="hint">
-            {destination === "ABROAD"
-              ? "Куди і як відправили — впишете, коли відправите."
-              : "ТТН впишете, коли відправите."}
-          </p>
+          {goodsRead && (
+            <>
+              <WhereTo
+                destination={destination}
+                carrier={carrier}
+                disabled={blocked}
+                change={(nextDestination, nextCarrier) => {
+                  setDestination(nextDestination);
+                  setCarrier(nextCarrier);
+                }}
+              />
+              <p className="hint">
+                {destination === "ABROAD"
+                  ? "Куди і як відправили — впишете, коли відправите."
+                  : "ТТН впишете, коли відправите."}
+              </p>
+            </>
+          )}
         </fieldset>
         {/* The tray under the thumb (spec §6.15, as the till's): the order
             in one row that opens its sheet, «Разом» — and outside Telegram

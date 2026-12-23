@@ -1149,7 +1149,7 @@ export function Sale({
         )}
         <fieldset disabled={blocked || working}>
           {locations.isPending ? (
-            <Placeholder said="Завантажуємо склади…" field under={paperRow} />
+            <Placeholder said="Завантажуємо склади…" search under={paperRow} />
           ) : locations.error ? (
             <Failure
               error={locations.error}
@@ -1257,15 +1257,6 @@ export function Sale({
           ) : (
             (locationId || searchAll) && (
               <>
-                {searchAll && stillWaiting.length > 0 && (
-                  // Owner decision, 2026-10-17: the others listed, these on
-                  // paper meanwhile (P1-5).
-                  <p className="hint">
-                    {stillWaiting.length === 1
-                      ? `Склад «${visible(stillWaiting[0]?.name ?? "")}» ще чекає початкових залишків: його товар продавайте на папері.`
-                      : `Склади ${stillWaiting.map((location) => `«${visible(location.name)}»`).join(", ")} ще чекають початкових залишків: їхній товар продавайте на папері.`}
-                  </p>
-                )}
                 <StockSearch
                   text={text}
                   type={setText}
@@ -1303,7 +1294,23 @@ export function Sale({
                   offerHeld={paper}
                   sticky
                   searchRef={searchRef}
-                  under={paperRow}
+                  under={
+                    <>
+                      {paperRow}
+                      {searchAll && stillWaiting.length > 0 && (
+                        // Owner decision, 2026-10-17: the others listed,
+                        // these on paper meanwhile (P1-5). Under the
+                        // paper's switch: over the search it pushed both
+                        // down as the warehouses came, a tap on them lost
+                        // (2026-12-23).
+                        <p className="hint">
+                          {stillWaiting.length === 1
+                            ? `Склад «${visible(stillWaiting[0]?.name ?? "")}» ще чекає початкових залишків: його товар продавайте на папері.`
+                            : `Склади ${stillWaiting.map((location) => `«${visible(location.name)}»`).join(", ")} ще чекають початкових залишків: їхній товар продавайте на папері.`}
+                        </p>
+                      )}
+                    </>
+                  }
                   elsewhere={elsewhere}
                   // Said over the models alone: under a blank tag, a plate
                   // or the rows' places nothing is to be found up there

@@ -459,6 +459,12 @@ export function NewReturn({
       </ResultScreen>
     );
 
+  // «Примітка» under the goods once they are first read: over grey places it
+  // was pushed down by them, and a tap on it lost (2026-12-23).
+  const goodsRead =
+    !places.isPending &&
+    (warehouse === undefined || model !== null || !stock.isPending);
+
   return (
     <>
       <ScreenHeader
@@ -772,18 +778,20 @@ export function NewReturn({
               </ul>
             </section>
           )}
-          <label>
-            Примітка (необов’язково)
-            <input
-              enterKeyHint="done"
-              onKeyDown={enterGoes}
-              value={note}
-              maxLength={1000}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          </label>
+          {goodsRead && (
+            <label>
+              Примітка (необов’язково)
+              <input
+                enterKeyHint="done"
+                onKeyDown={enterGoes}
+                value={note}
+                maxLength={1000}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                }}
+              />
+            </label>
+          )}
           <p className="t-meta receive-total">
             {warehouse
               ? `${String(units)} шт. · склад «${visible(warehouse.name)}»`

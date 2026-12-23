@@ -1,0 +1,64 @@
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+a='''    context.pages().forEach(watch);
+'''
+assert s.count(a)==1
+s=s.replace(a,'''    await context.exposeBinding("__moved", (_source, line: string) => {
+      appendFileSync(process.env.BIRKA_MOVES ?? "/dev/null", JSON.stringify({ spec: base.info().titlePath.slice(0, 2).join(" › ").slice(0, 120), ...(JSON.parse(line) as object) }) + "\\n");
+    });
+    await context.addInitScript(() => {
+      const later = window.setTimeout.bind(window);
+      const frame = window.requestAnimationFrame.bind(window);
+      const clock = performance.now.bind(performance);
+      let count = 0, answered = -1e9, what = "", user = -1e9;
+      const real = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const answer = await real(input, init);
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+        if (method !== "GET" || !url.includes("/api/v1/")) return answer;
+        const wait = 150 + (count++ % 5) * 110;
+        await new Promise<void>((done) => { later(done, wait); });
+        answered = clock(); what = url.replace(/^.*\\/api\\/v1/, "").replace(/[0-9a-f-]{36}/g, "*").replace(/=[^&]*/g, "=").slice(0, 80);
+        return answer;
+      };
+      for (const kind of ["pointerdown", "pointerup", "click", "keydown", "input", "wheel", "touchmove"])
+        window.addEventListener(kind, () => { user = clock(); }, true);
+      type Seen = { top: number; left: number; h: number; w: number; still: number; name: string };
+      let before = new Map<Element, Seen>();
+      const named = (el: Element): string => (el.getAttribute("aria-label") ?? (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? (el.labels?.[0]?.textContent ?? el.placeholder) : el.textContent) ?? "").replace(/\\s+/g, " ").trim().slice(0, 48);
+      const look = (): void => {
+        const now = new Map<Element, Seen>();
+        for (const el of document.querySelectorAll("button:not([disabled]):not([aria-disabled=true]), a[href], input:not([disabled]):not([type=file]), textarea, select")) {
+          const r = el.getBoundingClientRect();
+          if (r.height < 8 || r.width < 8 || r.bottom < 8 || r.top > innerHeight - 8) continue;
+          const old = before.get(el);
+          const same = old !== undefined && Math.abs(old.top - r.top) < 1 && Math.abs(old.left - r.left) < 1;
+          if (!same || old.still < 6 || old.still % 10 === 0) {
+            const at = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+            if (at === null || !(el.contains(at) || at.contains(el))) { if (!old || same) continue; }
+          }
+          now.set(el, { top: r.top, left: r.left, h: r.height, w: r.width, still: same ? old.still + 1 : 0, name: old?.name ?? named(el) });
+        }
+        const t = clock();
+        if (t - answered < 140 && t - user > 140) {
+          const say = (o: Seen, dy: number, dx: number, kind: string, el: Element): void => {
+            const screen = [...document.querySelectorAll("h1, h2")].map((h) => (h.textContent ?? "").trim()).filter(Boolean).slice(-1)[0] ?? "";
+            void (window as unknown as { __moved: (l: string) => Promise<void> }).__moved(JSON.stringify({ kind, name: o.name, cls: el.className, tag: el.tagName, dy: Math.round(dy), dx: Math.round(dx), h: Math.round(o.h), lost: Math.abs(dy) > o.h / 2 || Math.abs(dx) > o.w / 2, screen: screen.slice(0, 50), what, sy: Math.round(scrollY), sheet: el.closest("[role=dialog]") !== null })).catch(() => undefined);
+          };
+          for (const [el, o] of before) {
+            if (o.still < 5) continue;
+            const n = now.get(el);
+            if (n) { const dy = n.top - o.top, dx = n.left - o.left; if (Math.abs(dy) >= 4 || Math.abs(dx) >= 4) say(o, dy, dx, "moved", el); continue; }
+            if (el.isConnected) { const r = el.getBoundingClientRect(); if (r.height > 0 && Math.abs(r.top - o.top) >= 4) say(o, r.top - o.top, 0, "moved out", el); continue; }
+            for (const [other, m] of now) if (!before.has(other) && m.name === o.name && m.name !== "") { say(o, m.top - o.top, m.left - o.left, "replaced", other); break; }
+          }
+        }
+        before = now;
+        frame(look);
+      };
+      frame(look);
+    });
+'''+a)
+s=s.replace('import { randomUUID } from "node:crypto";','import { randomUUID } from "node:crypto";\nimport { appendFileSync } from "node:fs";')
+open(p,'w',encoding='utf-8').write(s)
