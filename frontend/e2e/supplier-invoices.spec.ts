@@ -31,6 +31,7 @@ import {
   tokenColour,
   under14,
   resultTakesPresses,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -4147,7 +4148,7 @@ test("«Зарахувати повернення» only for whoever may read th
   const supplier = `Без повернень ${randomUUID().slice(0, 6)}`;
   await anInvoice(page, await aSupplier(page, supplier), "1000.00");
   for (const reads of [false, true]) {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
     if (!reads)
       await page.route("**/api/v1/me", async (route) => {
         const response = await route.fetch();

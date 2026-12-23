@@ -107,7 +107,21 @@ A seller has no such day and asks nothing more.
 
 - **A journey could hang after it had passed,** in Safari's engine about one
   time in ten: a read the page had let go is never answered there. The shared
-  setup waits five seconds for such, not for ever; 48 runs of 48 pass.
+  setup waits five seconds for such, not for ever; 48 runs of 48 pass. Twenty
+  places in the journeys had the same endless wait of their own, and one hung
+  on the pull request's first run: all go by the shared one now (`unrouted` in
+  `e2e/fixtures.ts`). An endless wait also hid whatever else had failed.
+- **The first run on GitHub found four more,** all in the journeys, each made
+  to happen here first and gone after:
+  - the design journey refused the lists only once the store was open, when the
+    owner's day, now read at the door, could be there already;
+  - four journeys of «Ще надсилаємо…» let the clock run on between the press
+    and their own count to 2.9 s, so a slow machine passed 3 s. The clock
+    stands still from the press now;
+  - «Повернути» was tapped sooner than the 0.7 s in which it lets a tap go, on
+    purpose, as a double tap's second half. The journey goes past that now;
+  - the sum of 120 000 grn was measured in the machine's own wide face when the
+    shipped one came late. It is measured in the shipped one now.
 
 ## Checks
 
@@ -124,6 +138,12 @@ A seller has no such day and asks nothing more.
   passed in each engine; `openings-file` 19 in each, on fresh data;
   `models` 42 in each; `catalog` and `suppliers` 63 in Chrome's; `stores`
   14 in each.
+- **After the first run's fixes,** every file they touched, on fresh data: in
+  Chrome's engine `outage` 222, `credits-debt`, `design-system`,
+  `telegram-rules` and `first-sign-in` 121, `goods-places`, `model`,
+  `supplier-invoices` and `till-first-days` 66, `stocktake` and `catalog` 57,
+  `today` 45, `openings-file` 19; in Safari's `credits-debt` and
+  `design-system` 98, `today` 45, `openings-file` 19. All passed.
 - **Four new journeys,** 1 411 in all. Eleven faults put in on purpose, each
   caught.
 - Backend unit tests 2 197 passed; ESLint, TypeScript, Ruff, mypy, the
@@ -132,6 +152,8 @@ A seller has no such day and asks nothing more.
 ## Not done
 
 - Nobody has seen this in Telegram on a real phone.
-- The nightly run and the parts as a called workflow have not run on GitHub
-  yet: the pull request itself is their first run.
+- With the shipped face missing or late, a debt of 120 000 grn on a 360 px
+  phone breaks inside its kopecks: «120 000,0» and «0 грн» under it. Nothing is
+  cut off, and it was so before this change; the owner's day already keeps its
+  kopecks whole. Left as it is until the user decides.
 - The whole set was not run again on this branch; CI does that.

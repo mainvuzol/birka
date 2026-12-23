@@ -12,6 +12,7 @@ import {
   tapSize,
   toTill,
   units,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Response, Route } from "@playwright/test";
 import { createHmac } from "node:crypto";
@@ -550,7 +551,7 @@ test("the sizes stand in the organization's order, a size only in «Брак» a
     "Разом",
   ]);
 
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await page.route("**/api/v1/me", async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as {

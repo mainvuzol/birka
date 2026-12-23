@@ -2600,6 +2600,8 @@ test("«Бачу»: the tag goes, «Бірку сховано.» with «Пове
   });
   await find.fill("кокон");
   await expect(page.locator(".today-waiting")).toBeHidden();
+  // Past the moment in which a tap on it is let go, as above.
+  await page.clock.fastForward(1_000);
   await toast(page).getByRole("button", { name: "Повернути" }).click();
   await expect(find).toBeFocused();
   await expect(toast(page)).toHaveCount(0);

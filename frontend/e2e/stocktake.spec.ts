@@ -23,6 +23,7 @@ import {
   rowTitle,
   section,
   expectGoneWarehouse,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -909,7 +910,7 @@ test("«Знайшли товар, якого немає в списку» only 
       exact: true,
     });
   for (const receives of [false, true]) {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
     if (!receives)
       await page.route("**/api/v1/me", async (route) => {
         const response = await route.fetch();
@@ -942,7 +943,7 @@ test("a stocktake is offered only to whoever may correct stock, and read it", as
   // Either right taken: a stocktake reads the warehouse it counts (review,
   // 2026-11-01).
   for (const right of ["inventory:adjust", "inventory:view"]) {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
     await page.route("**/api/v1/me", async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as {

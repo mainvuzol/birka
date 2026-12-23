@@ -15,6 +15,7 @@ import {
   toTill,
   resultJustStood,
   resultTakesPresses,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -308,7 +309,7 @@ test("a sale kept on the phone is felt once, a warning, and Telegram asks before
   // the sale still waits, so Telegram still asks, told once; checked by the
   // phone itself, still lost, not felt. A route answering as the page goes
   // would be cut off mid-answer: each is waited out, the sale's put back.
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await page.route("**/api/v1/sales", sales);
   await page.reload();
   await openStore(page, "Основний MAIN");

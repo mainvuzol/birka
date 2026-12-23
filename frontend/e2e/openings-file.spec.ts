@@ -10,6 +10,7 @@ import {
   removePart,
   section,
   expectWarningPlate,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
@@ -1288,7 +1289,7 @@ test("a file not in Birka's format is refused before it is sent, and the same fi
     "Рядок 5 файлу: поле «розмір» задовге.",
     "…і ще 3",
   ]);
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 
   // A file larger than the server takes is not sent: said by the phone. The
   // file as the server measures it — compact, its nulls left out — may be
@@ -1535,7 +1536,7 @@ test("a record that may be a size with its count or a range of sizes is asked ab
     await approve(page);
     await expect(refused).toHaveText(said);
   }
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 });
 
 test("the shared warehouse's list is seen and filled from the other store, and no second list is offered for it", async ({
@@ -3154,7 +3155,7 @@ test("on a narrow phone a file's long name breaks, never pushes the page sideway
   await expect(adding.getByRole("alert")).toHaveText(
     "Список повний: не більше 1 000 частин — файлів і рядків, внесених вручну, — разом із прибраними.",
   );
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await adding.getByRole("button", { name: "Додати до списку" }).click();
   await expect(adding).toHaveCount(0);
   await listWay(page, "Файли списку · 2");
@@ -3222,7 +3223,7 @@ test("on a narrow phone a file's long name breaks, never pushes the page sideway
   await expect(editor.getByRole("alert")).toHaveText(
     "Магазин «Основний», що почав цей список, більше не може приймати товар на цей склад: список можна лише відхилити.",
   );
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await page.getByRole("button", { name: "Назад до списку" }).click();
 
   // A reason given as one long word, a link, breaks too (review,
@@ -3303,7 +3304,7 @@ test("a list saved while the screen's first read of the lists is still on its wa
     page.getByRole("heading", { name: "Зошит поперед списків" }),
   ).toBeVisible();
   expect(first).toBe(false);
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await noListWaits(page, fixture.file_narrow_location_id);
 });
 
@@ -3388,7 +3389,7 @@ test("an answer too slow to wait for, its list made meanwhile: another file pick
     expect(commands).toHaveLength(1);
   } finally {
     free();
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
   // One list waits there, and the phone keeps no draft of it.
   const lists = await page.request.get(
@@ -3511,7 +3512,7 @@ test("an answer too slow to wait for, its list made only after: no new list is o
     ]);
   } finally {
     free();
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
   expect(await listed()).toBe(1);
   expect(
@@ -3649,6 +3650,6 @@ test("a send refused as the same command in another form settles the draft: what
     ).toBeVisible();
     expect(await draft()).toBeNull();
   } finally {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
 });

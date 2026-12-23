@@ -1,5 +1,11 @@
 import { expect, test as base } from "@playwright/test";
-import type { APIRequest, Locator, Page, Route } from "@playwright/test";
+import type {
+  APIRequest,
+  BrowserContext,
+  Locator,
+  Page,
+  Route,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { icons } from "../src/shared/icons";
 
@@ -32,16 +38,7 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
     context.pages().forEach(watch);
     context.on("page", watch);
     await use(context);
-    // Reads still on their way are waited for, five seconds at most: in
-    // Safari's engine one the page let go is never answered, and the journey,
-    // passed, ran into its own time limit here (2026-12-23).
-    await Promise.race([
-      Promise.all([
-        context.unrouteAll({ behavior: "wait" }),
-        ...context.pages().map((page) => page.unrouteAll({ behavior: "wait" })),
-      ]),
-      new Promise((done) => setTimeout(done, 5_000)),
-    ]);
+    await unrouted(context, ...context.pages());
     if (!pageErrorsExpected && uncaught.length > 0)
       throw new Error(
         `The page threw and nothing caught it:\n${uncaught.join("\n")}`,
@@ -50,6 +47,21 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
 });
 
 export { expect } from "@playwright/test";
+
+/**
+ * Every route of theirs taken off, the reads still on their way waited for —
+ * five seconds at most. In Safari's engine one the page let go is never
+ * answered, and a journey that had passed ran into its own time limit
+ * waiting for it (2026-12-23).
+ */
+export async function unrouted(
+  ...routed: (Page | BrowserContext)[]
+): Promise<void> {
+  await Promise.race([
+    Promise.all(routed.map((each) => each.unrouteAll({ behavior: "wait" }))),
+    new Promise((done) => setTimeout(done, 5_000)),
+  ]);
+}
 
 /** A tapped button takes the cursor everywhere but in Safari. */
 export const TAP_TAKES_CURSOR = process.env.BIRKA_E2E_ENGINE !== "webkit";

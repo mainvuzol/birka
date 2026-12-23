@@ -19,6 +19,7 @@ import {
   expectEmpty,
   resultJustStood,
   resultTakesPresses,
+  shippedFace,
 } from "./fixtures";
 import type { Locator, Page, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -426,6 +427,7 @@ test("«Винні» one look on her card and on the debt's own screen as on S21
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  await shippedFace(page);
   // And a coat written off long ago, listed under the open two.
   await serve(
     page,
@@ -483,6 +485,7 @@ test("«Винні» one look on her card and on the debt's own screen as on S21
   await expect(reading.locator(".sum")).toHaveCSS("line-height", "56px");
   release();
   await expect(page.locator(".customer-block .owed-lines")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
   const colours = await page.evaluate(() => {
     const probe = document.createElement("i");
     document.body.append(probe);
@@ -1612,6 +1615,8 @@ test("a payment and a write-off sent: the pressed one turns its ring, the paymen
   await deposit(page).click();
   await keyIn(page, "400");
   const card = panel(page).getByRole("button", { name: "Картка", exact: true });
+  // Held still from the press: a slow runner spends none of the 3 s.
+  await page.clock.pauseAt(Date.now() + 60_000);
   await card.click();
   await expect(card).toHaveClass(/\bpressed\b/);
   await expect(card.locator(".eyelet-spin")).toHaveCount(1);
@@ -1626,6 +1631,7 @@ test("a payment and a write-off sent: the pressed one turns its ring, the paymen
     page.getByRole("status").filter({ hasText: "Ще надсилаємо…" }),
   ).toBeVisible();
   await expect(page.locator(".stub-kept, .banner-kept")).toHaveCount(0);
+  await page.clock.resume();
   answer?.();
   const paid = page.locator(".paid-result");
   await expect(
@@ -1967,10 +1973,12 @@ async function eraseInPopup(
   page: Page,
   popup: Awaited<ReturnType<typeof popupTelegram>>,
   button?: string,
+  asked: () => Promise<void> = () => Promise.resolve(),
 ): Promise<void> {
   const before = await popup.asked();
   await act(page, "Стерти дані покупця");
   await expect.poll(popup.asked).toBe(before + 1);
+  await asked();
   await popup.closed(button);
 }
 
@@ -2000,7 +2008,10 @@ for (const [name, theme] of [
       await expect(more).toBeEnabled();
     }
     await page.clock.install();
-    await eraseInPopup(page, popup, "erase");
+    // Held still from the press: a slow runner spends none of the 3 s.
+    await eraseInPopup(page, popup, "erase", () =>
+      page.clock.pauseAt(Date.now() + 60_000),
+    );
     await expect(more).toHaveClass(/\bpressed\b/);
     await expect(more).toBeDisabled();
     await expect(more.locator(".eyelet-spin")).toHaveCount(1);
@@ -2034,6 +2045,7 @@ for (const [name, theme] of [
     await page.screenshot({
       path: `test-results/debt-erase-waiting-${name}.png`,
     });
+    await page.clock.resume();
     answer();
     const said = page.getByRole("status").filter({ hasText: erasedHere });
     await expect(said).toBeVisible();
@@ -2131,6 +2143,8 @@ for (const [name, theme] of [
       (node) => getComputedStyle(node).backgroundColor,
     );
     await page.clock.install();
+    // Held still from the press: a slow runner spends none of the 3 s.
+    await page.clock.pauseAt(Date.now() + 60_000);
     await yes.click();
     await expect(yes).toHaveClass(/\bpressed\b/);
     await expect(yes).toBeDisabled();
@@ -2149,6 +2163,7 @@ for (const [name, theme] of [
     await page.screenshot({
       path: `test-results/debt-erase-sheet-waiting-${name}.png`,
     });
+    await page.clock.resume();
     answer();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(

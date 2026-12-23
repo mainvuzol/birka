@@ -30,6 +30,7 @@ import {
   tokenColour,
   expectAsking,
   expectPressed,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -704,7 +705,7 @@ test("a kept sale's banner says which sale it was: its sum and way, the part pai
     customer_phone: "+380 67 123 45 67",
     paid_now: "1000.00",
   };
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await seed(page, { [saleKey]: JSON.stringify(parts) });
   server = await serve(page);
   server.sale = lost;
@@ -719,7 +720,7 @@ test("a kept sale's banner says which sale it was: its sum and way, the part pai
     body: Record<string, unknown>;
   };
   delete old.body.payment_method;
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await seed(page, { [saleKey]: JSON.stringify(old) });
   server = await serve(page);
   server.sale = lost;
@@ -735,7 +736,7 @@ test("a kept sale's banner says which sale it was: its sum and way, the part pai
   };
   const [oddLine] = odd.body.lines;
   if (oddLine) oddLine.unit_price = 3000;
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await seed(page, { [saleKey]: JSON.stringify(odd) });
   server = await serve(page);
   server.sale = lost;
@@ -6747,6 +6748,8 @@ test.describe("11. the stub «Корінець»: every press says what became o
     const release = held(server);
     await openTill(page);
     await basket(page);
+    // Held still from the press: a slow runner spends none of the 3 s.
+    await page.clock.pauseAt(Date.now() + 60_000);
     await pay(page, "Картка").click();
     const card = pay(page, "Картка");
     await expect(card).toHaveClass(/\bpressed\b/);
@@ -6768,6 +6771,7 @@ test.describe("11. the stub «Корінець»: every press says what became o
     await expect(
       page.getByRole("status").filter({ hasText: "Ще надсилаємо…" }),
     ).toBeVisible();
+    await page.clock.resume();
     release();
     await expect(
       page.getByRole("heading", { name: "Продаж записано" }),
