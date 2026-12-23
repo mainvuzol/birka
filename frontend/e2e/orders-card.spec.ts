@@ -3,6 +3,7 @@ import {
   expect,
   expectTextLink,
   chevronTurn,
+  comeBack,
   dockOnMenu,
   expectCaption,
   expectFold,
@@ -1241,6 +1242,59 @@ test("a step whose answer never came names its step and its order, and is never 
     command_id: expect.any(String),
     waybill: "20451234",
   });
+});
+
+test("the card read again as its kept step is sent again: the older reading never takes the answer's place (2026-12-23)", async ({
+  page,
+}) => {
+  const server: Server = { order: order(), sent: [], lose: true };
+  await open(page, server);
+  // Back from the other app the card is read again, as it is when asked,
+  // its answer slow.
+  let hold = false;
+  let held = 0;
+  let release: () => void = () => undefined;
+  await page.route("**/api/v1/orders/*", async (route) => {
+    if (!hold) {
+      await route.fallback();
+      return;
+    }
+    hold = false;
+    held += 1;
+    const json = server.order;
+    await new Promise<void>((done) => {
+      release = done;
+    });
+    await route.fulfill({ json });
+  });
+  await send(page, "20451234");
+  await expect(
+    page.getByRole("button", { name: "Перевірити результат замовлення" }),
+  ).toBeEnabled();
+  hold = true;
+  await comeBack(page);
+  await expect.poll(() => held).toBe(1);
+  // The phone checks the step itself, the server there again.
+  await expect(
+    page.getByRole("status").filter({
+      hasText: /^Операцію «Відправлено» записано один раз$/,
+    }),
+  ).toBeVisible();
+  await expect(standing(page)).toHaveText("Відправлено");
+  const late = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `/api/v1/orders/${server.order.id}`,
+  );
+  release();
+  await (await late).finished();
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  await expect(standing(page)).toHaveText("Відправлено");
+  expect(server.sent).toHaveLength(2);
 });
 
 test("a step answered whose order could not be read says it is recorded, never to wait for «не записано»; read again, recorded once (orders task list, P1-1; review, 2026-10-25)", async ({

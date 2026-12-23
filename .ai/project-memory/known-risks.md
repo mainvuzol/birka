@@ -2052,10 +2052,23 @@ server's own rules held throughout: a second close is refused there.
   (`shared/readAgain.ts`). Two journeys hold the first read back on purpose.
 - **Not React 19's:** both journeys fail the same way on the code before the
   upgrade, with React 18.
-- **What remains:** the other kept operations (a sale, a return, a delivery, a
-  stocktake, a debt, an invoice) ask again the old way. Read in the code, not
-  tried: a list there may miss what was just recorded, until the app is left
-  and opened again or the list is read by its button.
+- **Fixed for every other kept operation the same day:** a sale, a delivery,
+  a stock correction, a stocktake's count, a debt's payment or write-off, a
+  return, an order's step, a supplier's invoice or return, a correction of
+  the catalogue, a store's state and a catalogue's decision. Each could leave
+  its screen on a list read before the answer. One journey for each holds the
+  first read back until the answer has come (`outage.spec.ts`, group 13); all
+  twelve fail on the code before.
+- **An open card, the same day:** an order's step and a catalogue's decision
+  put the server's answer straight into the card, and an older read of it
+  coming later took the answer's place — the order shown back at the step
+  before. That read is let go too (`putAnswer`); a journey for each fails on
+  the code before.
+- **What remains, left on purpose:** a list read again with nothing kept
+  answered, as after leaving the app and coming back, still joins a first
+  read on its way — at most 20 seconds old, when the phone gives it up. And
+  most operations answered at their first send ask again as before: read in
+  the code, the list on their screen has always come by then.
 
 ## Security review — 2026-12-14
 

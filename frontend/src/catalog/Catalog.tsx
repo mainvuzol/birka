@@ -12,6 +12,7 @@ import { Eyelet } from "@/shared/Eyelet";
 import { Fold } from "@/shared/Fold";
 import { Icon } from "@/shared/Icon";
 import { ModeSwitch } from "@/shared/ModeSwitch";
+import { putAnswer, readAgain } from "@/shared/readAgain";
 import { Sheet } from "@/shared/Sheet";
 import { Stub } from "@/shared/Stub";
 import { buzz, buzzRefusal, useMainButton } from "@/shared/telegram";
@@ -194,16 +195,15 @@ export function Catalog({
     const result = await submitCatalogCommand(journalKey, token, command);
     const after = useCatalogCommand.getState();
     if (result) {
-      cache.setQueryData(
+      putAnswer(
+        cache,
         ["catalog-decision", journalKey, result.decision_id],
         result,
       );
       setSelected(result.decision_id);
       setSuccess(named ?? outcomeText(result));
       if (!resent) buzz("success");
-      await cache.invalidateQueries({
-        queryKey: ["catalog-decisions", journalKey],
-      });
+      await readAgain(cache, ["catalog-decisions", journalKey]);
     } else {
       // Felt only as the server's refusal: an attempt the phone could not
       // write down was never sent (audit 2026-11-25, frame P2-1 (б)).
@@ -218,12 +218,8 @@ export function Catalog({
         after.error.status === 409
       )
         await Promise.all([
-          cache.invalidateQueries({
-            queryKey: ["catalog-decision", journalKey],
-          }),
-          cache.invalidateQueries({
-            queryKey: ["catalog-decisions", journalKey],
-          }),
+          readAgain(cache, ["catalog-decision", journalKey]),
+          readAgain(cache, ["catalog-decisions", journalKey]),
         ]);
     }
   }

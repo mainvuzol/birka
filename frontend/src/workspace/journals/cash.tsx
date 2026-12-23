@@ -81,7 +81,7 @@ export function CashKeptAway({
           ["cash-events", store.id],
           ["cash-method"],
         ])
-          readAgain(cache, key);
+          void readAgain(cache, key);
       }}
       said={(error, attempt) =>
         cashJournalText(

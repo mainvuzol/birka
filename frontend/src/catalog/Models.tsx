@@ -54,6 +54,7 @@ import { Eyelet } from "@/shared/Eyelet";
 import { Icon } from "@/shared/Icon";
 import { Kept } from "@/shared/Kept";
 import { keptCashText, useAutoCheck } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { ScreenHeader } from "@/shared/ScreenHeader";
 import { SearchField } from "@/shared/SearchField";
 import { Sheet } from "@/shared/Sheet";
@@ -1259,9 +1260,9 @@ export function Models({
   /** The models, the card and a merge's preview, as they are now. */
   async function reread(): Promise<void> {
     await Promise.all([
-      cache.invalidateQueries({ queryKey: ["catalog-models", store.id] }),
-      cache.invalidateQueries({ queryKey: ["catalog-model", store.id] }),
-      cache.invalidateQueries({ queryKey: ["catalog-merge-preview"] }),
+      readAgain(cache, ["catalog-models", store.id]),
+      readAgain(cache, ["catalog-model", store.id]),
+      readAgain(cache, ["catalog-merge-preview"]),
     ]);
   }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { waitsText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import {
   doneText as invoiceDoneText,
@@ -48,8 +49,8 @@ import type { JournalAt } from "./at";
  * returns, the borrowed goods and the till's stock. */
 function suppliersRead(cache: QueryClient, storeId: string): void {
   for (const name of ["supplier-invoices", "supplier-returns", "borrowed"])
-    void cache.invalidateQueries({ queryKey: [name, storeId] });
-  void cache.invalidateQueries({ queryKey: ["sale-stock"] });
+    void readAgain(cache, [name, storeId]);
+  void readAgain(cache, ["sale-stock"]);
 }
 
 /** Goods back to a supplier kept on the phone (`@/suppliers/commands`). */

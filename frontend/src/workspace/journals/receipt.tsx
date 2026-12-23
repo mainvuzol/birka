@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { buzz } from "@/shared/telegram";
 import {
@@ -71,7 +72,7 @@ export function useReceiptJournal(at: JournalAt, canReceive: boolean) {
         // The stock read before the delivery is gone, as when the form
         // itself is told (goods task list after stage 2, P2-3; review).
         void cache.resetQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
+        void readAgain(cache, ["sale-stock"]);
       }
     });
   }

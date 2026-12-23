@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { buzz } from "@/shared/telegram";
 import {
@@ -67,11 +68,11 @@ export function useCountJournal(
         useCountCommand.setState({ error: outcome.error });
       }
       if (outcome.kind !== "unknown") {
-        void cache.invalidateQueries({ queryKey: ["stocktake"] });
-        void cache.invalidateQueries({ queryKey: ["stocktake-positions"] });
-        void cache.invalidateQueries({ queryKey: ["stocktakes"] });
-        void cache.invalidateQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
+        void readAgain(cache, ["stocktake"]);
+        void readAgain(cache, ["stocktake-positions"]);
+        void readAgain(cache, ["stocktakes"]);
+        void readAgain(cache, ["inventory-stock"]);
+        void readAgain(cache, ["sale-stock"]);
       }
     });
   }

@@ -204,13 +204,13 @@ export function Cash({
   });
 
   function changed(): void {
-    readAgain(cache, ["cash-drawer", store.id]);
+    void readAgain(cache, ["cash-drawer", store.id]);
     // This store's closes, and «Сьогодні»'s of every store.
-    readAgain(cache, ["cash-closes"]);
-    readAgain(cache, ["cash-close"]);
-    readAgain(cache, ["cash-mine", store.id]);
-    readAgain(cache, ["cash-events", store.id]);
-    readAgain(cache, ["cash-method"]);
+    void readAgain(cache, ["cash-closes"]);
+    void readAgain(cache, ["cash-close"]);
+    void readAgain(cache, ["cash-mine", store.id]);
+    void readAgain(cache, ["cash-events", store.id]);
+    void readAgain(cache, ["cash-method"]);
   }
 
   async function send(body: CashBody): Promise<JournalOutcome<CashAnswer>> {
