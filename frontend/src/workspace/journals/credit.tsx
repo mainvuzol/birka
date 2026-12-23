@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { isTillMethod } from "@/shared/payment";
 import type { PaymentMethod, TillMethod } from "@/shared/payment";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { visible } from "@/shared/visible";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { buzz } from "@/shared/telegram";
@@ -121,9 +122,7 @@ export function useCreditJournal(
             : { kind: "write-off", credit: outcome.result },
         );
         setEpoch((epoch) => epoch + 1);
-        void cache.invalidateQueries({
-          queryKey: ["credits", store.id],
-        });
+        void readAgain(cache, ["credits", store.id]);
       } else if (outcome.kind === "refused") {
         // Proven to have recorded nothing: settled, and said, with what to
         // do with money already taken. Which command it was is drawn before

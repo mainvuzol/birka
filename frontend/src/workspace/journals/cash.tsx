@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { KeptAway } from "@/shared/KeptAway";
+import { readAgain } from "@/shared/readAgain";
 import {
   loadCashCommand,
   resolveCashCommand,
@@ -80,7 +81,7 @@ export function CashKeptAway({
           ["cash-events", store.id],
           ["cash-method"],
         ])
-          void cache.invalidateQueries({ queryKey: key });
+          void readAgain(cache, key);
       }}
       said={(error, attempt) =>
         cashJournalText(

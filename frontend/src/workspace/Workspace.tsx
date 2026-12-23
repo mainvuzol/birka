@@ -13,6 +13,7 @@ import {
   useAutoCheck,
   useReach,
 } from "@/shared/reach";
+import { putAnswer, readAgain } from "@/shared/readAgain";
 import { setScreen } from "@/shared/report";
 import { visible } from "@/shared/visible";
 import { Banner } from "@/shared/Banner";
@@ -802,15 +803,10 @@ export function Workspace({
       }
       if (step === "reserve" && tab === "new") setNewRefused(settled.error);
       if (command.orderId) {
-        void cache.invalidateQueries({
-          queryKey: ["order", store.id, command.orderId],
-        });
+        void readAgain(cache, ["order", store.id, command.orderId]);
         // Its row too: back on the list, it is where it is now (orders
         // task list, P1-2).
-        void cache.invalidateQueries({
-          queryKey: ["orders", store.id],
-          refetchType: "all",
-        });
+        void readAgain(cache, ["orders", store.id], { inactive: true });
       }
     } else if (!order && fromSheet) closeSheet();
     if (order) {
@@ -876,7 +872,7 @@ export function Workspace({
         if (!canSeeOrdersNow.current) setStepAway(once);
         setCollected({ id: order.id, kept: resent, paidNow });
       }
-      cache.setQueryData(["order", store.id, order.id], order);
+      putAnswer(cache, ["order", store.id, order.id], order);
       if (!stay && canSeeOrdersNow.current) {
         setOrderEpoch((epoch) => epoch + 1);
         setSelectedId(order.id);
@@ -885,16 +881,13 @@ export function Workspace({
       await Promise.all([
         // Read now, though the list is not shown: back on it, the order is
         // where it is now (review, 2026-10-23).
-        cache.invalidateQueries({
-          queryKey: ["orders", store.id],
-          refetchType: "all",
-        }),
+        readAgain(cache, ["orders", store.id], { inactive: true }),
         // What the till and a new order list: reserved, freed or sold
         // (orders task list, P0-5).
-        cache.invalidateQueries({ queryKey: ["sale-stock"] }),
+        readAgain(cache, ["sale-stock"]),
         // Collected in parts, a debt: «Покупці» read again (review,
         // 2026-10-19).
-        cache.invalidateQueries({ queryKey: ["credits", store.id] }),
+        readAgain(cache, ["credits", store.id]),
       ]);
     }
     return order;

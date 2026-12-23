@@ -448,7 +448,7 @@ export function Search({
   press: () => void;
   /** «Шукаємо…», or that nothing was found; "" otherwise. */
   said: string;
-  field: RefObject<HTMLInputElement>;
+  field: RefObject<HTMLInputElement | null>;
 }): JSX.Element {
   return (
     <>

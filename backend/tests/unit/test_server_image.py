@@ -521,17 +521,22 @@ def _hot_path_steps() -> list[dict[str, Any]]:
     return steps
 
 
+def test_ci_fails_on_every_hot_path_case_six_sellers_included() -> None:
+    """Read ten times on CI's runner before it was gated (hot-path-budget-report.md, 2026-12-23)."""
+    assert _workflow()["jobs"]["hot-path"]["env"]["BIRKA_PERF_GATE"] == "all"
+
+
 def test_the_annotation_reads_what_the_harness_writes_and_changes_no_verdict() -> None:
     steps = _hot_path_steps()
     names = [step.get("name") for step in steps]
     measure = steps[names.index("Measure, and fail on a budget breached")]
-    annotate = steps[names.index("Breaches that do not fail the run, where they are seen")]
+    annotate = steps[names.index("Sellers waiting for each other, where it is seen")]
     assert "set -o pipefail" in measure["run"]
     command, figures = annotate["run"].rsplit(" ", 1)
     assert command == "python -m scripts.hot_path_notes"
     assert f"| tee {figures}" in measure["run"], "the step reads what the harness wrote"
     assert annotate["if"] == "always()" and annotate["continue-on-error"] is True
-    assert names.index("Breaches that do not fail the run, where they are seen") == (
+    assert names.index("Sellers waiting for each other, where it is seen") == (
         names.index("Measure, and fail on a budget breached") + 1
     )
 

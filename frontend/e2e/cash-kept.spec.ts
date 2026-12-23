@@ -834,6 +834,85 @@ for (const [name, now, counted, before, after] of [
     expect(await drawn()).not.toContain("Підрахунок каси");
   });
 
+// «Каса»'s first read may come back later than the kept command's answer: it
+// began before that answer, and says nothing of it (CI, 2026-12-23).
+for (const kept of [
+  {
+    name: "a count refused, the drawer closed meanwhile on another phone",
+    path: "**/api/v1/cash/closes?**",
+    body: {
+      command: "close",
+      counted: "1990.00",
+      counted_at: at("20:15").toISOString(),
+      after_close_id: lastClose.id,
+    },
+    answer: { status: 422, json: stale(at("20:15").toISOString()) },
+    after: drawer({
+      closed_today: true,
+      last_close: {
+        ...lastClose,
+        id: randomUUID(),
+        closed_at: at("20:20").toISOString(),
+      },
+      movements: [seen],
+    }),
+    says: asUsual,
+  },
+  {
+    name: "money taken out confirmed",
+    path: takeOut.path,
+    body: takeOut.body,
+    answer: { status: 201, json: movementOf({}) },
+    after: drawer({ movements: [seen] }),
+    says: `Видачу записано один раз: Витрати, ${grn("1150.00")}.`,
+  },
+])
+  test(`the drawer is read again after a kept command's answer, its first read still on its way — ${kept.name} (CI, 2026-12-23)`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(at("20:30"));
+    await keep(page, kept.body);
+    const drawn = await recordHeadings(page);
+    let reads = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await stubDrawer(page, { now: kept.after });
+    await page.route("**/api/v1/cash/drawer?**", async (route) => {
+      reads += 1;
+      if (reads > 1) {
+        await route.fallback();
+        return;
+      }
+      await held;
+      await route.fulfill({ json: drawer() });
+    });
+    await page.route(kept.path, async (route, request) => {
+      if (request.method() !== "POST") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill(kept.answer);
+    });
+    // The first read not answered yet, «Каса» stands on the second.
+    await cash(page, false);
+    await expect(page.getByText(kept.says, { exact: true })).toBeVisible();
+    await expect(page.getByText("після відмови")).toBeVisible();
+    // Nor does the first, come at last, take its place.
+    const late = page.waitForResponse("**/api/v1/cash/drawer?**");
+    release();
+    await (await late).finished();
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await expect(page.getByText("після відмови")).toBeVisible();
+    expect(await drawn()).not.toContain("Підрахунок каси");
+  });
+
 test("a kept count that came too late the same evening opens nothing while the drawer cannot be read, and opens the count once it is read again (G26; owner decision, 2026-10-21, В3)", async ({
   page,
 }) => {

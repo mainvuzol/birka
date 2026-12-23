@@ -15,6 +15,7 @@ import { Back } from "@/shared/Back";
 import { Eyelet } from "@/shared/Eyelet";
 import { Kept, Settled } from "@/shared/Kept";
 import { waitsText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { SendingLine } from "@/shared/Sending";
 import { Sheet } from "@/shared/Sheet";
 import { buzz } from "@/shared/telegram";
@@ -126,7 +127,7 @@ export function Stores({
    * sheet closes and the stub is torn at once, its button never pressed
    * twice meanwhile (review, 2026-11-07). */
   function reread(): void {
-    void cache.invalidateQueries({ queryKey: ["stores"] }).then(changed);
+    void readAgain(cache, ["stores"]).then(changed);
   }
 
   function settled(record: StoreRecord, reason: string): void {
@@ -188,7 +189,7 @@ export function Stores({
         if (outcome.kind === "refused") {
           buzz("error");
           setSaid({ kind: "refused", text: refusalText(outcome.error, true) });
-          void cache.invalidateQueries({ queryKey: ["stores"] });
+          void readAgain(cache, ["stores"]);
         }
         // Answered or not, the button pressed was held: the cursor to what
         // is said now.
@@ -527,7 +528,7 @@ function StateSheet({
   held: boolean;
   busy: boolean;
   refusal: ApiError | null;
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: () => void;
   run: (reason: string) => void;
 }): JSX.Element {

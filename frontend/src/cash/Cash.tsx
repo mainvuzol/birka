@@ -10,6 +10,7 @@ import { AskingWords } from "@/shared/Eyelet";
 import type { JournalOutcome } from "@/shared/journal";
 import { Placeholder } from "@/shared/Placeholder";
 import { useAutoCheck } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { money } from "@/orders/types";
 import type { Store } from "@/orders/types";
 import { Icon } from "@/shared/Icon";
@@ -203,13 +204,13 @@ export function Cash({
   });
 
   function changed(): void {
-    void cache.invalidateQueries({ queryKey: ["cash-drawer", store.id] });
+    void readAgain(cache, ["cash-drawer", store.id]);
     // This store's closes, and «Сьогодні»'s of every store.
-    void cache.invalidateQueries({ queryKey: ["cash-closes"] });
-    void cache.invalidateQueries({ queryKey: ["cash-close"] });
-    void cache.invalidateQueries({ queryKey: ["cash-mine", store.id] });
-    void cache.invalidateQueries({ queryKey: ["cash-events", store.id] });
-    void cache.invalidateQueries({ queryKey: ["cash-method"] });
+    void readAgain(cache, ["cash-closes"]);
+    void readAgain(cache, ["cash-close"]);
+    void readAgain(cache, ["cash-mine", store.id]);
+    void readAgain(cache, ["cash-events", store.id]);
+    void readAgain(cache, ["cash-method"]);
   }
 
   async function send(body: CashBody): Promise<JournalOutcome<CashAnswer>> {

@@ -851,7 +851,9 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -Atc "S
 ```
 
 `t`: nothing to do. `f`, or a warning «collation version mismatch»: [build
-the indexes again](#when-the-databases-sorting-rules-move), the same night.
+the indexes again](#when-the-databases-sorting-rules-move) at once, before
+the shops work: a name written meanwhile can be written twice, and then the
+building refuses.
 
 **If `git fetch` or the checkout fails, stop there too.** Nothing has
 changed yet but the backup. If the rest is pasted anyway, it builds the
@@ -1321,13 +1323,27 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -v ON_E
 docker compose up -d
 ```
 
-If `REINDEX` refuses («could not create unique index»), stop: two rows are
-the same by the new rules. Leave the version as it is, go back to the
-previous release, and find the two. Rehearsed on 2026-12-22 with the
-version alone changed: the rules themselves were the same, so what a real
-move does to the rows was not tried
-([report](update-across-images-rehearsal-2026-12-22-report.md)). From 17.11
-to 17.12 the rules did not move.
+If `REINDEX` refuses («could not create unique index»), stop: one name was
+written twice while its index was wrong. New rules never make two different
+names one. PostgreSQL's last line says which («Key (…)=(…, лоран ₨) is
+duplicated»). The version stays as it was, and the app is stopped:
+
+1. Go [back by the code alone](#going-back) and let the shops work. The old
+   image has the rules the indexes were built by.
+2. The two are the developer's to tell apart: read the table past its index
+   (`SET enable_indexscan = off; SET enable_indexonlyscan = off; SET
+   enable_bitmapscan = off;`) and keep the row other rows point at.
+3. Run the block above on the previous release too. The question answers `t`
+   there, yet what was written by the new rules stands where they put it.
+4. Update again, and run the block again.
+
+**What a real move does** was tried on 2026-12-23, from PostgreSQL 17.0 with
+ICU 74.1 to 17.12 with 78.3
+([report](harder-updates-rehearsal-2026-12-23-report.md)). No letter, digit
+or everyday sign moved, and 200 000 made-up names kept their order. Rare
+signs did (`₨`, the old Roman `ↂ`), and one name with such a sign was enough
+for the index to miss ordinary ones beside it: «Лоран 1» and «Лоран 9» were
+in the table and not found. From 17.11 to 17.12 the rules did not move.
 
 ## The hot path on this server (optional)
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { methodHow } from "@/shared/payment";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { OwedSum } from "@/shared/OwedSum";
 import { buzz } from "@/shared/telegram";
@@ -66,6 +67,9 @@ export function useSaleJournal(at: JournalAt) {
     const attempt = command.pending;
     if (!attempt) return;
     void resolve(key, token, attempt).then((outcome) => {
+      // The till, rebuilt below, reads its shelf as it opens — but would only
+      // wait for a first read begun before this answer.
+      if (outcome.kind !== "unknown") void readAgain(cache, ["sale-stock"]);
       // Its words stand over any tab; the till is turned to only for
       // whoever may sell («Усе на бірці» task list, P2-1). Confirmed — a
       // sale or the shortage — felt once, as a delivery's is (audit

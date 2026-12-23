@@ -184,7 +184,7 @@ function Confirm({
   sum: string;
   held: boolean;
   /** Where the cursor goes when «Закрити касу» waits for the drawer. */
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   close: (counted: string) => Promise<"done" | "refused" | "unknown">;
   cancel: () => void;
 }): JSX.Element {

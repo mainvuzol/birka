@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import type { JSX, MutableRefObject, ReactNode } from "react";
+import type { JSX, ReactNode, RefObject } from "react";
 import { StoreName } from "@/money/Money";
 import { methodLabels } from "@/shared/payment";
 import { TableWait } from "@/shared/TableWait";
@@ -117,7 +117,7 @@ export function ReportTable({
   report: SalesReport;
   /** How far the stores are scrolled: kept by the report while its other
    * screens are open. */
-  across: MutableRefObject<number>;
+  across: RefObject<number>;
 }): JSX.Element {
   const caption = useId();
   const columns: Column[] = [

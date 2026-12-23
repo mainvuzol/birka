@@ -176,6 +176,7 @@ older than `0041` stays in English: the first server will start past them.
   for at another store's return, and the reason, the tick and «Прийняти
   повернення» after «Товар повернувся на склад».
 
-**Not covered:** a real server, `ssh`, an administrator reading it; an update
-across a migration from this page (the English one was rehearsed across
-`0039`–`0041`); a `REINDEX` that refuses.
+**Not covered:** a real server, `ssh`, an administrator reading it. ~~An
+update across a migration from this page; a `REINDEX` that refuses.~~ Both
+followed on 2026-12-23, and the page's advice on the refusal corrected
+([report](harder-updates-rehearsal-2026-12-23-report.md)).

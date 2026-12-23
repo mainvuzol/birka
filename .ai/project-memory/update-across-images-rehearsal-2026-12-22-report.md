@@ -75,12 +75,15 @@ empty setting.
 
 ## Not rehearsed
 
-- **A real move of the sorting rules.** Only the version in the catalogue was
+- ~~**A real move of the sorting rules.** Only the version in the catalogue was
   changed; the rules were the same, so no index was wrong and no two rows
-  became one.
+  became one.~~ Rehearsed on 2026-12-23, from ICU 74.1 to 78.3
+  ([report](harder-updates-rehearsal-2026-12-23-report.md)). New rules never
+  make two rows one, as it turned out; a wrong index lets one be written twice.
 - **A migration in the same update.** Neither release has one after the
   other. Updates across migrations were rehearsed on their own
-  ([2026-12-03](update-goback-rehearsal-2026-12-03-report.md)).
+  ([2026-12-03](update-goback-rehearsal-2026-12-03-report.md),
+  [2026-12-23](harder-updates-rehearsal-2026-12-23-report.md)).
 - **PostgreSQL 18.** Its files are another format; that is a move of its own,
   not a refresh.
 - **The check on a real server:** `timedatectl`, `systemd` and the hosting's

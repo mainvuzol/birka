@@ -351,11 +351,12 @@ jobs:
     # the server runs it. Until now they were measured only on a laptop, on
     # PostgreSQL 16.2 (hot-path-budget-report.md).
     #
-    # On this two-CPU runner the harness, the API and the database share the
-    # CPUs. Six sellers asking back to back came within 3 % of a budget in its
-    # first two runs, while one seller had ten times headroom. So CI fails on
-    # what one seller sees and prints the rest; the release reading
-    # (BIRKA_PERF_GATE=all, the default) still fails on every case.
+    # On this shared runner the harness, the API and the database share the
+    # CPUs. Until 2026-12-23 CI failed only on what one seller sees: six asking
+    # back to back went over 300 ms in two runs of three. With the API's short
+    # freezes gone (gc.freeze(), app/main.py) every case kept to 69 % of its
+    # budget in 10 runs, so every case fails the run now, as in the release
+    # reading (hot-path-budget-report.md, 2026-12-23).
     name: hot path budgets (PostgreSQL 17)
     runs-on: ubuntu-24.04
 
@@ -381,7 +382,7 @@ jobs:
       BIRKA_TELEGRAM_BOT_TOKEN: "123456:ci-placeholder-token"
       BIRKA_SESSION_SECRET: ci-session-secret-that-is-long-enough-32
       BIRKA_LOG_LEVEL: WARNING
-      BIRKA_PERF_GATE: one-seller
+      BIRKA_PERF_GATE: all
       # Each seller here asks hundreds of times in seconds; a server keeps 300
       # a minute per person (rate_limit.py). The limit is still taken on
       # every request, so its cost is in the figures.
@@ -427,13 +428,11 @@ jobs:
           set -o pipefail
           python -m scripts.measure_hot_path 2>&1 | tee /tmp/hot-path.txt
 
-      - name: Breaches that do not fail the run, where they are seen
-        # A case over its budget that this run does not gate (six sellers at
-        # once, on a shared runner) is printed "(not gated)" above and
-        # listed in the run's summary. It is a warning only when it is
-        # unusual for such a machine: warned of every time, it was on two
-        # runs of three and told nobody anything (scripts/hot_path_notes.py).
-        # What fails is unchanged: this step reads the figures, never fails.
+      - name: Sellers waiting for each other, where it is seen
+        # A queue between sellers can stay inside the budget on a fast runner.
+        # Six sellers waiting unusually longer than one in the same run is a
+        # warning (scripts/hot_path_notes.py). This step reads the figures and
+        # never fails: the step above does, on a budget.
         if: always()
         continue-on-error: true
         run: python -m scripts.hot_path_notes /tmp/hot-path.txt
@@ -695,6 +694,12 @@ jobs:
         # the kernel's table of ports. Before the stack, so that 80 and 443
         # are free. A site that does not answer and the runner's own disk are
         # not judged here. What the step changes, it puts back.
+        #
+        # The job starts within seconds of the machine itself: in 5 of 10 runs
+        # on 2026-12-23 its clock was not set yet, or something of the
+        # runner's own still listened on 443, and the script rightly said so.
+        # A server is long up by then, so the step waits for this one, and
+        # names what holds the port. A clock never set is let go, not judged.
         run: |
           fail() { echo "::error::$*"; exit 1; }
           check() { echo "--- $1"; code=0; said=$(sh check-server.sh) || code=$?; echo "$said"; }
@@ -702,6 +707,19 @@ jobs:
           zone=$(timedatectl show -p Timezone --value)
           restore() { rm -f .env; sudo timedatectl set-timezone "$zone"; sudo sed -i '/birka[.]example[.]com$/d' /etc/hosts; }
           trap restore EXIT
+          clock_set() { test "$(timedatectl show -p NTPSynchronized --value)" = yes; }
+          on_443() { sudo ss -H -lntup 'sport = :443'; }
+
+          let_go='no answer from: |the disk under '
+          on_443
+          for attempt in $(seq 60); do
+            if clock_set && test -z "$(on_443)"; then break; fi
+            sleep 2
+          done
+          echo "the machine waited for: $((attempt * 2 - 2)) s"
+          test -z "$(on_443)" || fail "443 is still taken: $(on_443)"
+          clock="ok    the clock is synchronized"
+          if ! clock_set; then clock="the clock is "; let_go="$let_go|the clock is not synchronized"; fi
 
           sudo timedatectl set-timezone Europe/Warsaw
           sudo python3 -m http.server 80 >/dev/null 2>&1 &
@@ -728,13 +746,14 @@ jobs:
           BIRKA_HEARTBEAT_URL=https://hc.example.com/ping/abc
           SETTINGS
           check "a server and its settings as the runbook asks"
-          for held in "Linux, x86_64" "Docker Engine " "the Compose plugin" "the clock is synchronized" \
+          for held in "Linux, x86_64" "Docker Engine " "the Compose plugin" \
             "the time zone is Kyiv's" "ports 80 and 443 are free" "Caddy may read infra/Caddyfile" \
             "only you read it" "the domain points at this server" "the domain has no AAAA record" \
             "POSTGRES_PASSWORD" "BIRKA_APP_DB_PASSWORD" "BIRKA_SESSION_SECRET"; do
             says "ok    $held"
           done
-          if grep '^FIX' <<<"$said" | grep -Ev 'no answer from: |the disk under '; then fail "the server check asks to fix what is right"; fi
+          says "$clock"
+          if grep '^FIX' <<<"$said" | grep -Ev "$let_go"; then fail "the server check asks to fix what is right"; fi
           if ! grep -q '^FIX' <<<"$said"; then
             test "$code" = 0 || fail "nothing to fix, and it exits $code"
             says "ok    compose takes the file"

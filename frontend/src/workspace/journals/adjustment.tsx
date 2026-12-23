@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { buzz } from "@/shared/telegram";
 import {
@@ -55,20 +56,16 @@ export function useAdjustmentJournal(at: JournalAt, stockListed: boolean) {
       if (outcome.kind === "done") {
         buzz("success");
         setSettled(outcome.result);
-        void cache.invalidateQueries({
-          queryKey: ["inventory-stock"],
-        });
+        void readAgain(cache, ["inventory-stock"]);
         // The till's search too: a correction may be made from a model's
         // detail, a tap from it (review, 2026-11-01).
-        void cache.invalidateQueries({ queryKey: ["sale-stock"] });
+        void readAgain(cache, ["sale-stock"]);
       } else if (outcome.kind === "refused") {
         // Proven to have recorded nothing — the balance moved since the
         // count, say: settled, and it says so rather than vanishing, with
         // the balances read again to count against (ADR-0013 §1).
         useAdjustmentCommand.setState({ error: outcome.error });
-        void cache.invalidateQueries({
-          queryKey: ["inventory-stock"],
-        });
+        void readAgain(cache, ["inventory-stock"]);
       }
     });
   }

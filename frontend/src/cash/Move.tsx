@@ -59,7 +59,7 @@ export function Move({
   disabled: boolean;
   send: (body: CashBody) => Promise<JournalOutcome<CashAnswer>>;
   /** Where the cursor goes when what opened it waits for an answer. */
-  fallback: RefObject<HTMLElement>;
+  fallback: RefObject<HTMLElement | null>;
   /** Closed: what was recorded, or null. */
   back: (done: string | null) => void;
 }): JSX.Element {

@@ -129,7 +129,7 @@ def test_a_sale_paid_in_parts_is_measured_alone_and_by_six_sellers(
         row = harness.summarise(name, sellers, [1.0] * count)
         assert row["budget"] == 500.0
         # The release reading gates every case, six sellers included (owner
-        # decision, 2026-10-03); CI's gates what one seller sees.
+        # decision, 2026-10-03), and so does CI's since 2026-12-23.
         assert row["gated"] is (gate == "all" or sellers == 1)
 
 

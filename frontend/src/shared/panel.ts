@@ -53,7 +53,7 @@ export function docks(): HTMLElement[] {
  * at the top, keeps its own (`--find-h`, `scroll-padding-top`).
  */
 export function usePanelRoom(
-  panel: RefObject<HTMLElement>,
+  panel: RefObject<HTMLElement | null>,
   shown: boolean,
   room = "--pay-panel-h",
 ): void {

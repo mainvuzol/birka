@@ -7849,3 +7849,688 @@ test("a sale kept since another day: its stub names the day — «з учора 
     );
   }
 });
+
+test.describe("13. a kept operation answered while its screen's first read is still on its way: the screen is read again (2026-12-23)", () => {
+  const old = "До відповіді";
+  const fresh = "Після відповіді";
+  const one = "2c4e6a80-1b3d-4f5a-8c7e-9d0f1a2b3c14";
+  const when = "2026-12-22T10:00:00Z";
+  const price = "3000.00";
+
+  const stock = (name: string): object => ({
+    items: [{ ...stockItems[0], display_name: name }],
+    has_more: false,
+  });
+  const line = {
+    product_variant_id: ids.variant,
+    size_id: ids.size,
+    quantity: 1,
+  };
+  const supplierOf = (name: string): object => ({ id: one, name, phone: null });
+  const debtOf = (name: string): object => ({
+    id: ids.credit,
+    sale_id: ids.sale,
+    store_id: ids.store,
+    store_name: "Подільський",
+    store_state: "ACTIVE",
+    customer_name: name,
+    customer_phone: "+380 67 123 45 67",
+    amount: price,
+    currency_code: "UAH",
+    status: "OPEN",
+    paid: "1000.00",
+    returned: "0.00",
+    cash_back: "0.00",
+    written_off: "0.00",
+    owed: "2000.00",
+    opened_at: when,
+    last_payment_at: null,
+    closed_at: null,
+    goods: [coat],
+    entries: [],
+  });
+  const orderOf = (name: string, status: string): object => ({
+    id: one,
+    store_id: ids.store,
+    status,
+    sale_id: null,
+    currency_code: "UAH",
+    total: price,
+    created_at: when,
+    items: [
+      {
+        ...line,
+        id: randomUUID(),
+        source_location_id: ids.shared,
+        unit_price: price,
+        discount_amount: "0.00",
+        display_name: name,
+        size_label: "M",
+      },
+    ],
+    destination: "UKRAINE",
+    carrier: "NOVA_POSHTA",
+    waybill: null,
+    abroad_note: null,
+    payment_method: null,
+    shipping_history: [],
+    same_waybill: [],
+  });
+  const invoiceOf = (name: string): object => ({
+    id: one,
+    store_id: ids.store,
+    store_name: "Подільський",
+    store_state: "ACTIVE",
+    supplier: supplierOf(name),
+    amount: price,
+    currency_code: "UAH",
+    note: null,
+    status: "OPEN",
+    paid: "1000.00",
+    set_off: "0.00",
+    written_off: "0.00",
+    owed: "2000.00",
+    by: person,
+    at: when,
+    last_payment_at: when,
+    closed_at: null,
+    cancelled: null,
+    entries: [],
+  });
+  const backOf = (name: string): object => ({
+    id: one,
+    store_id: ids.store,
+    location_id: ids.shared,
+    location_name: "Спільний",
+    supplier: supplierOf(name),
+    damaged_unit_id: null,
+    note: null,
+    by: person,
+    at: when,
+    lines: [{ ...line, display_name: coat, size: "M" }],
+    cancelled: null,
+    set_offs: [],
+  });
+  const decisionOf = (name: string, status: string): object => ({
+    decision_id: one,
+    store_id: ids.store,
+    status,
+    knowledge_revision: 1,
+    resolved_variant_id: null,
+    preview: {
+      raw_text: name,
+      candidates: [],
+      review_reasons: [],
+      truncated: false,
+    },
+    rejection: status === "REJECTED" ? { reason: "Не наш товар" } : null,
+    creation: null,
+  });
+  const storeOf = (name: string, state: string): object => ({
+    id: one,
+    name,
+    code: "RYN",
+    kind: "SECONDARY",
+    state,
+    state_since: when,
+    changes: [],
+  });
+
+  for (const kept of [
+    {
+      name: "sale, over the till's shelf",
+      scope: "sale-pending",
+      rights: ["sale:create"],
+      path: "/sales",
+      body: {
+        lines: [
+          {
+            ...line,
+            source_location_id: ids.shared,
+            unit_price: price,
+            discount_amount: "0.00",
+          },
+        ],
+        found_in_store: [],
+        missing_in_store: [],
+        size_clarified: [],
+        payment_method: "CASH",
+      },
+      answer: receiptOf({
+        lines: [{ unit_price: price, quantity: 1 }],
+        payment_method: "CASH",
+      }),
+      says: "Продаж записано один раз",
+      list: "/catalog/stock-options",
+      rows: stock,
+    },
+    {
+      name: "delivery of whoever may no longer receive, over the till's shelf",
+      scope: "receipt-pending",
+      rights: ["sale:create"],
+      path: "/inventory/receipts",
+      body: {
+        location_id: ids.shared,
+        notes: null,
+        lines: [
+          { ...line, acquisition_type: "PURCHASE", unit_cost: "1000.00" },
+        ],
+      },
+      answer: { id: one },
+      says: "Приймання записано один раз",
+      list: "/catalog/stock-options",
+      rows: stock,
+    },
+    {
+      name: "stock correction, over «Залишки»",
+      scope: "adjustment-pending",
+      rights: ["inventory:view", "inventory:adjust"],
+      path: "/inventory/adjustments",
+      body: {
+        location_id: ids.shared,
+        product_variant_id: ids.variant,
+        size_id: ids.size,
+        note: null,
+        quantity_delta: -2,
+        reason_code: "LOST",
+        expected_quantity: null,
+      },
+      answer: { quantity_before: 3, quantity_after: 1 },
+      says: "Коригування записано один раз",
+      list: "/catalog/stock-options",
+      rows: stock,
+    },
+    {
+      name: "stocktake's count, over «Інвентаризація»",
+      scope: "stocktake-count-pending",
+      rights: ["inventory:view", "inventory:adjust"],
+      path: `/stocktakes/${one}/counts`,
+      body: {
+        stocktake_id: one,
+        product_variant_id: ids.variant,
+        size_id: ids.size,
+        counted_quantity: 3,
+        expected_quantity: 5,
+      },
+      answer: { quantity_before: 5, counted_quantity: 3, quantity_delta: -2 },
+      says: "Підрахунок записано один раз",
+      list: "/stocktakes",
+      rows: (name: string): object => ({
+        items: [
+          {
+            id: one,
+            location_id: ids.shared,
+            location_name: "Спільний",
+            store_id: ids.store,
+            started_by: name,
+            started_at: when,
+            finished_by: null,
+            finished_at: null,
+            sums: {
+              counted_positions: 1,
+              unchecked_positions: 0,
+              shortage_units: 2,
+              shortage_positions: 1,
+              surplus_units: 0,
+              surplus_positions: 0,
+            },
+          },
+        ],
+        has_more: false,
+      }),
+    },
+    {
+      name: "write-off, over «Покупці»",
+      scope: "credit-pending",
+      rights: ["sale:credit"],
+      path: `/credits/${ids.credit}/write-off`,
+      body: { kind: "write-off", credit_id: ids.credit, reason: "Виїхала" },
+      answer: {
+        ...debtOf("Оксана Петренко"),
+        status: "WRITTEN_OFF",
+        written_off: "2000.00",
+        owed: "0.00",
+      },
+      says: "Списання записано один раз",
+      list: "/credits/customers",
+      rows: (name: string): object => ({
+        items: [
+          {
+            phone_digits: "0671234567",
+            customer_name: name,
+            customer_phone: "+380 67 123 45 67",
+            owed: "2000.00",
+            open_debts: 1,
+            credits: [debtOf(name)],
+          },
+        ],
+        has_more: false,
+      }),
+      also: {
+        "/credits/summary": { owed: "2000.00", customers: 1, debts: 1 },
+      },
+    },
+    {
+      name: "return, over «Повернути»",
+      scope: "return-pending",
+      rights: ["sale:create", "sale:view", "sale:refund"],
+      path: `/sales/${ids.sale}/refunds`,
+      body: {
+        sale_id: ids.sale,
+        lines: [
+          {
+            sale_item_id: one,
+            quantity: 1,
+            restock: true,
+            condition: "INTACT",
+          },
+        ],
+        reason: null,
+        payment_method: "CASH",
+      },
+      answer: {
+        id: randomUUID(),
+        sale_id: ids.sale,
+        store_id: ids.store,
+        taken_at_store_id: null,
+        total_amount: price,
+        items: [
+          {
+            sale_item_id: one,
+            quantity: 1,
+            amount: price,
+            condition: "INTACT",
+            destination_location_id: ids.shared,
+            display_name: `${coat} · M`,
+          },
+        ],
+        credit: null,
+        payment_method: "CASH",
+      },
+      says: "Повернення записано один раз",
+      list: "/sales",
+      rows: (name: string): object => ({
+        sales: [
+          {
+            id: ids.sale,
+            store_id: ids.store,
+            store_name: "Подільський",
+            sold_at: when,
+            currency_code: "UAH",
+            total: price,
+            paid_in_parts: false,
+            items: [
+              {
+                id: one,
+                display_name: name,
+                size: "M",
+                source_location_id: ids.shared,
+                quantity: 2,
+                final_unit_price: price,
+                line_total: "6000.00",
+                refunded: 0,
+                back_to_sold_from: true,
+              },
+            ],
+          },
+        ],
+        has_more: false,
+      }),
+    },
+    {
+      name: "order's step, over «Замовлення»",
+      scope: "pending",
+      rights: ["sale:create", "sale:view"],
+      path: `/orders/${one}/dispatch`,
+      saved: {
+        path: `/orders/${one}/dispatch`,
+        body: { command_id: randomUUID() },
+        label: "Відправлено",
+        orderId: one,
+        ambiguous: true,
+        since: when,
+      },
+      answer: orderOf(coat, "DISPATCHED"),
+      says: "Операцію «Відправлено» записано один раз",
+      list: "/orders",
+      rows: (name: string): object => ({
+        orders: [orderOf(name, "READY_TO_DISPATCH")],
+        has_more: false,
+      }),
+      also: { [`/orders/${one}`]: orderOf(coat, "DISPATCHED") },
+      // Its card opens; the list, left, is come back to.
+      then: async (page: Page): Promise<void> => {
+        await page.getByRole("button", { name: "До замовлень" }).click();
+      },
+    },
+    {
+      name: "invoice's payment, over «Накладні»",
+      scope: "supplier-invoice-pending",
+      rights: ["supplier:debt"],
+      path: `/supplier-invoices/${one}/payments`,
+      body: {
+        kind: "payment",
+        invoice_id: one,
+        amount: "1000.00",
+        note: null,
+        paid_at: null,
+      },
+      answer: invoiceOf("Швейна майстерня"),
+      says: "Оплату записано один раз",
+      check: "Перевірити результат оплати",
+      list: "/supplier-invoices",
+      rows: (name: string): object => ({
+        items: [invoiceOf(name)],
+        has_more: false,
+      }),
+      also: {
+        "/supplier-invoices/summary": {
+          owed: "2000.00",
+          invoices: 1,
+          suppliers: [],
+        },
+        "/suppliers": [],
+      },
+    },
+    {
+      name: "return to a supplier, over «Постачальникам»",
+      scope: "supplier-return-pending",
+      rights: ["supplier:return"],
+      path: "/supplier-returns",
+      body: {
+        location_id: ids.shared,
+        supplier_id: one,
+        lines: [line],
+        note: null,
+      },
+      answer: backOf("Швейна майстерня"),
+      says: "Повернення постачальнику записано один раз",
+      check: "Перевірити результат повернення",
+      list: "/supplier-returns",
+      rows: (name: string): object => ({
+        items: [backOf(name)],
+        has_more: false,
+      }),
+      also: { "/suppliers": [] },
+    },
+    {
+      name: "correction of the catalogue, over «Моделі»",
+      scope: "catalog-correction-pending",
+      rights: ["catalog:merge"],
+      path: `/catalog/models/${ids.variant}/retire`,
+      body: { kind: "retire", product_variant_id: ids.variant },
+      answer: {
+        correction_id: randomUUID(),
+        kind: "RETIRE",
+        product_variant_id: ids.variant,
+        into_variant_id: null,
+        name_before: coat,
+        name_after: coat,
+        status: "RETIRED",
+        details: {},
+      },
+      says: "прибрано: залишок продають, нового не приймають.",
+      list: "/catalog/models",
+      rows: (name: string): object => ({
+        items: [
+          {
+            product_variant_id: ids.variant,
+            display_name: name,
+            status: "ACTIVE",
+          },
+        ],
+        has_more: false,
+      }),
+      // Its list is what is looked for.
+      first: async (page: Page): Promise<void> => {
+        await page
+          .getByRole("searchbox", { name: "Знайти модель" })
+          .fill("відповіді");
+      },
+    },
+    {
+      name: "store's state, over «Магазини»",
+      scope: "store-state-pending",
+      rights: ["sale:create"],
+      organization: ["store:manage"],
+      path: `/stores/${one}/state`,
+      body: { target_id: one, state: "BLOCKED", reason: "Ремонт" },
+      answer: storeOf("Ринок", "BLOCKED"),
+      says: "«Ринок»: ",
+      check: "Перевірити результат зміни",
+      list: "/stores",
+      rows: (name: string): object => [storeOf(name, "BLOCKED")],
+    },
+    {
+      name: "catalogue's decision, over «Перевірка каталогу»",
+      scope: "catalog-pending",
+      rights: ["catalog:confirm"],
+      path: `/catalog/match-decisions/${one}/reject`,
+      saved: {
+        path: `/catalog/match-decisions/${one}/reject`,
+        body: { reason: "Не наш товар" },
+        decisionId: one,
+        ambiguous: true,
+        since: when,
+      },
+      answer: decisionOf(coat, "REJECTED"),
+      says: "відхилено",
+      list: "/catalog/match-decisions",
+      rows: (name: string): object => ({
+        items: [decisionOf(name, "PENDING")],
+        has_more: false,
+      }),
+      also: {
+        [`/catalog/match-decisions/${one}`]: decisionOf(coat, "REJECTED"),
+      },
+      then: async (page: Page): Promise<void> => {
+        await page.getByRole("button", { name: /^Назад до/ }).click();
+      },
+    },
+  ] as {
+    name: string;
+    scope: string;
+    rights: string[];
+    organization?: string[];
+    path: string;
+    body?: object;
+    /** Written down in a form of its own: an order's, the catalogue's. */
+    saved?: object;
+    answer: object;
+    /** What the screen says of it once answered. */
+    says: string;
+    list: string;
+    rows: (name: string) => object;
+    also?: Record<string, object>;
+    /** Checked at a press alone, never by the phone itself. */
+    check?: string;
+    first?: (page: Page) => Promise<void>;
+    then?: (page: Page) => Promise<void>;
+  }[])
+    test(`a kept ${kept.name}`, async ({ page }) => {
+      await seed(page, {
+        [`birka:${kept.scope}:${ids.organization}:${ids.user}:${ids.store}`]:
+          JSON.stringify(
+            kept.saved ?? {
+              key: randomUUID(),
+              ambiguous: true,
+              since: when,
+              body: {
+                store_id: ids.store,
+                command_id: randomUUID(),
+                ...kept.body,
+              },
+            },
+          ),
+      });
+      await serve(page);
+      await on(page, "/me", async (route) => {
+        await route.fulfill({
+          json: {
+            ...me,
+            organization_permissions: kept.organization ?? [],
+            stores: me.stores.map((store) => ({
+              ...store,
+              permissions: kept.rights,
+            })),
+          },
+        });
+      });
+      for (const [path, json] of Object.entries(kept.also ?? {}))
+        await on(page, path, async (route) => {
+          await route.fulfill({ json });
+        });
+      // Asked before the operation's answer, the list knows nothing of it,
+      // and comes only once let; asked after, it does.
+      let answered = false;
+      let asked = 0;
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      await on(page, kept.list, async (route, request) => {
+        if (request.method() !== "GET") {
+          await route.fallback();
+          return;
+        }
+        if (answered) {
+          await route.fulfill({ json: kept.rows(fresh) });
+          return;
+        }
+        asked += 1;
+        await held;
+        await route.fulfill({ json: kept.rows(old) });
+      });
+      await on(page, kept.path, async (route, request) => {
+        if (request.method() !== "POST") {
+          await route.fallback();
+          return;
+        }
+        await expect.poll(() => asked).toBeGreaterThan(0);
+        answered = true;
+        await route.fulfill({ status: 201, json: kept.answer });
+      });
+      await page.goto(launch());
+      await openStore(page, /Подільський/);
+      await kept.first?.(page);
+      if (kept.check !== undefined)
+        await page
+          .getByRole("button", { name: kept.check, exact: true })
+          .click();
+      await expect(page.getByText(kept.says).first()).toBeVisible();
+      await kept.then?.(page);
+      await expect(page.getByText(fresh).first()).toBeVisible();
+      // Nor does the first read, come at last, take its place.
+      const late = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === `/api/v1${kept.list}`,
+      );
+      release();
+      await (await late).finished();
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+      await expect(page.getByText(fresh).first()).toBeVisible();
+      await expect(page.getByText(old)).toHaveCount(0);
+    });
+
+  test("a proposal open and read again as its rejection is sent again: the older reading never takes the answer's place", async ({
+    page,
+  }) => {
+    await serve(page);
+    await on(page, "/me", async (route) => {
+      await route.fulfill({
+        json: {
+          ...me,
+          stores: me.stores.map((store) => ({
+            ...store,
+            permissions: ["catalog:confirm"],
+          })),
+        },
+      });
+    });
+    let sent = 0;
+    let status = "PENDING";
+    let hold = false;
+    let held = 0;
+    let release: () => void = () => undefined;
+    await on(page, "/catalog/match-decisions", async (route) => {
+      await route.fulfill({
+        json: { items: [decisionOf(old, status)], has_more: false },
+      });
+    });
+    await on(page, `/catalog/match-decisions/${one}`, async (route) => {
+      // Read as it was when asked, whenever it comes.
+      const json = decisionOf(old, status);
+      if (hold) {
+        held += 1;
+        await new Promise<void>((done) => {
+          release = done;
+        });
+      }
+      await route.fulfill({ json });
+    });
+    await on(
+      page,
+      `/catalog/match-decisions/${one}/reject`,
+      async (route) => {
+        sent += 1;
+        if (sent === 1) {
+          // Kept: whether it was recorded is not known.
+          await route.fulfill({
+            status: 500,
+            json: { code: "INTERNAL_ERROR", message: "Internal error" },
+          });
+          return;
+        }
+        status = "REJECTED";
+        await route.fulfill({ status: 201, json: decisionOf(old, status) });
+      },
+    );
+    await page.goto(launch());
+    await openStore(page, /Подільський/);
+    await section(page, "Перевірка каталогу");
+    await page.getByRole("button", { name: new RegExp(old) }).click();
+    await page.getByRole("button", { name: "Відхилити", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Відхилити пропозицію" });
+    await expect(sheet).toHaveAttribute("data-ready", "");
+    await sheet.getByRole("textbox").fill("Не наш товар");
+    await sheet.getByRole("button", { name: "Відхилити", exact: true }).click();
+    // Its sheet says why, until closed.
+    await expect(
+      sheet.getByRole("alert").filter({ hasText: "ще не підтверджено" }),
+    ).toBeVisible();
+    await page.locator(".sheet-scrim").click({ position: { x: 8, y: 8 } });
+    await expect(sheet).toHaveCount(0);
+    const again = page.getByRole("button", { name: /^Перевірити результат/ });
+    await expect(again).toBeEnabled();
+    // Back from the other app, the proposal is read again; its answer slow.
+    hold = true;
+    await comeBack(page);
+    await expect.poll(() => held).toBe(1);
+    hold = false;
+    await again.click();
+    await expect(page.getByText("Пропозицію відхилено.")).toBeVisible();
+    const rejected = page.getByText("Причина відхилення: Не наш товар");
+    await expect(rejected).toBeVisible();
+    const late = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+        `/api/v1/catalog/match-decisions/${one}`,
+    );
+    release();
+    await (await late).finished();
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await expect(rejected).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Відхилити", exact: true }),
+    ).toHaveCount(0);
+  });
+});

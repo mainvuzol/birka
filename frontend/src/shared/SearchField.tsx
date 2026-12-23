@@ -24,7 +24,7 @@ export function SearchField({
   placeholder: string;
   value: string;
   change: (text: string) => void;
-  inputRef: RefObject<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
   /** What the server takes for this search. */
   maxLength?: number;
   /** Mounted by a tap: the cursor in it at once, the keyboard with it

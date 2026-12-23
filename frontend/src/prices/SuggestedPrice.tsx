@@ -162,7 +162,7 @@ export function PriceSheet({
   variantId: string;
   name: string;
   blocked: boolean;
-  fallback?: RefObject<HTMLElement> | undefined;
+  fallback?: RefObject<HTMLElement | null> | undefined;
   close: () => void;
   done: (prices: Prices) => void;
 }): JSX.Element {

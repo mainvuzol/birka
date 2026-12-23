@@ -2,7 +2,7 @@
 
 **Milestone 1: Production Foundation Without Irreversible Catalog Assumptions**
 
-**Where it stands, 2026-12-22** (`5427c94`, PR #326). What the shops need on
+**Where it stands, 2026-12-23** (`d085b0d`, PR #327). What the shops need on
 day one is built and proven on a laptop and in CI. Nothing has run on a real
 server, and no shop has used it. **The release is blocked** on steps that
 need a person: see "What is left" below and the

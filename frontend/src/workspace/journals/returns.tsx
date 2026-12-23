@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { keptText } from "@/shared/reach";
+import { readAgain } from "@/shared/readAgain";
 import { Kept, Settled, UnderStub } from "@/shared/Kept";
 import { buzz } from "@/shared/telegram";
 import { peopleKey, readNamedAgain } from "@/sales/paperMark";
@@ -73,16 +74,10 @@ export function useReturnJournal(at: JournalAt, canReturn: boolean) {
         setSettled({ refund: outcome.result, sent: attempt.body.lines });
         setEpoch((epoch) => epoch + 1);
         // What a live return reads again: the sales, debts, stock and «Брак».
-        void cache.invalidateQueries({
-          queryKey: ["store-sales", store.id],
-        });
-        void cache.invalidateQueries({
-          queryKey: ["credits", store.id],
-        });
-        void cache.invalidateQueries({ queryKey: ["inventory-stock"] });
-        void cache.invalidateQueries({
-          queryKey: ["damaged-units", store.id],
-        });
+        void readAgain(cache, ["store-sales", store.id]);
+        void readAgain(cache, ["credits", store.id]);
+        void readAgain(cache, ["inventory-stock"]);
+        void readAgain(cache, ["damaged-units", store.id]);
       } else if (outcome.kind === "refused") {
         // Proven to have recorded nothing — an attempt saved before the
         // way was asked, say: settled, and it says so rather than
