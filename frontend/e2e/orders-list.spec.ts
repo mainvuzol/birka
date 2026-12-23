@@ -603,7 +603,9 @@ test("the string of places is the filter: «До відправлення 3 · �
   ).toHaveCount(2);
   expect(await knotsFelt()).toEqual(["selection_change"]);
   // A scroll is never felt.
-  await page.mouse.wheel(0, 400);
+  await page.evaluate(() => {
+    window.scrollBy(0, 400);
+  });
   await settle(page);
   expect(await knotsFelt()).toEqual(["selection_change"]);
 

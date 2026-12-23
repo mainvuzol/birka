@@ -5,6 +5,22 @@ export default tseslint.config(
   { ignores: ["dist", "node_modules"] },
   js.configs.recommended,
   {
+    // Read by the phones that cannot read the bundle: a script as it stood
+    // before 2015, nothing newer parsed.
+    files: ["src/start.js"],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: "script",
+      globals: {
+        document: "readonly",
+        location: "readonly",
+        navigator: "readonly",
+        PerformanceObserver: "readonly",
+        window: "readonly",
+      },
+    },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     extends: [...tseslint.configs.strictTypeChecked],
     languageOptions: {
@@ -13,6 +29,22 @@ export default tseslint.config(
     rules: {
       // `any` hides exactly the API-shape mistakes this client must not make.
       "@typescript-eslint/no-explicit-any": "error",
+    },
+  },
+  {
+    // Newer than the oldest phones served (`target` in vite.config.ts); the
+    // compiler's own ES2022 keeps the language's newer methods out.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/shared/timeout.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["timeout", "any"].map((property) => ({
+          object: "AbortSignal",
+          property,
+          message: "Not on iOS 15: shared/timeout.ts.",
+        })),
+      ],
     },
   },
   {

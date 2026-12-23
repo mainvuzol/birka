@@ -1994,6 +1994,8 @@ test("nothing waiting: «Вас нічого не чекає.», no count, and t
 test("a read that fails holds its tag's place with the plate: nothing is said to be done, and the rest stands; «Спробувати ще раз» asks it alone again (audit 2026-11-13, frame P1-1)", async ({
   page,
 }) => {
+  // Tall enough for the tag unfolded, on any phone.
+  await page.setViewportSize({ width: 412, height: 839 });
   await twoStores(page);
   await orders(page, centre, [0, 1, 0]);
   await orders(page, market, [0, 0, 0]);

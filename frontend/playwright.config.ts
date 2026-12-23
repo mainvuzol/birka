@@ -5,13 +5,22 @@ import { shardMatch } from "./e2e/sharding";
 // as each of CI's e2e jobs runs them.
 const shard = process.env.BIRKA_E2E_SHARD;
 
+// BIRKA_E2E_ENGINE=webkit: the journeys as an iPhone runs them, in Safari's
+// engine — Telegram's on an iPhone and on a Mac. Chrome's by default, as on
+// Android and in Telegram on Windows.
+const iphone = process.env.BIRKA_E2E_ENGINE === "webkit";
+
 export default defineConfig({
   testDir: "./e2e",
   ...(shard ? { testMatch: shardMatch(shard) } : {}),
   workers: 1,
   timeout: 30000,
   use: { baseURL: "http://127.0.0.1:5178", trace: "retain-on-failure" },
-  projects: [{ name: "mobile-chromium", use: { ...devices["Pixel 7"] } }],
+  projects: [
+    iphone
+      ? { name: "mobile-webkit", use: { ...devices["iPhone 15"] } }
+      : { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
+  ],
   webServer: [
     {
       command: "npm run dev -- --host 127.0.0.1 --port 5178 --strictPort",

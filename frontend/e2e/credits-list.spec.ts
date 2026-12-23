@@ -10,6 +10,7 @@ import {
   expectAskedLink,
   tillWays,
   tokenColour,
+  watchClipboard,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -1341,9 +1342,8 @@ test("a phone owing two stores: a block each, its sum from its own read and none
 
 test("one debt: «Внесок» opens S21 on it at once; «Скопіювати» puts the phone as it was written", async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = await watchClipboard(page);
   await summary(page);
   await customers(page, [oksana(), iryna()]);
   await credits(page);
@@ -1353,9 +1353,7 @@ test("one debt: «Внесок» opens S21 on it at once; «Скопіювати
   await expect(phone).toHaveAttribute("href", "tel:0671234567");
   await page.getByRole("button", { name: "Скопіювати телефон" }).click();
   await expect(page.getByText("Телефон скопійовано")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "067 123 45 67",
-  );
+  expect(await copied()).toBe("067 123 45 67");
   const copy = await page
     .getByRole("button", { name: "Скопіювати телефон" })
     .boundingBox();

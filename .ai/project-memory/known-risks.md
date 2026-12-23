@@ -2207,3 +2207,35 @@ of it exploitable by someone outside the network today (as the report puts it;
   20 000 letters must be read in under 0.25 s
   (`tests/unit/test_catalog_parser.py`). The other six were E2E specs'
   random digits taken `% N`, now `randomInt`.
+
+## iPhones, old phones and weak lines — 2026-12-23
+
+The app had been opened only in Chrome's engine. An iPhone, and Telegram on a
+Mac, run Safari's (WebKit). Every journey was run in it, then the page was
+opened in iOS 27's own Safari on a simulator
+([report](iphone-old-phones-slow-line-2026-12-23-report.md)).
+
+- ~~**A slow save on an iPhone said the wrong thing.**~~ Fixed. Safari names
+  its own timeout «AbortError», so a stock list that ran out of its 60 s was
+  told «Невідомо, чи збережено список…» and the phone counted the server as
+  gone.
+- ~~**A closed sheet lost the cursor on an iPhone.**~~ Fixed for every sheet:
+  VoiceOver goes back to the button that opened it.
+- ~~**Escape did nothing in a sheet whose field was shut**, and the keyboard's
+  place was lost.~~ Fixed for every sheet.
+- ~~**No request left a phone on iOS 15.**~~ Fixed. The oldest phones served
+  now: iOS 15.4 (every iPhone Telegram runs on, once updated) and Chrome or
+  WebView 93. An older one is told what to update.
+- ~~**A weak line was told the server is down.**~~ Fixed, and the first open
+  brings a fifth less. On a line under about 110 kbit/s nothing may finish
+  for 20 s, and the words still come while the app is on its way; it opens
+  all the same.
+- **Not covered:** a real iPhone or Android in Telegram, still
+  [the phone card](phone-test-card-uk.md); a real iOS 15 or old WebView (the
+  missing features were taken away from new engines instead, and the build
+  is told the old ones); the keyboard rising over a field on iOS.
+- **CI runs a part of the journeys in Safari's engine** on every pull
+  request, not all: the files where it proved to differ. The rest run in it
+  by hand (`BIRKA_E2E_ENGINE=webkit`). CI's build of it runs on Linux, where
+  a tapped button may take the cursor as in Chrome; one journey of «Каса»
+  taps as Safari does, in both engines.

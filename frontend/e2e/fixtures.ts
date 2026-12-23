@@ -42,6 +42,41 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
 
 export { expect } from "@playwright/test";
 
+/** A tapped button takes the cursor everywhere but in Safari. */
+export const TAP_TAKES_CURSOR = process.env.BIRKA_E2E_ENGINE !== "webkit";
+
+/** The key that goes on to the next button: Safari's own Tab stops at the
+ * fields alone, and Option's goes on, on a Mac. */
+export const NEXT =
+  !TAP_TAKES_CURSOR && process.platform === "darwin"
+    ? "Alt+Tab"
+    : "Tab";
+
+/** What the app puts on the clipboard, written down as it goes: Safari never
+ * lets a journey read it back, and Chrome lets it be written only once it is
+ * told to. */
+export async function watchClipboard(
+  page: Page,
+): Promise<() => Promise<string | null>> {
+  if (TAP_TAKES_CURSOR)
+    await page.context().grantPermissions(["clipboard-write"]);
+  await page.addInitScript(() => {
+    Object.assign(window, { copied: null });
+    // None on the blank page before the app.
+    if (typeof Clipboard === "undefined") return;
+    const { value: write } = Object.getOwnPropertyDescriptor(
+      Clipboard.prototype,
+      "writeText",
+    ) as { value: (this: Clipboard, text: string) => Promise<void> };
+    Clipboard.prototype.writeText = async function (text: string) {
+      await write.call(this, text);
+      Object.assign(window, { copied: text });
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as { copied?: string | null }).copied ?? null);
+}
+
 /**
  * `path`'s reads held from now until the answer returned is called — or ten
  * seconds, should the journey fail before it answers: no read is left
@@ -526,13 +561,14 @@ export async function section(page: Page, name: string): Promise<void> {
   const money = menu(page).getByRole("button", { name: "Гроші", exact: true });
   const way = fromMoney[name];
   if (way && (await money.count()) > 0) {
-    if (
-      !(await page
-        .getByRole("heading", { name: "Гроші", exact: true })
-        .isVisible())
-    )
-      await money.click();
-    await way(page).click();
+    const title = page.getByRole("heading", { name: "Гроші", exact: true });
+    if (!(await title.isVisible())) await money.click();
+    // Its sums come as it opens and push the rows down: a tap sent at that
+    // very moment lands beside the row, on a busy machine one in thirty.
+    await expect(async () => {
+      if (await title.isVisible()) await way(page).click({ timeout: 2_000 });
+      await expect(title).toBeHidden({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
     return;
   }
   await more(page);

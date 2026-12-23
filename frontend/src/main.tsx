@@ -46,12 +46,41 @@ if (!container) {
   throw new Error("Root container is missing from index.html");
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <CrashBoundary>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </CrashBoundary>
-  </StrictMode>,
+const root = createRoot(container);
+const open = (): void => {
+  root.render(
+    <StrictMode>
+      <CrashBoundary>
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
+      </CrashBoundary>
+    </StrictMode>,
+  );
+};
+
+// The built page brings the styles for no screen, so that its own words are
+// drawn meanwhile (vite.config.ts): put on here, the app never drawn without
+// them. The development server has none in the page: it opens at once.
+const styles = document.querySelector<HTMLLinkElement>(
+  'link[rel="stylesheet"][media="not all"]',
 );
+const dressed = (): void => {
+  if (styles) styles.media = "all";
+  open();
+};
+/** Here already: a file that failed leaves a sheet too, but without a rule in
+ * it, or shut. The page says that one itself, and the app stays closed. */
+const came = (link: HTMLLinkElement): boolean => {
+  try {
+    return (link.sheet?.cssRules.length ?? 0) > 0;
+  } catch {
+    return false;
+  }
+};
+// On a phone too old for it the page's own words stay (src/start.js): the app
+// would open there and break at one screen or another.
+if (!document.documentElement.dataset.start?.startsWith("old")) {
+  if (styles === null || came(styles)) dressed();
+  else styles.addEventListener("load", dressed, { once: true });
+}

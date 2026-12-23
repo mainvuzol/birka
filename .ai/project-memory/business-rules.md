@@ -6690,7 +6690,8 @@ the same body; every sum is the server's.
   Telegram's own theme is not known before the app's code reads it. Set
   on the page's element, so the app's own colours always win once it
   comes. The owner's words on the warning's plate with its triangle. Still
-  shown only after 8 s. `index.html` grew by 1 371 bytes (the task list
+  shown only after 8 s (since 2026-12-23 when a file failed, or nothing came
+  for 20 s: the last section below). `index.html` grew by 1 371 bytes (the task list
   allows 2 KB).
 - **From the batch's independent review (2026-11-06):**
   - The warehouse for the intact ones (P0-6, its decision 4): deciding
@@ -12943,3 +12944,20 @@ restore the owner's colour and to ask her**:
 Not changed: «Сьогодні»'s tag for parcels to send («Зібрати й відправити»)
 keeps `online`. It is a kind of work, not an order's status, which is what
 В5 named; the owner's answer to № 101 says whether it follows.
+
+## Built — 2026-12-23: when the page before the app names the server (owner pack № 116)
+
+The user picked "Opening on slow internet" and "Older phones" of the four
+offered ("fix when those words appear", "draft words for the rest for you to
+approve"). No rule of the shops changes; the owner's words are as they were.
+- The owner's words «Сервер не відповідає. Продавайте на папері…» came after
+  8 seconds, whatever the reason: on a weak line the app was still on its way
+  and the server well. Now they come when a file of the app failed (at once)
+  or when nothing has come for 20 seconds, as long as the app itself waits
+  for an answer (ADR-0013 §4).
+- Until then, from the third second: «Завантажуємо застосунок…».
+- A phone too old for the app is told so and what to update, and the server
+  is not named.
+- **Drafts, to read by the owner:** «Завантажуємо застосунок…» and the two
+  texts for an old phone ([owner pack](redesign/2026-11-19-owner-pack.md)
+  № 116; `frontend/index.html`).

@@ -316,6 +316,10 @@ def test_the_bundle_is_built_with_the_version_and_the_published_stage_needs_none
     at = build.index("ARG BIRKA_RELEASE=dev")
     assert build.index("RUN npm ci --no-audit --no-fund") < at < build.index("RUN npm run build")
     assert not any("BIRKA_RELEASE" in line for line in published)
+    # Then packed by Brotli, for Caddy to send as it is (infra/Caddyfile).
+    assert build.index("RUN npm run build") < build.index("RUN node scripts/pack.mjs dist")
+    caddyfile = (ROOT / "infra" / "Caddyfile").read_text(encoding="utf-8")
+    assert "precompressed br" in caddyfile
 
 
 def test_the_running_api_and_watcher_never_hide_the_build_they_are() -> None:
