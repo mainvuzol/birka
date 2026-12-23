@@ -1,4 +1,5 @@
 import {
+  drawerFor,
   expectListMore,
   test,
   expect,
@@ -194,7 +195,7 @@ async function stub(
   const all = pages();
   await page.route("**/api/v1/cash/drawer?**", async (route) => {
     await route.fulfill({
-      json: {
+      json: drawerFor(route, {
         store_id: store,
         store_name: "Каса",
         store_state: "ACTIVE",
@@ -214,7 +215,7 @@ async function stub(
         movements: [],
         unclosed_days: [],
         reason_owed: null,
-      },
+      }),
     });
   });
   // One close read by its id: as it is now — the shortage's reason written

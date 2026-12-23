@@ -153,8 +153,12 @@ def test_every_action_is_pinned_by_a_commit() -> None:
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
 def test_ci_runs_on_a_named_ubuntu(path: Path) -> None:
-    runners = [str(job.get("runs-on")) for job in _yaml(path)["jobs"].values()]
-    assert runners, "no job"
+    """A job that calls another workflow of this repository leaves the runner
+    to that one, which is read here too."""
+    jobs = list(_yaml(path)["jobs"].values())
+    assert jobs, "no job"
+    here = {f"./.github/workflows/{each.name}" for each in WORKFLOWS}
+    runners = [str(job.get("runs-on")) for job in jobs if job.get("uses") not in here]
     assert all(re.fullmatch(r"ubuntu-\d\d\.\d\d", runner) for runner in runners), runners
 
 

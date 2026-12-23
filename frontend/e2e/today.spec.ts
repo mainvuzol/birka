@@ -3151,7 +3151,7 @@ function dayReads(urls: readonly string[]): Record<string, number> {
   };
 }
 
-test("at most twenty reads as it opens, none again within a minute, each again after it", async ({
+test("at most twenty reads as it opens, all of the day's while the store is still being chosen, none again within a minute, each again after it", async ({
   page,
 }) => {
   await page.clock.install();
@@ -3159,9 +3159,11 @@ test("at most twenty reads as it opens, none again within a minute, each again a
   await twoStores(page);
   const urls = asked(page);
   const settled = answered(page);
-  await onToday(page);
-  await expect(dayTag(page).locator(".day-online")).toBeVisible();
-  await expect(dayTag(page).getByText(/^Винні /)).toHaveCount(2);
+  await me(page);
+  await page.goto(owner());
+  await expect(
+    page.getByRole("heading", { name: "Де ви сьогодні?" }),
+  ).toBeVisible();
   const once = {
     report: 1,
     drawers: 2,
@@ -3174,6 +3176,13 @@ test("at most twenty reads as it opens, none again within a minute, each again a
     // The seed's one warehouse, both stores': read once.
     stocktakes: 1,
   };
+  // The day is of every store, whichever is chosen: read at the door, so a
+  // slow line's answers come meanwhile (2026-12-23).
+  await expect.poll(() => dayReads(urls)).toEqual(once);
+  await expect.poll(() => unanswered(urls, settled)).toEqual([]);
+  await openStore(page, "Центр");
+  await expect(dayTag(page).locator(".day-online")).toBeVisible();
+  await expect(dayTag(page).getByText(/^Винні /)).toHaveCount(2);
   // The whole app's, as Бірка opens on «Сьогодні», once its reads have
   // settled; a drawer the app reads for its own store is the day-tag's read
   // too.

@@ -23,15 +23,24 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
     const uncaught: string[] = [];
     const watch = (page: Page): void => {
       page.on("pageerror", (error) => {
+        // Safari's engine alone names so a request cut by leaving the page.
+        if (/^Fetch API cannot load \S+ due to access control/.test(error.message))
+          return;
         uncaught.push(error.stack ?? error.message);
       });
     };
     context.pages().forEach(watch);
     context.on("page", watch);
     await use(context);
-    await Promise.all([
-      context.unrouteAll({ behavior: "wait" }),
-      ...context.pages().map((page) => page.unrouteAll({ behavior: "wait" })),
+    // Reads still on their way are waited for, five seconds at most: in
+    // Safari's engine one the page let go is never answered, and the journey,
+    // passed, ran into its own time limit here (2026-12-23).
+    await Promise.race([
+      Promise.all([
+        context.unrouteAll({ behavior: "wait" }),
+        ...context.pages().map((page) => page.unrouteAll({ behavior: "wait" })),
+      ]),
+      new Promise((done) => setTimeout(done, 5_000)),
     ]);
     if (!pageErrorsExpected && uncaught.length > 0)
       throw new Error(
@@ -2813,4 +2822,58 @@ export async function expectTotal(
     await expect(sum).toHaveCSS("font-weight", "800");
     await expect(sum).toHaveCSS("color", ink);
   }
+}
+
+/** A drawer's stand-in, as the store asked for has it: the journey's own as
+ * given; another store's never counted. One close answered for two stores
+ * is one read asked twice, and the console warns of it as if the app did. */
+export function drawerFor(
+  route: Route,
+  own: Record<string, unknown>,
+): Record<string, unknown> {
+  const asked = new URL(route.request().url()).searchParams.get("store_id");
+  return asked === own.store_id
+    ? own
+    : {
+        ...own,
+        store_id: asked,
+        last_close: null,
+        next_is_opening: true,
+        reason_owed: null,
+      };
+}
+
+/** The phone's keyboard, as Telegram on an iPhone brings it (its own source,
+ * 2026-12-23): the page cut to what is left, told so as its steady height,
+ * then scrolled until the field stands just above the keyboard. */
+export async function keyboardUp(page: Page, left: number): Promise<void> {
+  const width = page.viewportSize()?.width ?? 0;
+  await tellHeight(page, left);
+  await page.setViewportSize({ width, height: left });
+  await page.evaluate(() => {
+    const field = document.activeElement;
+    if (!field) throw new Error("no field");
+    const { top } = field.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + top + 60 - window.innerHeight);
+  });
+}
+
+/** Telegram says how high its window for the app is now. */
+export function tellHeight(page: Page, height: number): Promise<void> {
+  return page.evaluate((height) => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          eventType: "viewport_changed",
+          eventData: {
+            height,
+            width: window.innerWidth,
+            is_expanded: true,
+            is_state_stable: true,
+          },
+        }),
+        source: window.parent,
+      }),
+    );
+  }, height);
 }

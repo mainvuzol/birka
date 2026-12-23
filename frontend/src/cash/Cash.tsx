@@ -95,13 +95,21 @@ import type {
  * while a reason is owed. Read when the screen opens and when asked, never
  * behind the seller's back: the newest close it shows is the one their count
  * names (`after_close_id`), so a close made meanwhile on another phone is
- * refused rather than silently counted over.
+ * refused rather than silently counted over. The App's own opening takes the
+ * answer read at the door for «Сьогодні» seconds before (`justRead`);
+ * «Каса» always reads anew.
  */
-export function useDrawer(storeId: string, token: string, enabled: boolean) {
+export function useDrawer(
+  storeId: string,
+  token: string,
+  enabled: boolean,
+  justRead = 0,
+) {
   return useQuery({
     queryKey: ["cash-drawer", storeId],
     queryFn: () => api<Drawer>(`/cash/drawer?store_id=${storeId}`, token),
     enabled,
+    staleTime: justRead,
     retry: false,
     refetchOnWindowFocus: false,
   });

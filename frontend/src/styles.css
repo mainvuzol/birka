@@ -1497,6 +1497,11 @@ html {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* A field scrolled to over the keyboard keeps its ring whole
+   (`keyboard.ts`). */
+.sheet-body :is(label, input, textarea) {
+  scroll-margin-block: 8px;
+}
 .sheet-body > fieldset {
   margin: 0;
 }

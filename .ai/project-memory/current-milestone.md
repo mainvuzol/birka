@@ -2,7 +2,7 @@
 
 **Milestone 1: Production Foundation Without Irreversible Catalog Assumptions**
 
-**Where it stands, 2026-12-23** (`fcf2219`, PR #328). What the shops need on
+**Where it stands, 2026-12-23** (`dd9bac3`, PR #329). What the shops need on
 day one is built and proven on a laptop and in CI. Nothing has run on a real
 server, and no shop has used it. **The release is blocked** on steps that
 need a person: see "What is left" below and the
@@ -41,7 +41,7 @@ and 20 of the checklist.
 |---|---|---|
 | **The owner** | Answers to the [launch letter](launch-letter-uk.md), written and not sent: who gives the server and who looks after it (№ 95), the second store's warehouse and who approves it (№ 96), names, people, the lists' files | 15, 16, 18, 25 |
 | **The administrator** | The server, the bot's button, people, backups, one restore there: [install](server-setup-uk.md), [update and restore](server-update-uk.md) | 16–20 |
-| **The shops** | Their stock before anything moves in a warehouse; a sale timed; the [real-phone card](phone-test-card-uk.md) | 15, 21, 24, 26 |
+| **The shops** | Their stock before anything moves in a warehouse; a sale timed; the [real-phone card](phone-test-card-uk.md) | 15, 21, 24, 26, 28 |
 | **The owner** | The sign-off | 23 |
 
 The owner's other questions ([pack, № 1–115](redesign/2026-11-19-owner-pack.md))

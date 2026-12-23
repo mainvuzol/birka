@@ -38,7 +38,7 @@ PYPROJECT = BACKEND_ROOT / "pyproject.toml"
 RUNTIME_LOCK = BACKEND_ROOT / "requirements.lock"
 DEV_LOCK = BACKEND_ROOT / "requirements-dev.lock"
 DOCKERFILE = BACKEND_ROOT / "Dockerfile"
-CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 
 # Installed in a developer's environment for local tooling (pgserver runs the
 # local PostgreSQL), never asked for by pyproject.toml. Freezing an environment
@@ -284,7 +284,11 @@ def test_the_image_installs_the_lock_and_only_the_lock() -> None:
 def test_ci_installs_the_backend_with_a_lock() -> None:
     """Every CI job that installs the backend installs a lock first, by hash,
     and then the backend alone, so what CI tests is what the image installs."""
-    lines = [line.strip() for line in CI_WORKFLOW.read_text(encoding="utf-8").splitlines()]
+    lines = [
+        line.strip()
+        for workflow in sorted(WORKFLOWS.glob("*.yml"))
+        for line in workflow.read_text(encoding="utf-8").splitlines()
+    ]
     backends = [n for n, line in enumerate(lines) if "pip install" in line and " -e " in line]
     assert backends, "CI no longer installs the backend with pip"
     for n in backends:

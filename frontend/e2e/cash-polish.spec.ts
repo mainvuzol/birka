@@ -1,4 +1,5 @@
 import {
+  drawerFor,
   test,
   expect,
   expectEmpty,
@@ -116,7 +117,7 @@ async function stub(
   now: Record<string, unknown> = drawer(),
 ): Promise<void> {
   await page.route("**/api/v1/cash/drawer?**", async (route) => {
-    await route.fulfill({ json: now });
+    await route.fulfill({ json: drawerFor(route, now) });
   });
   await page.route("**/api/v1/cash/closes?**", async (route) => {
     await route.fulfill({ json: { items: [], has_more: false } });

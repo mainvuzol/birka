@@ -30,6 +30,7 @@ import type { Me } from "@/orders/types";
 import { ScreenHeader, WorkspaceLineContext } from "@/shared/ScreenHeader";
 import { Sticker } from "@/shared/Sticker";
 import { DoorPaper, NoAccess, signIn, stateTitle } from "@/door/Door";
+import { DayAhead, hasDay } from "@/today/DayAhead";
 import { Workspace } from "@/workspace/Workspace";
 import "./styles.css";
 
@@ -274,6 +275,7 @@ export function App(): JSX.Element {
         // chosen beforehand, nothing remembered (В6) — a store's tag each,
         // the whole tag its button, its code under its name (К18).
         <>
+          {hasDay(me.data) && <DayAhead token={token} me={me.data} />}
           <header className="screen-header">
             <div className="screen-title">
               <h1>Де ви сьогодні?</h1>

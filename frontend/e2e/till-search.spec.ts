@@ -5,9 +5,11 @@ import {
   basketDone,
   basketSheet,
   fromPaper,
+  keyboardUp,
   openStore,
   toTill,
   storeLine,
+  tellHeight,
   sellsFrom,
   shortage,
   expectEmpty,
@@ -289,6 +291,59 @@ test("a model past the first hundred is found by three letters and sold in three
   expect(sent[1]?.lines).toEqual([
     expect.objectContaining({ quantity: 1, unit_price: "1200.00" }),
   ]);
+});
+
+test("with the phone's keyboard up the search goes to the screen's top, what is found under it — Telegram's own scroll to the field undone, a finger's never; its height over the keyboard is never the steady one (2026-12-23)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 591 });
+  await stubList(page, [...alpacas, laurent]);
+  await onTheTill(page);
+  await tellHeight(page, 591);
+  const steady = () =>
+    page.evaluate(() =>
+      document.documentElement.style.getPropertyValue(
+        "--tg-viewport-stable-height",
+      ),
+    );
+  expect(await steady()).toBe("591px");
+  const top = async (): Promise<number> =>
+    (await search(page).boundingBox())?.y ?? -1;
+  expect(await top()).toBeGreaterThan(150);
+  await search(page).click();
+  await keyboardUp(page, 331);
+  await expect.poll(top).toBeLessThanOrEqual(16);
+  await search(page).pressSequentially("лор", { delay: 40 });
+  await expect(chip(page, "Лоран шоколад", "M, вільно 2")).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await top()).toBeGreaterThanOrEqual(0);
+  expect(await steady()).toBe("591px");
+  // The keyboard gone, the screen is as it was; a window made shorter with
+  // no field typed in is the new steady height.
+  await search(page).blur();
+  await page.setViewportSize({ width: 375, height: 591 });
+  await tellHeight(page, 591);
+  expect(await steady()).toBe("591px");
+  await tellHeight(page, 420);
+  expect(await steady()).toBe("420px");
+  await tellHeight(page, 591);
+  // Scrolled by a finger as the keyboard comes: left where the finger put it.
+  await search(page).clear();
+  await expect(chip(page, "Альпака 001", "S, вільно 1")).toBeVisible();
+  await search(page).blur();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await search(page).click();
+  await keyboardUp(page, 331);
+  const put = await page.evaluate(() => {
+    document.dispatchEvent(new Event("touchmove"));
+    window.scrollTo(0, 900);
+    return window.scrollY;
+  });
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => window.scrollY)).toBe(put);
 });
 
 test("«Показати ще» reads the next hundred under the first, the word every list's (audit after stage 2, sale P1-4)", async ({

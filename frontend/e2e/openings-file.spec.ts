@@ -2583,6 +2583,9 @@ test("«Звідки» changed alone after a lost answer: what the command sent 
   await page
     .getByRole("button", { name: "Назад до «Початкові залишки»" })
     .click();
+  // The lists' answer takes the lost server's banner away, and the page
+  // moves up by it: a tap in that instant falls beside (CI, 2026-12-23).
+  await expect(page.getByText("Сервер не відповідає.")).toHaveCount(0);
   await page
     .getByRole("article", { name: `Список ${source}` })
     .getByRole("button", { name: "Відкрити" })

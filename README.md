@@ -37,7 +37,8 @@ CI verifies every pull request, at each push to it, and every push to main
 (a pull request with a merge conflict runs nothing until its base is merged
 in; CI can also be run on a branch by hand, from the Actions tab):
 - every backend test, on PostgreSQL 17 with the production locale;
-- 1 407 Playwright journeys on a phone profile, against the real API;
+- 1 411 Playwright journeys on a phone profile, against the real API; and all of them
+  once a night in Safari's engine, as an iPhone runs them;
 - the nightly backup and its restore drill, from the `ops` image;
 - the hot-path budgets;
 - lint, strict types, the architecture contracts and the frontend build.

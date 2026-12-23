@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import {
   compareVersions,
+  defineEventHandlers,
   isColorDark,
   on,
   postEvent,
   supports,
 } from "@telegram-apps/sdk-react";
 import { serverRefused } from "./api";
+import { telegramHeight } from "./keyboard";
 import { carried } from "./panel";
 
 /** Launch credentials stay in memory: the SDK launch reader persists them. */
@@ -152,9 +154,10 @@ function colourOf(token: string): `#${string}` | null {
  * Telegram's own height for the app once it stops moving: the keyboard and
  * the sheet being dragged leave it as it was, so nothing jumps
  * (`--tg-viewport-stable-height`, read by `styles.css`; direction §6.3).
+ * Telegram calls the height over a keyboard steady too: left out here.
  */
 function keepStableHeight(height: number, stable: boolean): void {
-  if (!stable || height <= 0) return;
+  if (!stable || height <= 0 || telegramHeight(height)) return;
   document.documentElement.style.setProperty(
     "--tg-viewport-stable-height",
     `${String(height)}px`,
@@ -172,6 +175,11 @@ let expanded = false;
  * the version knows it. */
 export function connectTelegram(): () => void {
   if (!telegramInitData()) return () => undefined;
+  // Telegram on a phone calls the page by name — `TelegramGameProxy` on an
+  // iPhone, `Telegram.WebView` on Android — and only its web version sends
+  // messages. With no such name nothing it says arrives: not its
+  // MainButton, not its «Назад» (2026-12-23).
+  defineEventHandlers();
   launchTheme();
   paintTelegram();
   const unsubscribe = on("theme_changed", ({ theme_params }) => {

@@ -1,11 +1,13 @@
 # Перевірка Бірки на справжньому телефоні
 
 > For the owner or a seller, with the administrator beside them for parts 2
-> and 4. It covers the release checklist's rows 21, 24 and 26, which only a
+> and 4. It covers the release checklist's rows 21, 24, 26 and 28, which only a
 > real phone in Telegram can answer. Written on 2026-12-22 from
 > [ADR-0013](../decisions/ADR-0013-the-server-is-unreachable.md),
 > [ADR-0014](../decisions/ADR-0014-opening-stock-from-a-json-file.md) §15 and
-> the app's screens; not tried on a phone yet.
+> the app's screens; not tried on a phone yet. Part 5 added on 2026-12-23
+> ([why](phone-keyboards-safari-nightly-2026-12-23-report.md)): until that day
+> nothing Telegram on a phone sends reached the app.
 > Our readings, not the owner's words: what the stopwatch counts in part 1,
 > and that a second device adds its file to the same list (part 3).
 > A filled card goes back to the developer. Print from the line below.
@@ -125,3 +127,22 @@
 
 Самих даних входу не копіюйте й не знімайте: вони пускають у Бірку від
 імені цієї людини.
+
+## 5. Кнопки Telegram і клавіатура
+
+Коли: до того, як магазини почнуть працювати. Нічого не записуємо, лише
+відкриваємо екрани. Перший рядок — той, хто може вносити початкові залишки.
+
+| Що зробити | Що має бути | Android | iPhone |
+|---|---|---|---|
+| «Ще» → «Товар і каталог» → «Початкові залишки», натиснути велику кнопку Telegram унизу «Новий список» | відкрився новий список | | |
+| Стрілка «Назад» угорі Telegram, двічі | спершу «Початкові залишки», потім «Ще» | | |
+| «Продаж», торкнутися «Знайти модель» | поле піднялося вгору екрана, моделі — під ним | | |
+| Набрати три літери моделі | знайдену модель і її розміри видно над клавіатурою | | |
+| Натиснути розмір, відкрити кошик, торкнутися «Ціна, грн» | видно і ціну, і кнопку «Готово» | | |
+| «Готово», прибрати річ з кошика | кошик порожній | | |
+| «Прийшов товар» → «Як надійшов», торкнутися «Примітка» | видно і поле, і кнопку «Готово» | | |
+
+Якщо кнопка Telegram не відповідає або клавіатура щось закриває — зробіть
+знімок екрана. Де стоїть велика кнопка Telegram, поки відкрита клавіатура,
+ми не знаємо: запишіть.

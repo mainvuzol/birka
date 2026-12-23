@@ -448,31 +448,17 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    # M1-027: every Playwright journey, through the real API into PostgreSQL 17
-    # with the production locale, on a phone profile (Pixel 7). Until now the
-    # suite ran only on a developer's machine, against PostgreSQL 16.2.
-    #
-    # The seed refuses any database but this exact one — user birka_review, no
-    # password, 127.0.0.1:55442, birka_orders_ui — so it can never be pointed
-    # at a real shop by mistake. The service is shaped to match.
-    #
-    # In parts run at once since 2026-12-13 (one job took 56 minutes): each
-    # part its own runner, PostgreSQL, seed and API, its spec files whole and
-    # in the order a whole run keeps (e2e/sharding.ts, balanced by
+    # Every Playwright journey (.github/workflows/e2e.yml), in parts run at
+    # once since 2026-12-13 (one job took 56 minutes): its spec files whole
+    # and in the order a whole run keeps (e2e/sharding.ts, balanced by
     # e2e/durations.json). The N parts of a commit run every journey once.
-    #
-    # Its PostgreSQL keeps its files in memory since 2026-12-22 (`--tmpfs`
-    # below). A runner's disk once stood still for about five seconds: one
-    # save waited for it, and its journey, which waits five, failed with
-    # nothing wrong in the app. The journeys ask what the app does, not how
-    # long a disk takes; the hot path's job measures that and keeps its disk.
     #
     # And one part more since 2026-12-23, the same journeys as an iPhone runs
     # them: in Safari's engine (WebKit), Telegram's on an iPhone and a Mac.
     # The files where it proved to differ — how the page opens, what a sheet
-    # does with the cursor, how a timeout is named — not every one.
+    # does with the cursor, how a timeout is named; every one of them each
+    # night (.github/workflows/nightly-safari.yml).
     name: end to end ${{ matrix.engine == 'webkit' && 'as an iPhone' || format('{0}/{1}', matrix.shard, matrix.of) }} (Playwright, real API, PostgreSQL 17)
-    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -483,151 +469,12 @@ jobs:
             of: 5
             engine: webkit
             files: start csp cash-close stores price till-tray openings-file
-
-    services:
-      postgres:
-        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
-        env:
-          POSTGRES_USER: birka_review
-          POSTGRES_DB: birka_orders_ui
-          POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=uk-UA --locale=C.UTF-8"
-        ports: ["55442:5432"]
-        options: >-
-          --health-cmd "pg_isready -U birka_review -d birka_orders_ui"
-          --health-interval 5s --health-timeout 5s --health-retries 20
-          --tmpfs /var/lib/postgresql/data:size=4g
-
-    env:
-      BIRKA_APP_ENV: ci
-      BIRKA_DATABASE_URL: postgresql+asyncpg://birka_review@127.0.0.1:55442/birka_orders_ui
-      BIRKA_TEST_DATABASE_URL: postgresql+asyncpg://birka_review@127.0.0.1:55442/birka_orders_ui
-      BIRKA_E2E_FIXTURE: /tmp/birka-e2e-fixture.json
-      # The token the specs sign their Telegram launch data with.
-      BIRKA_TELEGRAM_BOT_TOKEN: "123456:TEST-TOKEN-not-a-real-secret"
-      BIRKA_SESSION_SECRET: ci-e2e-session-secret-long-enough-32
-      BIRKA_LOG_JSON: "false"
-      # Every journey signs in from this one address, far more often than
-      # people do; a server keeps the limit of 30 a minute (rate_limit.py).
-      BIRKA_SIGN_INS_PER_MINUTE: "100000"
-      BIRKA_SIGN_IN_BURST: "100000"
-      # And as one person, journey after journey, far faster than anyone
-      # works; a server keeps 300 a minute and 20 heavy ones (rate_limit.py).
-      BIRKA_REQUESTS_PER_MINUTE_PER_PERSON: "100000"
-      BIRKA_REQUEST_BURST_PER_PERSON: "100000"
-      BIRKA_HEAVY_REQUESTS_PER_MINUTE_PER_PERSON: "100000"
-      BIRKA_HEAVY_REQUEST_BURST_PER_PERSON: "100000"
-      # Which part of the journeys this job runs (playwright.config.ts).
-      BIRKA_E2E_SHARD: ${{ matrix.engine != 'webkit' && format('{0}/{1}', matrix.shard, matrix.of) || '' }}
-      BIRKA_E2E_ENGINE: ${{ matrix.engine }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12.16"
-          cache: pip
-          cache-dependency-path: |
-            backend/pyproject.toml
-            backend/requirements.lock
-
-      - name: Install the API
-        working-directory: backend
-        run: |
-          pip install --no-deps --require-hashes -r requirements.lock
-          pip install --no-deps -e .
-          pip check
-
-      - name: Migrate and seed the synthetic shop
-        working-directory: backend
-        run: |
-          alembic upgrade head
-          BIRKA_APP_DB_PASSWORD=ci-e2e-app-role-password-long-enough-32 python -m scripts.app_role
-          python -m scripts.seed_orders_e2e
-          test -s "$BIRKA_E2E_FIXTURE"
-
-      - name: Start the API
-        working-directory: backend
-        # As `birka_app`, as on the server: every journey proves its rights
-        # are enough (ADR-0016). The seed and the specs' server commands
-        # stay the owner.
-        run: |
-          BIRKA_DATABASE_URL=postgresql+asyncpg://birka_app@127.0.0.1:55442/birka_orders_ui \
-          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 58042 \
-            > /tmp/birka-e2e-api.log 2>&1 &
-          for attempt in $(seq 30); do
-            curl -fsS http://127.0.0.1:58042/api/v1/health && exit 0
-            sleep 1
-          done
-          cat /tmp/birka-e2e-api.log
-          exit 1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24.24.0"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install the app and its browser
-        working-directory: frontend
-        # The journeys run on a Pixel 7's profile, and so does its text: left
-        # alone, Chromium here draws `system-ui` in DejaVu Sans, wider than
-        # any phone's font, and a line that fits a phone at 360 px wraps.
-        run: |
-          npm ci
-          npx playwright install --with-deps ${{ matrix.engine || 'chromium' }}
-          sudo apt-get install -y --no-install-recommends fontconfig fonts-roboto
-          mkdir -p ~/.config/fontconfig
-          cat > ~/.config/fontconfig/fonts.conf <<'EOF'
-          <?xml version="1.0"?>
-          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-          <fontconfig>
-            <alias binding="strong"><family>sans</family><prefer><family>Roboto</family></prefer></alias>
-            <alias binding="strong"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias>
-          </fontconfig>
-          EOF
-          fc-cache -f
-          fc-match sans
-          fc-match sans | grep -q Roboto
-          fc-match sans-serif | grep -q Roboto
-
-      - name: This part's journeys, against the real API
-        working-directory: frontend
-        # Which files, and refused when e2e/sharding.ts's TOGETHER names a
-        # file that is gone; then the journeys, timed for e2e/durations.json.
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: /tmp/e2e-report.json
-          FILES: ${{ matrix.files }}
-        run: |
-          node e2e/sharding.ts --check ${{ matrix.of }}
-          only=()
-          for file in $FILES; do
-            test -f "e2e/$file.spec.ts" || { echo "::error::no e2e/$file.spec.ts"; exit 1; }
-            only+=("e2e/$file\.spec\.ts")
-          done
-          npx playwright test --reporter=dot,json "${only[@]}"
-
-      - name: Preserve the part's timings
-        # For e2e/durations.json: node e2e/sharding.ts e2e-report-*.json.
-        # The iPhone's are no part of a whole run.
-        if: always() && matrix.engine != 'webkit'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-report-${{ matrix.shard }}
-          path: /tmp/e2e-report.json
-          retention-days: 14
-          if-no-files-found: ignore
-
-      - name: Preserve traces and the API log
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-failure-${{ matrix.shard }}
-          path: |
-            frontend/test-results
-            /tmp/birka-e2e-api.log
-          if-no-files-found: ignore
+    uses: ./.github/workflows/e2e.yml
+    with:
+      part: ${{ format('{0}', matrix.shard) }}
+      of: ${{ format('{0}', matrix.of) }}
+      engine: ${{ matrix.engine || 'chromium' }}
+      files: ${{ matrix.files || '' }}
 
   frontend:
     name: frontend (lint, types, build)

@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.birka.host" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="Host" android:usesCleartextTraffic="true" android:debuggable="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+  </application>
+</manifest>
+
+package test.birka.host;
+// Telegram's Mini App window, as BotWebViewSheet (Android) treats the keyboard: the window
+// is padded by it from below, the web view shrinks, its new height is said as steady.
+import android.app.Activity; import android.os.Bundle; import android.view.*; import android.webkit.*; import android.widget.*; import android.graphics.*;
+public class Main extends Activity {
+  WebView web;
+  class Proxy { @JavascriptInterface public void postEvent(String name, String data) { if ("web_app_request_viewport".equals(name)) web.post(() -> say()); } }
+  void say() { float d = getResources().getDisplayMetrics().density; web.evaluateJavascript("window.Telegram&&window.Telegram.WebView&&window.Telegram.WebView.receiveEvent('viewport_changed',{height:" + (web.getHeight() / d) + ",is_state_stable:true,is_expanded:true})", null); }
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b); WebView.setWebContentsDebuggingEnabled(true);
+    LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.WHITE);
+    TextView head = new TextView(this); head.setText("✕   Бірка"); head.setTextSize(18); head.setPadding(40, 30, 0, 30); root.addView(head);
+    web = new WebView(this) { @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); post(() -> say()); } };
+    web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.addJavascriptInterface(new Proxy(), "TelegramWebviewProxy"); web.setWebViewClient(new WebViewClient());
+    root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
+    root.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars()), k = i.getInsets(WindowInsets.Type.ime()); v.setPadding(0, s.top, 0, Math.max(s.bottom, k.bottom)); return WindowInsets.CONSUMED; });
+    load(getIntent());
+  }
+  void load(android.content.Intent i) { String u = i.getStringExtra("page"); if (u != null) { web.loadUrl("about:blank"); web.loadUrl(new String(android.util.Base64.decode(u, 0))); } }
+  @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); load(i); }
+}

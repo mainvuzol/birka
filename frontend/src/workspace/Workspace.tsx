@@ -536,7 +536,7 @@ export function Workspace({
   // Until whoever counted writes the reason for their close's difference,
   // only «Каса» stays open on their phone (owner decision, 2026-10-04; G12).
   // Read from the server, so a reload or a dead battery does not lose it.
-  const drawer = useDrawer(store.id, token, canSeeCash);
+  const drawer = useDrawer(store.id, token, canSeeCash, 10_000);
   const reasonOwed = (drawer.data?.reason_owed ?? null) !== null;
   useEffect(() => {
     if (reasonOwed) setTab("cash");
