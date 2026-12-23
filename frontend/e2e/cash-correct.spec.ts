@@ -1,4 +1,5 @@
 import {
+  drawerFor,
   test,
   expect,
   expectEmpty,
@@ -240,7 +241,7 @@ async function stub(page: Page): Promise<Server> {
   const server: Server = { days: [], sent: [] };
   await page.route("**/api/v1/cash/drawer?**", async (route) => {
     await route.fulfill({
-      json: {
+      json: drawerFor(route, {
         store_id: store,
         store_name: "Каса",
         store_state: "ACTIVE",
@@ -260,7 +261,7 @@ async function stub(page: Page): Promise<Server> {
         movements: [],
         unclosed_days: [],
         reason_owed: null,
-      },
+      }),
     });
   });
   await page.route("**/api/v1/cash/closes?**", async (route) => {

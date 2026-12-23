@@ -2233,9 +2233,32 @@ opened in iOS 27's own Safari on a simulator
 - **Not covered:** a real iPhone or Android in Telegram, still
   [the phone card](phone-test-card-uk.md); a real iOS 15 or old WebView (the
   missing features were taken away from new engines instead, and the build
-  is told the old ones); the keyboard rising over a field on iOS.
+  is told the old ones). The keyboard over a field: the section below.
 - **CI runs a part of the journeys in Safari's engine** on every pull
   request, not all: the files where it proved to differ. The rest run in it
-  by hand (`BIRKA_E2E_ENGINE=webkit`). CI's build of it runs on Linux, where
+  every night on main (`nightly-safari.yml`), or by hand
+  (`BIRKA_E2E_ENGINE=webkit`). CI's build of it runs on Linux, where
   a tapped button may take the cursor as in Chrome; one journey of «Каса»
   taps as Safari does, in both engines.
+
+## Telegram's words to the app, and the phone's keyboard — 2026-12-23
+
+[Report](phone-keyboards-safari-nightly-2026-12-23-report.md).
+
+- ~~**Nothing Telegram on a phone or a computer sends reached the app.**~~
+  Fixed. Only its web version was heard, and the journeys play that one. The
+  big button at the foot, «Назад», the theme and the height would all have
+  been dead in the shops' phones.
+- ~~**What a search found lay under the keyboard, and a sheet's field under
+  the sheet's button.**~~ Fixed for every field by one rule
+  (`frontend/src/shared/keyboard.ts`).
+- **Seen in stand-ins only.** Telegram's window was written anew from its
+  sources for iOS and Android; the real one is
+  [the phone card](phone-test-card-uk.md), part 5 (release checklist, row
+  28). Where Telegram's big button stands while the keyboard is up is not
+  known.
+- **A later Telegram may treat the keyboard differently.** The rule waits
+  half a second for Telegram's own scroll to end; a longer one would leave a
+  field where Telegram put it, just above the keyboard.
+- **The nightly run watches main only,** and GitHub stops a public
+  repository's schedule after 60 days with no commit.

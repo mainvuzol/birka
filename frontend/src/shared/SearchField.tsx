@@ -7,7 +7,8 @@ import { Icon } from "./Icon";
  * its right once something is typed, which empties it and keeps the cursor
  * in it. Its name is read aloud and never seen: the placeholder says it.
  * Built for the till, taken by «Повернути» (P1-3), «Внесок» and «Покупці»
- * (audit after stage 2, sale P1-1).
+ * (audit after stage 2, sale P1-1). With the keyboard up it goes to the
+ * page's top, its answers under it (`keyboard.ts`).
  */
 export function SearchField({
   label,

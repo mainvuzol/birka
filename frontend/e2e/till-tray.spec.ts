@@ -460,6 +460,7 @@ test("with the keyboard up, the sheet keeps within what is left of the screen, i
   await onTheTill(page);
   await cell(page, fixture.size_id).click();
   await opened(page);
+  const page0 = await page.evaluate(() => window.scrollY);
   await sheet(page).getByLabel("Оплата частинами").check();
   // Telegram's stable height stays as it was while the keyboard takes the
   // rest of the screen (Android).
@@ -474,12 +475,10 @@ test("with the keyboard up, the sheet keeps within what is left of the screen, i
   if (box === null) throw new Error("not drawn");
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(321);
-  // The field in focus, scrolled to as the keyboard comes: within the
-  // sheet's inside, never off the screen.
+  // The field in focus, scrolled to by the app as the keyboard comes
+  // (2026-12-23): within the sheet's inside, never off the screen.
   const name = sheet(page).getByLabel("Ім’я покупця");
   await expect(name).toBeFocused();
-  const page0 = await page.evaluate(() => window.scrollY);
-  await name.scrollIntoViewIfNeeded();
   await expect(name).toBeInViewport({ ratio: 1 });
   // The sheet's inside moved, not the till behind it.
   expect(await page.evaluate(() => window.scrollY)).toBe(page0);

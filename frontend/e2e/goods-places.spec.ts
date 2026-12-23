@@ -13,6 +13,7 @@ import {
   receiveInto,
   receiveUnits,
   section,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -351,7 +352,7 @@ test("while a catalogue command is on its way, «Перевірка катало
   );
   sent.release();
   await answered;
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 });
 
 test("«Перевірка каталогу» with nothing: the blank tag on each of its three switches, in their words (goods task list after stage 2, P2-2)", async ({

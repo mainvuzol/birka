@@ -24,6 +24,7 @@ import {
   sizeCell,
   tokenColour,
   typeSize,
+  unrouted,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -380,7 +381,7 @@ test("a proposal whose candidates' list was cut says so on a warning's plate, in
     page.getByText("Причина відхилення: Інша модель", { exact: true }),
   ).toBeVisible();
   await expect(plate(page)).toHaveCount(0);
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 });
 
 test("lost proposal response survives reopening with the same UUID", async ({

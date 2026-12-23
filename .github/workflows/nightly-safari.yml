@@ -1,0 +1,44 @@
+name: Nightly, as an iPhone
+
+# Every journey in Safari's engine (WebKit), Telegram's on an iPhone and a
+# Mac, once a night: a pull request runs there only the files where it proved
+# to differ (ci.yml, `as an iPhone`). At 03:30 in Kyiv in winter, 04:30 in
+# summer, on main as it stands. A night that fails is mailed by GitHub to
+# whoever last changed the schedule below. GitHub stops the schedule of a
+# public repository after 60 days with no commit: Actions → this workflow →
+# Enable.
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+  # A change to the night itself is tried before it is merged.
+  pull_request:
+    paths:
+      - .github/workflows/nightly-safari.yml
+      - .github/workflows/e2e.yml
+
+concurrency:
+  group: nightly-safari-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: as an iPhone ${{ matrix.shard }}/${{ matrix.of }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Safari's engine takes about half as long again on CI's runner.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        of: [8]
+    uses: ./.github/workflows/e2e.yml
+    with:
+      part: ${{ format('{0}', matrix.shard) }}
+      of: ${{ format('{0}', matrix.of) }}
+      engine: webkit
+      # Nobody waits on the night, so a journey the runner was too slow for
+      # is run again: it fails the night only if it fails three times. One
+      # that then passes is listed as `flaky` at the end of its part's log.
+      retries: "2"

@@ -10,6 +10,9 @@ import {
   removePart,
   section,
   expectWarningPlate,
+  unrouted,
+  newList,
+  warehouseChecked,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
@@ -306,16 +309,25 @@ async function refuseOnce(
  * draft or a file that filled them opens it by itself.
  */
 async function aboutList(scope: Page | Locator): Promise<void> {
+  await warehouseChecked(scope);
   const about = scope.getByRole("button", { name: "Ще про список" });
   if ((await about.getAttribute("aria-expanded")) !== "true")
     await about.click();
   await expect(about).toHaveAttribute("aria-expanded", "true");
 }
 
-async function newFromFile(page: Page, location: string): Promise<Locator> {
-  await page.getByRole("button", { name: "Новий список" }).click();
+async function newFromFile(
+  page: Page,
+  location: string,
+  /** The lists' read held back: their grey tags stay, nothing moves. */
+  listsHeld = false,
+): Promise<Locator> {
+  if (listsHeld)
+    await page.getByRole("button", { name: "Новий список" }).click();
+  else await newList(page);
   const form = page.getByRole("form", { name: "Новий список" });
   await warehouse(page, location);
+  await warehouseChecked(form);
   await form
     .getByRole("group", { name: "Як внести список" })
     .getByRole("button", { name: "Завантажити файл" })
@@ -1288,7 +1300,7 @@ test("a file not in Birka's format is refused before it is sent, and the same fi
     "Рядок 5 файлу: поле «розмір» задовге.",
     "…і ще 3",
   ]);
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 
   // A file larger than the server takes is not sent: said by the phone. The
   // file as the server measures it — compact, its nulls left out — may be
@@ -1535,7 +1547,7 @@ test("a record that may be a size with its count or a range of sizes is asked ab
     await approve(page);
     await expect(refused).toHaveText(said);
   }
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 });
 
 test("the shared warehouse's list is seen and filled from the other store, and no second list is offered for it", async ({
@@ -1605,7 +1617,7 @@ test("the shared warehouse's list is seen and filled from the other store, and n
   await page
     .getByRole("button", { name: "Назад до «Початкові залишки»" })
     .click();
-  await page.getByRole("button", { name: "Новий список" }).click();
+  await newList(page);
   const another = page.getByRole("form", { name: "Новий список" });
   await chip(page, "Спільний новий склад");
   // A warning's plate said after an answer, led by its line (audit
@@ -1660,7 +1672,7 @@ test("a new list's draft is its person's: another who may start lists in the sto
     await page.goto(launch(telegramUserId));
     await openStore(page, "Південний SOUTH");
     await section(page, "Початкові залишки");
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const form = page.getByRole("form", { name: "Новий список" });
     await aboutList(form);
     return form;
@@ -1771,7 +1783,7 @@ test("a shared list whose own store stopped trading is only rejected, from the o
     );
     await openStore(page, "Південний SOUTH");
     await section(page, "Початкові залишки");
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const form = page.getByRole("form", { name: "Новий список" });
     await chip(page, "Склад півночі й півдня");
     const waits = form.locator(".warning-plate");
@@ -1833,9 +1845,10 @@ test("a shared list whose own store stopped trading is only rejected, from the o
     await page
       .getByRole("button", { name: "Назад до «Початкові залишки»" })
       .click();
-    await page.getByRole("button", { name: "Новий список" }).click();
+    await newList(page);
     const fresh = page.getByRole("form", { name: "Новий список" });
     await chip(page, "Склад півночі й півдня");
+    await warehouseChecked(fresh);
     await fresh
       .getByRole("group", { name: "Як внести список" })
       .getByRole("button", { name: "Завантажити файл" })
@@ -2583,6 +2596,9 @@ test("«Звідки» changed alone after a lost answer: what the command sent 
   await page
     .getByRole("button", { name: "Назад до «Початкові залишки»" })
     .click();
+  // The lists' answer takes the lost server's banner away, and the page
+  // moves up by it: a tap in that instant falls beside (CI, 2026-12-23).
+  await expect(page.getByText("Сервер не відповідає.")).toHaveCount(0);
   await page
     .getByRole("article", { name: `Список ${source}` })
     .getByRole("button", { name: "Відкрити" })
@@ -3151,7 +3167,7 @@ test("on a narrow phone a file's long name breaks, never pushes the page sideway
   await expect(adding.getByRole("alert")).toHaveText(
     "Список повний: не більше 1 000 частин — файлів і рядків, внесених вручну, — разом із прибраними.",
   );
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await adding.getByRole("button", { name: "Додати до списку" }).click();
   await expect(adding).toHaveCount(0);
   await listWay(page, "Файли списку · 2");
@@ -3219,7 +3235,7 @@ test("on a narrow phone a file's long name breaks, never pushes the page sideway
   await expect(editor.getByRole("alert")).toHaveText(
     "Магазин «Основний», що почав цей список, більше не може приймати товар на цей склад: список можна лише відхилити.",
   );
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await page.getByRole("button", { name: "Назад до списку" }).click();
 
   // A reason given as one long word, a link, breaks too (review,
@@ -3281,7 +3297,11 @@ test("a list saved while the screen's first read of the lists is still on its wa
   await expect(
     page.getByRole("status").filter({ hasText: "Завантажуємо списки…" }),
   ).toHaveClass(/visually-hidden/);
-  const form = await newFromFile(page, fixture.file_narrow_location_id);
+  const form = await newFromFile(
+    page,
+    fixture.file_narrow_location_id,
+    true,
+  );
   await choose(
     form,
     "поперед-списків.json",
@@ -3300,7 +3320,7 @@ test("a list saved while the screen's first read of the lists is still on its wa
     page.getByRole("heading", { name: "Зошит поперед списків" }),
   ).toBeVisible();
   expect(first).toBe(false);
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await noListWaits(page, fixture.file_narrow_location_id);
 });
 
@@ -3385,7 +3405,7 @@ test("an answer too slow to wait for, its list made meanwhile: another file pick
     expect(commands).toHaveLength(1);
   } finally {
     free();
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
   // One list waits there, and the phone keeps no draft of it.
   const lists = await page.request.get(
@@ -3508,7 +3528,7 @@ test("an answer too slow to wait for, its list made only after: no new list is o
     ]);
   } finally {
     free();
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
   expect(await listed()).toBe(1);
   expect(
@@ -3646,6 +3666,6 @@ test("a send refused as the same command in another form settles the draft: what
     ).toBeVisible();
     expect(await draft()).toBeNull();
   } finally {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
   }
 });

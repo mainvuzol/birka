@@ -1,4 +1,10 @@
-import { test, expect, expectAsking, expectPressed } from "./fixtures";
+import {
+  test,
+  expect,
+  expectAsking,
+  expectPressed,
+  unrouted,
+} from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 /**
@@ -371,7 +377,7 @@ test("Бірка opening shows a first screen's places and no menu until the rig
   ).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Завантажуємо склади…");
   warehousesRead();
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
 });
 
 test("whoever has two stores is asked «Де ви сьогодні?» at every opening, nothing chosen beforehand, both stores' tags whole on a small screen (spec S06's door)", async ({

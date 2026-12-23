@@ -12,6 +12,7 @@ import {
   FAILED_REQUEST_ID,
   feels,
   fillLine,
+  keyboardUp,
   leaveNewModel,
   listRow,
   more,
@@ -28,6 +29,7 @@ import {
   sections,
   sheetRow,
   tapSize,
+  tellHeight,
   waitsFor,
   sellsFrom,
   propose,
@@ -2291,6 +2293,74 @@ test("«Моделі» found past fifty: «Показати ще» reads twenty 
   await expect(found.last()).toContainText(`${word} 65`);
   await expect(more).toHaveCount(0);
   expect(asked).toEqual(["0+20", "20+20", "40+20", "40+20", "60+20"]);
+});
+
+test("the keyboard up over «Моделі», with nothing found yet the page is too short to scroll: what is found lifts its search to the screen's top — never against a finger (2026-12-23)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 591 });
+  const word = `Довга ${randomUUID().slice(0, 6)}`;
+  await page.route("**/api/v1/catalog/models?*", async (route, request) => {
+    const query = new URL(request.url()).searchParams.get("query") ?? "";
+    await route.fulfill({
+      json: {
+        items: query
+          ? Array.from({ length: 12 }, (_, at) => ({
+              product_variant_id: randomUUID(),
+              display_name: `${word} ${String(at + 1)}`,
+              status: "ACTIVE",
+            }))
+          : [],
+        has_more: false,
+      },
+    });
+  });
+  await enter(page, "Моделі");
+  const field = page.getByLabel("Знайти модель");
+  const top = async (): Promise<number> => (await field.boundingBox())?.y ?? -1;
+  await field.click();
+  await keyboardUp(page, 331);
+  await page.waitForTimeout(700);
+  expect(await top()).toBeGreaterThan(60);
+  await field.pressSequentially("дов");
+  await expect(page.getByText(`${word} 3`, { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await top()).toBeLessThanOrEqual(16);
+  expect(await top()).toBeGreaterThanOrEqual(0);
+  // The same, a finger on the page before the answer.
+  const again = async (): Promise<void> => {
+    await field.clear();
+    await expect(page.getByText(`${word} 3`, { exact: true })).toHaveCount(0);
+    await field.blur();
+    await page.setViewportSize({ width: 375, height: 591 });
+    await tellHeight(page, 591);
+    await field.click();
+    await keyboardUp(page, 331);
+    await page.waitForTimeout(700);
+  };
+  await again();
+  const put = await page.evaluate(() => {
+    document.dispatchEvent(new Event("touchmove"));
+    window.scrollTo(0, 20);
+    return window.scrollY;
+  });
+  // Put in by the page: a key pressed by the test would scroll to the field.
+  const typed = (word: string): Promise<void> =>
+    page.evaluate((word) => {
+      const field = document.activeElement as HTMLInputElement;
+      field.setRangeText(word, 0, 0, "end");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }, word);
+  await typed("довг");
+  await expect(page.getByText(`${word} 3`, { exact: true })).toBeAttached();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(put);
+  // The next time the keyboard comes, as the first.
+  await again();
+  await typed("довга");
+  await expect(page.getByText(`${word} 3`, { exact: true })).toBeAttached();
+  await expect.poll(top).toBeLessThanOrEqual(16);
 });
 
 test("the models' search read slowly: three rows in grey, one line each, where the rows come, «Шукаємо моделі…» said to a reader alone; answered, the rows where the grey stood (audit 2026-11-13, goods P2-1)", async ({

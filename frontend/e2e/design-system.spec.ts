@@ -764,10 +764,9 @@ for (const failing of [false, true])
   }) => {
     test.setTimeout(120_000);
     await hearTelegram(page);
-    await page.goto(ownerInTelegram());
-    await openStore(page, "Центр CENTRE");
     if (failing)
-      // Every list refused once the store is open: what is shown says so.
+      // Every list refused: what is shown says so. From the door on, where
+      // the day is read already (2026-12-23).
       await page.route("**/api/v1/**", async (route) => {
         const { pathname } = new URL(route.request().url());
         if (
@@ -779,6 +778,8 @@ for (const failing of [false, true])
         }
         await route.fulfill({ status: 500, json: { code: "INTERNAL" } });
       });
+    await page.goto(ownerInTelegram());
+    await openStore(page, "Центр CENTRE");
     const screens: [string, () => Promise<void>][] = [
       ["Сьогодні", () => Promise.resolve()],
       [

@@ -1,0 +1,115 @@
+// Telegram's Mini App window, as WebAppController/WebAppWebView (iOS) treat the keyboard:
+// the web view is made shorter by it 0.4 s after it rises, WebKit's own handling is off,
+// no Done bar, then the page is scrolled to the focused field by Telegram's own sums.
+import UIKit
+import WebKit
+
+final class Web: WKWebView {
+  override var inputAccessoryView: UIView? { nil }
+  override func didMoveToSuperview() {
+    super.didMoveToSuperview()
+    for n in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification] {
+      NotificationCenter.default.removeObserver(self, name: n, object: nil)
+    }
+  }
+}
+
+func note(_ t: String) {
+  let f = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("note.txt")
+  let was = (try? String(contentsOf: f, encoding: .utf8)) ?? ""; try? (was + t + "\n").write(to: f, atomically: true, encoding: .utf8)
+}
+func methods(_ c: String) -> [String] {
+  var n: UInt32 = 0; guard let k = NSClassFromString(c), let l = class_copyMethodList(k, &n) else { return [] }
+  return (0..<Int(n)).map { NSStringFromSelector(method_getName(l[$0])) }
+}
+// `element.focus()` from the driver opens the real keyboard, as a tap does.
+func openKeyboardByScript() {
+  let sel = sel_getUid("_elementDidFocus:userIsInteracting:blurPreviousNode:activityStateChanges:userObject:")
+  guard let cls = NSClassFromString("WKContentView"), let m = class_getInstanceMethod(cls, sel) else { note("no such method: " + methods("WKContentView").filter { $0.lowercased().contains("didfocus") || $0.contains("lementDidFocus") }.joined(separator: " ")); return }
+  typealias F = @convention(c) (Any, Selector, UnsafeRawPointer, Bool, Bool, Bool, Any?) -> Void
+  let old = unsafeBitCast(method_getImplementation(m), to: F.self)
+  let new: @convention(block) (Any, UnsafeRawPointer, Bool, Bool, Bool, Any?) -> Void = { me, info, _, blur, act, user in note("focus blur=\(blur)"); old(me, sel, info, true, blur, act, user) }
+  method_setImplementation(m, imp_implementationWithBlock(new))
+}
+
+final class Host: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
+  var web: Web!
+  var input: CGFloat = 0
+  let head: CGFloat = 56
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .white
+    openKeyboardByScript()
+    let c = WKWebViewConfiguration()
+    c.userContentController.add(self, name: "performAction")
+    c.userContentController.addUserScript(WKUserScript(source: "window.TelegramWebviewProxy={postEvent:function(e,d){window.webkit.messageHandlers.performAction.postMessage({eventName:e,eventData:d})}};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    web = Web(frame: .zero, configuration: c)
+    web.isInspectable = true
+    web.scrollView.contentInsetAdjustmentBehavior = .never
+    web.navigationDelegate = self
+    view.addSubview(web)
+    let t = UILabel(frame: CGRect(x: 0, y: 62, width: 402, height: 40)); t.text = "Закрити      Бірка"; t.textAlignment = .center; view.addSubview(t)
+    NotificationCenter.default.addObserver(self, selector: #selector(kb(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+    let a = ProcessInfo.processInfo.arguments
+    if let i = a.firstIndex(of: "-page"), let u = URL(string: a[i + 1]) { web.load(URLRequest(url: u)) }
+    Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in self?.orders() }
+  }
+  // The journey's own scripts, dropped into the app's folder, their answers beside.
+  func orders() {
+    let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    let f = d.appendingPathComponent("do.js"); guard let js = try? String(contentsOf: f, encoding: .utf8) else { return }
+    try? FileManager.default.removeItem(at: f)
+    if js.contains(".focus()") { note("first \(web.becomeFirstResponder()) key \(view.window?.isKeyWindow ?? false) active \(UIApplication.shared.applicationState.rawValue) has \(methods("WKContentView").filter { $0.contains("elementDidFocus") })") }
+    web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
+      let s: String; switch r { case .success(let v): s = "\(v)"; case .failure(let e): s = "ERR \(e)" }
+      try? s.write(to: d.appendingPathComponent("answer.txt"), atomically: true, encoding: .utf8)
+    }
+  }
+  func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+    if let b = m.body as? [String: Any], b["eventName"] as? String == "web_app_request_viewport" { metrics() }
+  }
+  func place(_ bottom: CGFloat) {
+    let top = view.safeAreaInsets.top + head
+    let frame = CGRect(x: 0, y: top, width: view.bounds.width, height: max(1, view.bounds.height - top - bottom))
+    if web.frame != frame { web.frame = frame }
+    metrics()
+  }
+  // Said at once, as Telegram does, the web view itself 0.4 s later.
+  func metrics() {
+    let h = view.bounds.height - web.frame.minY - (input > 40 ? input : 0)
+    web.evaluateJavaScript("window.TelegramGameProxy&&window.TelegramGameProxy.receiveEvent&&window.TelegramGameProxy.receiveEvent('viewport_changed',{height:\(h),is_expanded:true,is_state_stable:true})")
+  }
+  override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); if input == 0 { place(0) } }
+  @objc func kb(_ n: Notification) {
+    guard let f = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) else { return }
+    let now = max(0, view.bounds.height - f.minY)
+    note("keyboard \(f) -> \(now)")
+    let was = input; input = now
+    if was == 0 && now > 44 {
+      metrics()
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if self.input > 0 { self.place(self.input); self.toField() } }
+    } else { place(now > 40 ? now : 0) }
+  }
+  func toField() {
+    web.evaluateJavaScript("(function(){var r=document.activeElement.getBoundingClientRect();return r.top+window.scrollY})()") { v, _ in
+      guard let r = v as? CGFloat else { return }
+      let s = self.web.scrollView, y = r - s.contentOffset.y, h = self.web.frame.height
+      var to: CGFloat?
+      if y < 0 { to = max(0, r - 36) } else if y + 44 > h { to = max(0, r + 60 - h) }
+      if let to { UIView.animate(withDuration: 0.4) { s.contentOffset = CGPoint(x: 0, y: to) } }
+    }
+  }
+}
+
+final class Scene: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+    window = UIWindow(windowScene: scene as! UIWindowScene); window!.rootViewController = Host(); window!.makeKeyAndVisible()
+  }
+}
+final class D: UIResponder, UIApplicationDelegate {
+  func application(_ a: UIApplication, configurationForConnecting s: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+    let c = UISceneConfiguration(name: nil, sessionRole: s.role); c.delegateClass = Scene.self; return c
+  }
+}
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(D.self))

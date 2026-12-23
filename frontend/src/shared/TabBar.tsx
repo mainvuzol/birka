@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { JSX, Ref } from "react";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { useKeyboardUp } from "./keyboard";
 
 /** A tab of the bottom menu, held by its own section's rule. */
 export interface TabItem {
@@ -63,68 +64,6 @@ function TabButton({ tab }: { tab: TabItem }): JSX.Element {
       )}
     </>
   );
-}
-
-/** A field the phone's keyboard opens for. The app's keypad does not. */
-function typing(element: Element | null): boolean {
-  if (element instanceof HTMLTextAreaElement) return true;
-  if (!(element instanceof HTMLInputElement)) return false;
-  if (element.inputMode === "none") return false;
-  return !["checkbox", "radio", "button", "submit", "reset", "range"].includes(
-    element.type,
-  );
-}
-
-/** How much shorter than the screen the visible part must be before the
- * keyboard is taken to be up: more than a browser's own bars, less than any
- * phone's keyboard. */
-const KEYBOARD = 150;
-
-/**
- * The phone's keyboard is up: a field it opens for has the focus, and the
- * visible part of the screen, unzoomed, is shorter by a keyboard's height
- * than it was while no such field had the focus — measured afresh each
- * time none has, so a window made shorter, or turned, is the new measure. A
- * cursor put in the till's search as it opens, with no keyboard, keeps the
- * menu (spec §6.2; review, 2026-10-29).
- */
-function useKeyboardUp(): boolean {
-  const [up, setUp] = useState(false);
-  useEffect(() => {
-    const view = window.visualViewport;
-    const seen = (): number =>
-      view ? view.height * view.scale : window.innerHeight;
-    let free = seen();
-    let width = window.innerWidth;
-    const check = (event?: Event): void => {
-      const now = seen();
-      const typed = typing(document.activeElement);
-      if (window.innerWidth !== width) {
-        // Turned: while typing, no height to go by but the screen's own.
-        width = window.innerWidth;
-        free = typed ? Math.max(now, window.innerHeight) : now;
-      } else if (!typed && event?.type === "resize") {
-        // A window made shorter, or the keyboard gone: the new measure.
-        free = now;
-      } else if (!typed) {
-        // The focus let go while the keyboard is still closing.
-        free = Math.max(free, now);
-      }
-      setUp(typed && free - now > KEYBOARD);
-    };
-    check();
-    view?.addEventListener("resize", check);
-    window.addEventListener("resize", check);
-    document.addEventListener("focusin", check);
-    document.addEventListener("focusout", check);
-    return () => {
-      view?.removeEventListener("resize", check);
-      window.removeEventListener("resize", check);
-      document.removeEventListener("focusin", check);
-      document.removeEventListener("focusout", check);
-    };
-  }, []);
-  return up;
 }
 
 /**

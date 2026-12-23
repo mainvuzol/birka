@@ -156,3 +156,18 @@ since the tap usually wins on this Mac. All seven places the file looks
 for it on the list now look only in the header (`addInvoice`), as
 `suppliers` does. The journeys on «Нова накладна» use the form's own button
 and are unchanged.
+
+## The weights anew, one file for the parts, the night — 2026-12-23
+
+- **The parts are even again.** The weights were of 13 December. From five
+  runs' logs (91 stretches of journeys with their times, fitted a file at a
+  time and checked on the run left out) the parts took 15.4, 12.1, 13.4, 11.8
+  and 12.1 minutes on a middling runner; by the new weights each takes 13.0.
+  One and the same part differs by 3–5 minutes from runner to runner, so a
+  part longer than the rest on one run says nothing. The longest file,
+  `outage`, is 7 minutes of it.
+- Each part now ends its log with its own files' seconds, so the next time
+  they are read there.
+- **A part is a workflow of its own** (`.github/workflows/e2e.yml`), called by
+  `ci.yml` and by the nightly run in Safari's engine
+  ([report](phone-keyboards-safari-nightly-2026-12-23-report.md)).

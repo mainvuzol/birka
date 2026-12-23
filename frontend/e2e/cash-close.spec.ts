@@ -2,6 +2,7 @@ import {
   closeSheet,
   confirmClose,
   dockOnMenu,
+  drawerFor,
   expectCaption,
   expectSheetCancel,
   test,
@@ -19,6 +20,8 @@ import {
   resultJustStood,
   resultTakesPresses,
   NEXT,
+  deviceFace,
+  expectWholeSum,
 } from "./fixtures";
 import type { Locator, Page, Request } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -192,7 +195,7 @@ async function stubDrawer(
       return;
     }
     if (state.hold) await state.hold;
-    await route.fulfill({ json: state.now });
+    await route.fulfill({ json: drawerFor(route, state.now) });
   });
   await page.route("**/api/v1/cash/closes?**", async (route, request) => {
     if (request.method() === "GET") {
@@ -1316,6 +1319,65 @@ test("a close owed a reason, opened by itself while it is read: its place the st
   await page.screenshot({ path: "test-results/cash-close-owed-360.png" });
 });
 
+// Telegram's web version sends the page messages, as the journeys do; on a
+// phone it calls the page by these names, and hears nothing if they are
+// missing (2026-12-23).
+for (const [phone, hook] of [
+  ["an iPhone", "window.TelegramGameProxy.receiveEvent"],
+  ["Android", "window.Telegram.WebView.receiveEvent"],
+] as const)
+  test(`Telegram on ${phone} reaches the app by the name it calls: its height, its «Назад» out of the count, its MainButton's «Так, закрити» closes the drawer`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.assign(window, {
+        TelegramWebviewProxy: { postEvent: () => undefined },
+      });
+    });
+    const say = (event: string, data?: Record<string, unknown>) =>
+      page.evaluate(
+        `${hook}(${JSON.stringify(event)}, ${JSON.stringify(data ?? null)})`,
+      );
+    const { closes } = await stubDrawer(page, {
+      now: drawer(),
+      answer: closeOf(),
+    });
+    await cash(page, olya, { version: "8.0" });
+    await say("viewport_changed", {
+      height: 512,
+      is_expanded: true,
+      is_state_stable: true,
+    });
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.style.getPropertyValue(
+          "--tg-viewport-stable-height",
+        ),
+      ),
+    ).toBe("512px");
+    const count = page.getByRole("heading", { name: "Підрахунок каси" });
+    await card(page).click();
+    await expect(count).toBeVisible();
+    await say("back_button_pressed");
+    await expect(count).toHaveCount(0);
+    await card(page).click();
+    await field(page).fill("2000");
+    await page
+      .getByRole("button", { name: "Закрити касу", exact: true })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: /^Закрити касу: у касі / }),
+    ).toBeVisible();
+    // The sheet lets go of a press carried from «Закрити касу».
+    await expect(async () => {
+      await say("main_button_pressed");
+      await expect(
+        page.getByRole("heading", { name: "Касу закрито" }),
+      ).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    expect(closes).toHaveLength(1);
+  });
+
 test("inside Telegram the count is a task's screen — kept upright, closing asked while a sum is typed — «Так, закрити» and «Записати причину» are its MainButton, a press carried from «Закрити касу» let go («Усе на бірці» sections task list, P1-2, P1-3)", async ({
   page,
 }) => {
@@ -2029,6 +2091,22 @@ test("the owner's «Каса»: every task as a row, «Закриття» among 
       };
     }),
   ).toEqual({ day: 0, node: true, sum: 0, line: "1.5px" });
+});
+
+test("in the device's face a count of 120 000 at 360: its kopecks and «грн» never broken inside as it is confirmed (2026-12-23)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await deviceFace(page);
+  await stubDrawer(page, { now: drawer(), answer: closeOf() });
+  await cash(page);
+  await card(page).click();
+  await field(page).fill("120000");
+  await page.getByRole("button", { name: "Закрити касу", exact: true }).click();
+  const ask = (await closeSheet(page)).locator(".count-ask .sum");
+  await expect(ask).toHaveText(/^120\s000,00\sгрн$/);
+  await expectWholeSum(ask);
+  await page.screenshot({ path: "test-results/count-ask-large.png" });
 });
 
 test("the count is four taps and the sum: «Каса», the card, «Закрити касу», «Так, закрити»", async ({

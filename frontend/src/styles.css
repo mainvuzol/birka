@@ -1497,6 +1497,11 @@ html {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* A field scrolled to over the keyboard keeps its ring whole
+   (`keyboard.ts`). */
+.sheet-body :is(label, input, textarea) {
+  scroll-margin-block: 8px;
+}
 .sheet-body > fieldset {
   margin: 0;
 }
@@ -1568,6 +1573,20 @@ html {
 }
 .sum-unit {
   font-size: 0.6em;
+}
+/* In the device's own face, wider than the display one where that is
+   missing or late, a big sum takes two lines: it breaks before its kopecks
+   or its «грн», never inside them (2026-12-23). Never `inline-block` here:
+   these sums are heard in names, and it would put a space before «,00». */
+.owed-sum .sum-kop,
+.owed-sum .sum-unit,
+.invoice-owed-sum .sum-kop,
+.invoice-owed-sum .sum-unit,
+.count-ask .sum-kop,
+.count-ask .sum-unit,
+.stub-sum .sum-kop,
+.stub-sum .sum-unit {
+  white-space: nowrap;
 }
 /* A changed sum: the fold behind it, fading over 400 ms (spec §5.8,
    «blink»; P0-1). Its opacity alone moves, never the figures, and nothing

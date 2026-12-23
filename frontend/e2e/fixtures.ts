@@ -1,5 +1,11 @@
 import { expect, test as base } from "@playwright/test";
-import type { APIRequest, Locator, Page, Route } from "@playwright/test";
+import type {
+  APIRequest,
+  BrowserContext,
+  Locator,
+  Page,
+  Route,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { icons } from "../src/shared/icons";
 
@@ -23,16 +29,16 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
     const uncaught: string[] = [];
     const watch = (page: Page): void => {
       page.on("pageerror", (error) => {
+        // Safari's engine alone names so a request cut by leaving the page.
+        if (/^Fetch API cannot load \S+ due to access control/.test(error.message))
+          return;
         uncaught.push(error.stack ?? error.message);
       });
     };
     context.pages().forEach(watch);
     context.on("page", watch);
     await use(context);
-    await Promise.all([
-      context.unrouteAll({ behavior: "wait" }),
-      ...context.pages().map((page) => page.unrouteAll({ behavior: "wait" })),
-    ]);
+    await unrouted(context, ...context.pages());
     if (!pageErrorsExpected && uncaught.length > 0)
       throw new Error(
         `The page threw and nothing caught it:\n${uncaught.join("\n")}`,
@@ -41,6 +47,21 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
 });
 
 export { expect } from "@playwright/test";
+
+/**
+ * Every route of theirs taken off, the reads still on their way waited for —
+ * five seconds at most. In Safari's engine one the page let go is never
+ * answered, and a journey that had passed ran into its own time limit
+ * waiting for it (2026-12-23).
+ */
+export async function unrouted(
+  ...routed: (Page | BrowserContext)[]
+): Promise<void> {
+  await Promise.race([
+    Promise.all(routed.map((each) => each.unrouteAll({ behavior: "wait" }))),
+    new Promise((done) => setTimeout(done, 5_000)),
+  ]);
+}
 
 /** A tapped button takes the cursor everywhere but in Safari. */
 export const TAP_TAKES_CURSOR = process.env.BIRKA_E2E_ENGINE !== "webkit";
@@ -1306,6 +1327,28 @@ export async function expectOneSticker(scope: Page | Locator): Promise<void> {
 }
 
 /**
+ * «Новий список», pressed once the lists stand: their grey tags give way to
+ * them and the button moves. A finger down on it and up beside it presses
+ * nothing — a few milliseconds on a busy runner, and the form never opened
+ * (CI in Safari's engine, 2026-12-23).
+ */
+export async function newList(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: "Новий список" });
+  await expect(button).toBeVisible();
+  await expect(page.getByText("Завантажуємо списки…")).toHaveCount(0);
+  await button.click();
+}
+
+/** The warehouse chosen for a new list checked: its line «Перевіряємо…»
+ * gone, and all under it where it stays — a way or a field pressed as the
+ * line goes is not pressed, as in `newList`. */
+export async function warehouseChecked(scope: Page | Locator): Promise<void> {
+  await expect(
+    scope.getByText("Перевіряємо, чи на складі не чекає список…"),
+  ).toHaveCount(0);
+}
+
+/**
  * The display face drawn from the first paint, for a journey that measures
  * what fits in it. The app's face is `optional` (styles.css): a till never
  * redraws its sum when the face comes late, so on a busy runner a page may
@@ -1326,6 +1369,52 @@ export async function shippedFace(page: Page): Promise<void> {
     document.fonts.add(face);
     void face.load();
   });
+}
+
+/** The device's own face in the display one's place, as a phone draws every
+ * sum for good where that never came or came late (`font-display:
+ * optional`). */
+export async function deviceFace(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.setProperty(
+        "--font-display",
+        "system-ui, sans-serif",
+      );
+    });
+  });
+}
+
+/** A big sum on two lines where one is too narrow: its kopecks and its
+ * «грн» each whole, all inside the screen; and in the line of its
+ * figures, for a box of its own puts a space before «,00» where the sum is
+ * heard in a name (2026-12-23). */
+export async function expectWholeSum(sum: Locator): Promise<void> {
+  await expect(sum).toBeVisible();
+  const look = await sum.evaluate((node) => {
+    // The words' own boxes: a part's one box says nothing of its lines.
+    const boxes = (part: Element): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      return [...range.getClientRects()].filter((box) => box.width > 0);
+    };
+    return {
+      parts: [...node.querySelectorAll(".sum-kop, .sum-unit")].map(
+        (part) =>
+          new Set(boxes(part).map((box) => Math.round(box.top))).size,
+      ),
+      displays: [...node.querySelectorAll(".sum-kop, .sum-unit")].map(
+        (part) => getComputedStyle(part).display,
+      ),
+      right: Math.max(...boxes(node).map((box) => Math.floor(box.right))),
+      screen: window.innerWidth,
+      face: getComputedStyle(node).fontFamily,
+    };
+  });
+  expect(look.face).not.toContain("Fira Sans Extra Condensed");
+  expect(look.parts).toEqual([1, 1]);
+  expect(look.right).toBeLessThanOrEqual(look.screen);
+  expect(look.displays).toEqual(["inline", "inline"]);
 }
 
 /**
@@ -2813,4 +2902,58 @@ export async function expectTotal(
     await expect(sum).toHaveCSS("font-weight", "800");
     await expect(sum).toHaveCSS("color", ink);
   }
+}
+
+/** A drawer's stand-in, as the store asked for has it: the journey's own as
+ * given; another store's never counted. One close answered for two stores
+ * is one read asked twice, and the console warns of it as if the app did. */
+export function drawerFor(
+  route: Route,
+  own: Record<string, unknown>,
+): Record<string, unknown> {
+  const asked = new URL(route.request().url()).searchParams.get("store_id");
+  return asked === own.store_id
+    ? own
+    : {
+        ...own,
+        store_id: asked,
+        last_close: null,
+        next_is_opening: true,
+        reason_owed: null,
+      };
+}
+
+/** The phone's keyboard, as Telegram on an iPhone brings it (its own source,
+ * 2026-12-23): the page cut to what is left, told so as its steady height,
+ * then scrolled until the field stands just above the keyboard. */
+export async function keyboardUp(page: Page, left: number): Promise<void> {
+  const width = page.viewportSize()?.width ?? 0;
+  await tellHeight(page, left);
+  await page.setViewportSize({ width, height: left });
+  await page.evaluate(() => {
+    const field = document.activeElement;
+    if (!field) throw new Error("no field");
+    const { top } = field.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + top + 60 - window.innerHeight);
+  });
+}
+
+/** Telegram says how high its window for the app is now. */
+export function tellHeight(page: Page, height: number): Promise<void> {
+  return page.evaluate((height) => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          eventType: "viewport_changed",
+          eventData: {
+            height,
+            width: window.innerWidth,
+            is_expanded: true,
+            is_state_stable: true,
+          },
+        }),
+        source: window.parent,
+      }),
+    );
+  }, height);
 }

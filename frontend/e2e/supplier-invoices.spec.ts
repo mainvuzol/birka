@@ -31,6 +31,9 @@ import {
   tokenColour,
   under14,
   resultTakesPresses,
+  unrouted,
+  deviceFace,
+  expectWholeSum,
 } from "./fixtures";
 import type { Locator, Page, Request, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -2947,6 +2950,29 @@ test("«Накладні» are tags: owed filled in ink, closed knotted, cancell
   ).toBeVisible();
 });
 
+for (const owed of ["120000.00", "1120000.00"])
+  test(`in the device's face an invoice of ${owed} at 360: its kopecks and «грн» never broken inside (2026-12-23)`, async ({
+    page,
+  }) => {
+    const supplier = `Великий ${randomUUID().slice(0, 6)}`;
+    await anInvoice(page, await aSupplier(page, supplier), "777.77");
+    // Large on this screen alone: the server's totals stay small.
+    await page.route("**/api/v1/supplier-invoices**", async (route) => {
+      const answer = await route.fetch();
+      const body = await answer.text();
+      await route.fulfill({
+        response: answer,
+        body: body.replaceAll('"777.77"', `"${owed}"`),
+      });
+    });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await deviceFace(page);
+    await invoicesAt(page, hanna, {});
+    await open(page, supplier);
+    await expectWholeSum(owes(page).locator(".invoice-owed-sum .sum"));
+    await page.screenshot({ path: `test-results/owed-invoice-${owed}.png` });
+  });
+
 for (const [name, theme] of [
   ["light", light],
   ["dark", dark],
@@ -4147,7 +4173,7 @@ test("«Зарахувати повернення» only for whoever may read th
   const supplier = `Без повернень ${randomUUID().slice(0, 6)}`;
   await anInvoice(page, await aSupplier(page, supplier), "1000.00");
   for (const reads of [false, true]) {
-    await page.unrouteAll({ behavior: "wait" });
+    await unrouted(page);
     if (!reads)
       await page.route("**/api/v1/me", async (route) => {
         const response = await route.fetch();

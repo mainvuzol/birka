@@ -563,3 +563,9 @@ def test_the_edge_job_probes_what_the_server_relies_on() -> None:
     assert names.index(
         "The API is ready behind the edge, healthy to Docker, and keeps its internals in"
     ) < names.index("The edge's own log keeps no query string")
+    # The runner's own program may hold 443, so the stack there goes without it
+    # — from after the server's own file is read, and before the stack starts.
+    without = names.index("The stack here leaves 443 to the runner")
+    assert names.index("Only Caddy publishes a port") < without
+    assert without < names.index("Build the images and start the stack")
+    assert "caddy 443:443/tcp" in job["steps"][names.index("Only Caddy publishes a port")]["run"]

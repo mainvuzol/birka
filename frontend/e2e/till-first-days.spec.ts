@@ -13,6 +13,7 @@ import {
   shortage,
   expectEmpty,
   expectAskedLink,
+  unrouted,
 } from "./fixtures";
 import type { Page, Route } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -457,7 +458,7 @@ test("a search that finds nothing offers the catalogue; without the rights, or f
     page.getByRole("region", { name: "Товар з каталогу" }),
   ).toHaveCount(0);
 
-  await page.unrouteAll({ behavior: "wait" });
+  await unrouted(page);
   await serve(page, {
     items: [],
     permissions: ["sale:create", "inventory:correct_during_sale"],

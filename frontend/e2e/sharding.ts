@@ -15,7 +15,9 @@
 // database go together, as one, into one part (TOGETHER).
 //
 // Refresh the weights from JSON reports (PLAYWRIGHT_JSON_OUTPUT_NAME=… with
-// --reporter=json; CI keeps one per part), and see the parts of N:
+// --reporter=json; CI keeps one per part, and each part ends its log with
+// its own files' seconds), and see the parts of N. One runner is up to a
+// third slower than another, so take several runs' mean:
 //
 //   node e2e/sharding.ts report-1.json report-2.json … > e2e/durations.json
 //   node e2e/sharding.ts --check 4
