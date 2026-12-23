@@ -1,4 +1,4 @@
-"""When CI warns about the speed it does not fail on, and when it only says."""
+"""When CI warns about the speed, beside failing on a budget, and when it only says."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ A_USUAL_RUN = {
 
 
 @pytest.fixture(autouse=True)
-def _as_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+def _one_seller_gated(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(harness, "GATE", "one-seller")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
 
@@ -69,6 +69,18 @@ def test_a_p95_over_twice_its_budget_is_a_warning() -> None:
     assert notes.unusual(a_run(**{case: (89.3, 600.1)})) == [
         f"{case}: p95 600.1 ms, over twice its 300 ms budget"
     ]
+
+
+def test_a_queue_is_heard_where_every_case_is_gated_and_a_breach_is_the_gate_s(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """As CI runs since 2026-12-23: over its budget fails the run, not said twice."""
+    monkeypatch.setattr(harness, "GATE", "all")
+    queued = {"POST /sales · 1 line (6 sellers)": (29.8 * 5.5, 200.0)}
+    assert [line.split(":")[0] for line in notes.unusual(a_run(0.6, **queued))] == [*queued]
+
+    rows = a_run(**{"GET /catalog/stock-options (6 sellers)": (89.3, 900.0)})
+    assert notes.unusual(rows) == [] and notes.over_budget(rows) == []
 
 
 def test_what_one_seller_sees_is_the_gate_s_not_a_warning() -> None:
@@ -111,9 +123,7 @@ def test_the_run_prints_its_warnings_and_its_summary_lists_what_is_over(
     figures.write_text(head + json.dumps(a_run(**{case: (200.0, 312.0)}), indent=2) + "\n")
     notes.main(figures)
     out = capsys.readouterr().out
-    assert out.startswith(
-        f"::warning title=Hot path unusual (not gated)::{case}: its median is 7.5"
-    )
+    assert out.startswith(f"::warning title=Hot path unusual::{case}: its median is 7.5")
     assert "### Hot path: unusual" in summary.read_text()
 
 

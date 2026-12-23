@@ -1,18 +1,17 @@
-"""What CI says about the hot path's figures it does not fail on.
+"""What CI says about the hot path's figures beside failing on a budget.
 
-`measure_hot_path` with `BIRKA_PERF_GATE=one-seller` fails on what one seller
-sees. The six-seller cases are only printed: GitHub's machine is shared, and
-from run to run its speed differs twofold and more. A warning for every case
-over its budget came on 33 of 48 green runs (read 2026-12-22), so it said
-nothing. What such a machine does not move is how many times longer six
-sellers wait than one, by their medians: in those 48 runs no case went more
-than 8 % over its usual. So a warning is now for
+Every case is gated in CI since 2026-12-23, six sellers at once included:
+`measure_hot_path` fails on a p95 over its budget. GitHub's machine is shared,
+though, and from run to run its speed differs twofold and more, so a queue
+between sellers can hide inside the budget on a fast one. What such a machine
+does not move is how many times longer six sellers wait than one, by their
+medians: in 48 green runs (read 2026-12-22) no case went more than 8 % over
+its usual. So a warning is for a case whose six sellers wait `UNUSUAL` times
+longer than usual against one, which is what a lock or a queue does.
 
-- a case whose six sellers wait `UNUSUAL` times longer than usual against
-  one, which is what a lock or a queue between sellers does; or
-- a p95 over twice its budget, which no run came near (1.5 at most).
-
-What is merely over its budget stays a line in the run's summary.
+A run with `BIRKA_PERF_GATE=one-seller` fails on one seller's cases alone; of
+the rest, a p95 over twice its budget is a warning here, and one merely over
+it a line in the run's summary.
 
 Usage: python -m scripts.hot_path_notes <measure_hot_path's output>
 """
@@ -63,9 +62,9 @@ def unusual(rows: list[Row]) -> list[str]:
     by_case = {row["case"]: row for row in rows}
     said = []
     for row in rows:
-        if row["gated"]:
+        if row["concurrency"] == 1:
             continue
-        if row["budget"] and row["p95"] > FAR_OVER * row["budget"]:
+        if not row["gated"] and row["budget"] and row["p95"] > FAR_OVER * row["budget"]:
             said.append(
                 f"{row['case']}: p95 {row['p95']:.1f} ms, "
                 f"over twice its {row['budget']:.0f} ms budget"
@@ -100,7 +99,7 @@ def main(figures: Path) -> None:
     warned, slow = unusual(rows), over_budget(rows)
     for line in warned:
         escaped = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-        print(f"::warning title=Hot path unusual (not gated)::{escaped}")
+        print(f"::warning title=Hot path unusual::{escaped}")
     print(f"{len(warned)} unusual; {len(slow)} case(s) over budget and not gated")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if not summary:

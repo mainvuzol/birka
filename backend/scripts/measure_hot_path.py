@@ -113,13 +113,12 @@ PAID_NOW = "400.00"
 
 # Which breaches fail the run. `all`, the default, is the release gate's own
 # reading, and gates every case, six sellers at once included (owner decision,
-# 2026-10-03, release checklist row 22). CI sets `one-seller`, where a breach
-# under concurrency is printed and not fatal. On a shared two-CPU runner the
-# harness, the API and the database share the same CPUs. Six sellers asking
-# back to back, some hundred times the two shops' rate, put the runner as much
-# as the code under test: its first two runs came within 3 % of a budget
-# (hot-path-budget-report.md, 2026-10-01). One seller still has ten times
-# headroom there.
+# 2026-10-03, release checklist row 22). CI's too since 2026-12-23. With
+# `one-seller` a breach under concurrency is printed and not fatal: CI's until
+# then, and for a machine too small or too busy for the harness, the API and
+# the database at once. Six sellers asking back to back, some hundred times
+# the two shops' rate, put such a machine as much as the code under test
+# (hot-path-budget-report.md, 2026-10-01 and 2026-12-23).
 GATES = ("all", "one-seller")
 GATE = os.environ.get("BIRKA_PERF_GATE", "all")
 

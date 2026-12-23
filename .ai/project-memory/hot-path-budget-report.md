@@ -1121,5 +1121,63 @@ CPUs ([figures](../../output/verification/2026-12-22-hot-path-collector/README.m
 - **Nothing was near its budget before,** so the shops may not notice. It
   leaves room on a smaller or busier server.
 - **Memory** at its most: 260, 238, 238 MB before, 234, 235, 234 now, of 768.
-- **Not read:** the API running for days. What is set aside is fixed at the
-  start, so it should not grow.
+- ~~**Not read:** the API running for days.~~ Read for an hour on 2026-12-23,
+  223 170 requests: it does not grow (below).
+
+## Update — 2026-12-23: six sellers fail CI too
+
+Until now CI failed only on what one seller sees. Six asking back to back
+went over 300 ms on GitHub's runner in two runs of three, whatever had
+changed, so a breach there told nobody anything. With the short freezes gone
+(above) the same code was read 10 times on that runner: PR #327's run, the
+merge's, and eight more of the same commit started by hand
+([figures](../../output/verification/2026-12-23-six-sellers-in-ci/README.md)).
+
+| Six sellers at once, p95, ms | Budget | Median | Worst | Worst, of its budget |
+|---|---|---|---|---|
+| Stock | 300 | 99 | 121 | 40% |
+| Search | 300 | 126 | 144 | 48% |
+| Every warehouse | 300 | 114 | 137 | 46% |
+| Sale, one line | 500 | 168 | 253 | 51% |
+| Sale, four lines | 500 | 252 | 346 | 69% |
+| The same coat | 500 | 150 | 304 | 61% |
+| Sale paid in parts | 500 | 200 | 261 | 52% |
+
+- **Every case passed in every run**, and none was unusual against one
+  seller. The least room is left by a sale of four lines.
+- **CI now fails on every case** (`BIRKA_PERF_GATE: all`), as the owner set
+  it for the release reading on 2026-10-03. A change that slows six sellers
+  and not one no longer passes.
+- **The warning for a queue stays:** on a fast runner sellers can wait for
+  each other and still be inside the budget.
+- **What it costs:** a runner 1.4 times as slow as the slowest of these would
+  fail a run with nothing wrong. In the slowest of the ten one seller waited
+  almost half as long again too, which is how to tell the machine from the code: the
+  figures are in the run's `hot-path` artifact. If it comes often,
+  `one-seller` is one word away.
+
+## Update — 2026-12-23: an hour under steady traffic
+
+What the API loads at its start is set aside from Python's garbage collector
+since 2026-12-22 (above), and it had then run for a minute at a time. A
+server runs it for weeks. So: the server's own stack on two CPUs, six
+sellers, 223 170 requests and 33 657 sales in an hour, the night's backup twice
+beside them ([figures](../../output/verification/2026-12-23-long-run/README.md)).
+
+- **Memory does not grow.** 226 to 234 MB from the first minute to the last,
+  239 at its most, of 768 allowed; at most 25 files open. Nothing was refused
+  or lost, and the API's log has no error.
+- **Age costs nothing.** The API started again after the hour answered as
+  before it: p50 38 and 39 ms, p95 201 and 171.
+- **What slowed is one request, and the shop's day did it, not the hour.**
+  «Сьогодні ви продали N шт.» is counted from the seller's own sales of the
+  day each time it is asked: 19 ms with 500 of them, 65 with 16 000, 135 with
+  33 000 (p50). One person sold all of them here, in one day. The five-year
+  rehearsal took 300 a day for both shops together. Everything else took as
+  long at the end as at the start, or less.
+- **The night's backup beside the traffic** took 5 and 6 s. That minute's
+  usual request took no longer than its neighbours'; its slowest took 0.75
+  and 0.66 s.
+- **Not read:** days on end, and a real server. An hour of this is about
+  a hundred of the shops' days in sales, so what grows with each request
+  would have shown; what grows with the calendar would not.

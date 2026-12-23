@@ -379,7 +379,11 @@ See the [release checklist](release-checklist.md) and the
   2026-12-22 CI compares six sellers with one in the same run, which the
   runner's speed does not move, and warns when that is unusual
   ([report](hot-path-budget-report.md#update--2026-12-22-what-ci-warns-of)).
-  A regression that slows one and six alike still shows only here.)* The runbook's "2 vCPU" estimate no longer has CI's runner
+  A regression that slows one and six alike still shows only here.)*
+  **Closed on 2026-12-23:** with the API's short freezes gone, CI fails on
+  every case, six sellers included
+  ([report](hot-path-budget-report.md#update--2026-12-23-six-sellers-fail-ci-too)).
+  The runbook's "2 vCPU" estimate no longer has CI's runner
   behind it. *(The same day it was given the server's own stack instead,
   pinned to two of the laptop's CPUs: within every budget, on one CPU too
   ([report](hot-path-budget-report.md#update--2026-12-03-the-servers-own-stack-on-two-cpus)).
@@ -1923,7 +1927,8 @@ still passed the audit.
 - **Playwright 1.63.0:** a newer one needs its own browsers.
 - ~~**CI's actions:** v4 and v5 releases, with v7 out; a change of its own.~~
   Moved the same day (below).
-- React 19, TypeScript 7 and ESLint 10: new majors.
+- ~~React 19, TypeScript 7 and ESLint 10: new majors.~~ React 19 and ESLint 10
+  taken on 2026-12-23, TypeScript as far as 6 (below).
 
 **One test changed.** pydantic 2.14 no longer writes a pattern for money sent
 as a string, so `tests/unit/test_edge_bodies.py` could not see its length. It
@@ -1977,13 +1982,20 @@ the refresh cannot be told apart
 - **The database's sorting rules may move with PostgreSQL's image**, and the
   app does not notice: `/ready` stays 200 while an index may miss rows. CI
   now fails when an image brings others, the update asks the database, and
-  the remedy is in the runbook. A real move was not tried: the rules of
-  17.11's and 17.12's images are the same.
+  the remedy is in the runbook. ~~A real move was not tried.~~ Tried on
+  2026-12-23, over four of ICU's majors: no letter, digit or everyday sign
+  moved, but one model named with a rare sign hid its ordinary neighbours
+  until the indexes were built again
+  ([report](harder-updates-rehearsal-2026-12-23-report.md)). The two guides'
+  advice for a refusal was wrong and is corrected.
 - **`infra/check-server.sh` has not met the shops' server.** It ran on
   Debian in a container, Docker's answers pretended, and in 41 tests on a
   pretend server. Since the same day CI's edge job runs it on GitHub's own
   Ubuntu server, with a real Docker, clock and ports, once with two things
-  wrong and once with everything right. What it calls ready is what the
+  wrong and once with everything right. (The step failed in 5 of 10 runs on
+  2026-12-23, the script right each time: GitHub's machine was seconds old,
+  its clock not set yet or its port 443 still held. The step now waits for
+  the machine.) What it calls ready is what the
   runbook asks for, not a proof.
 - **The sellers' page says what the screens said on 2026-12-22.** A test fails
   when a button it names leaves the app
@@ -1997,6 +2009,32 @@ the refresh cannot be told apart
   new one, for updating, going back and restoring, had each of its blocks run
   as printed on 2026-12-22, but no administrator has read it. A test keeps
   its commands the English runbooks'; nothing keeps the words around them.
+
+## React 19, TypeScript 6 and ESLint 10 — 2026-12-23
+
+Taken before any shop uses the app, while a mistake costs nobody a sale:
+React and react-dom 18.3.1 → 19.3.1 with their types, TypeScript 5 → 6.0.3,
+ESLint 9 → 10.17.0. No screen, word or rule of the app changed.
+
+- **What React's major asked of the code:** a ref made with `null` now says
+  so in its type (31 places, types alone), and one type it dropped was
+  replaced. Nothing it took away while running was used here: no string
+  refs, no default props on functions, no old way of drawing the first
+  screen.
+- **What the phone pays:** the whole app is 326 kB compressed instead of 303,
+  once after the update; the phone keeps it afterwards. The growth is
+  React's own.
+- **TypeScript 7 waits.** `typescript-eslint` 8.77.0, which reads the types
+  for the linter's strictest rules, takes TypeScript below 6.1 only, and so
+  does its next build. TypeScript 6 lost one setting (`baseUrl`): the paths
+  are written from the folder instead.
+- **Checked on a laptop:** types, lint and the build; the server's web image;
+  1 036 of the journeys, the till, orders, debts, the outage and «Сьогодні»
+  among them, and the built bundle under the server's own content policy.
+  One failed while a file of the app was edited under it, and passed alone.
+  CI runs every journey.
+- **What remains:** no real phone has opened the app yet, on either version
+  ([the phone card](phone-test-card-uk.md)).
 
 ## Security review — 2026-12-14
 

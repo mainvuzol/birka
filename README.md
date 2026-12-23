@@ -8,7 +8,7 @@ correct.
 
 ## Status
 
-**Milestone 1 is built and not released** (2026-12-22).
+**Milestone 1 is built and not released** (2026-12-23).
 - **What a shop needs on day one is built and proven,** on a laptop and in
   CI. Nothing has run on a real server yet, and no shop has used it.
 - **The release waits for people,** not code: a server and its domain, the
