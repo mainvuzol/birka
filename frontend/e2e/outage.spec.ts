@@ -1,4 +1,5 @@
 import {
+  alone,
   basketDone,
   basketSheet,
   changeStore,
@@ -313,8 +314,10 @@ async function serve(
     await route.fulfill({ json: warehouses });
   });
   await on(page, "/catalog/stock-options", async (route) => {
-    if (server.stock === "lost") await route.abort("connectionreset");
-    else if (server.stock === "portal") await route.fulfill(portal);
+    if (server.stock === "lost") {
+      await alone(route);
+      await route.abort("connectionreset");
+    } else if (server.stock === "portal") await route.fulfill(portal);
     else await route.fulfill({ json: { items: stockItems, has_more: false } });
   });
   await on(page, "/catalog/sizes", async (route) => {
@@ -333,8 +336,10 @@ async function serve(
     });
   });
   await on(page, "/cash/drawer", async (route) => {
-    if (server.drawer === "lost") await route.abort("connectionreset");
-    else if (server.drawer === "error")
+    if (server.drawer === "lost") {
+      await alone(route);
+      await route.abort("connectionreset");
+    } else if (server.drawer === "error")
       // The server answered, with a fault of its own code.
       await route.fulfill({
         status: 500,

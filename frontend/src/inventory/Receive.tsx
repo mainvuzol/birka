@@ -119,6 +119,7 @@ export function Receive({
 }): JSX.Element {
   const [locationId, setLocationId] = useState("");
   const [variant, setVariant] = useState<ReceivableVariant | null>(model);
+  const [searching, setSearching] = useState(false);
   // A model added from an empty search: its stub, till another is chosen
   // or the delivery is recorded — «Прийняти ще» keeps the model, never
   // what was said of its making (audit 2026-11-24, goods P2-1).
@@ -613,6 +614,7 @@ export function Receive({
                   if (picked) chooseModel(picked, said);
                 }}
                 adds
+                reading={setSearching}
               />
             </div>
           )}
@@ -707,9 +709,10 @@ export function Receive({
               )}
             </>
           )}
-          {/* Under the sizes once they are read: over their grey places it
-              was pushed down by them, and a tap on it lost (2026-12-23). */}
-          {!(variant && sizes.isPending) && (
+          {/* Under the sizes, or the models found, once they are read: over
+              their grey places it was pushed down by them, and a tap on it
+              lost (2026-12-23; 2026-12-25). */}
+          {!searching && !(variant && sizes.isPending) && (
             <button
               ref={detailsRow}
               type="button"

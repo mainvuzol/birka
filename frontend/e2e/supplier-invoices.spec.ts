@@ -15,6 +15,7 @@ import {
   expectSumRole,
   feels,
   grn,
+  lose,
   menu,
   more,
   openStore,
@@ -1042,8 +1043,7 @@ test("goods returned are set off against an invoice, and their return waits for 
   await page.route("**/api/v1/supplier-invoices/*/payments", async (route) => {
     if (payment) {
       payment = false;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await payOnCard(page).click();
@@ -1077,8 +1077,7 @@ test("goods returned are set off against an invoice, and their return waits for 
   await page.route("**/api/v1/supplier-returns", async (route) => {
     if (route.request().method() === "POST" && lost) {
       lost = false;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await page
@@ -2295,8 +2294,7 @@ test("a payment whose answer is lost is resent unchanged, and paid once", async 
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await invoicesAt(page, hanna);
@@ -2396,8 +2394,7 @@ test("inside Telegram a payment kept on the phone asks before Бірка closes 
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   const closing = async (): Promise<unknown> =>
@@ -2543,8 +2540,7 @@ test("a payment kept on the phone is checked from another screen, and the till i
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await invoicesAt(page, hanna);

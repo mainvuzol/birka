@@ -15,6 +15,7 @@ import {
   keyboardUp,
   leaveNewModel,
   listRow,
+  lose,
   more,
   newModelSheet,
   openStore,
@@ -450,8 +451,7 @@ test("a duplicate is merged after a preview, its stock moving to the model that 
     attempts += 1;
     keys.push(await route.request().headerValue("Idempotency-Key"));
     if (attempts === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (lost) await route.abort("failed");
     else await route.fulfill({ response: await route.fetch() });
   });

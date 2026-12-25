@@ -263,6 +263,10 @@ if [ -z "$secret" ]; then
   fix "BIRKA_SESSION_SECRET is empty: openssl rand -base64 48"
 elif [ "${#secret}" -lt 32 ]; then
   fix "BIRKA_SESSION_SECRET is shorter than 32 bytes: the API will not start. openssl rand -base64 48"
+elif matches "$secret" '[[:space:]$]'; then
+  # Compose ends a value at « #» and puts a variable for `$name`: the API
+  # would get less than is written here.
+  fix "BIRKA_SESSION_SECRET has a space or a dollar sign: the API would get only a part of it. openssl rand -base64 48 makes none"
 else
   ok "BIRKA_SESSION_SECRET"
 fi

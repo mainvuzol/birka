@@ -2271,8 +2271,36 @@ opened in iOS 27's own Safari on a simulator
   the whole app by one rule (`frontend/src/shared/press.ts`): on Android the
   phone gave the tap to whatever had come under the finger, another size or
   another warehouse; on an iPhone it was lost.
-- **Some pages still move as they load:** what stands under a search's
-  results, «Гроші» where nobody owes, the ways under the returns to
-  suppliers, the sizes of «Нова модель». The tap is right, the eye still sees
-  the jump.
-- **Seen in Chrome's touch and under a mouse only,** not on a real phone.
+- **Some pages still move as they load:** «Гроші» where nobody owes, the
+  sizes of «Нова модель», a warning that comes over the till. The tap is
+  right, the eye still sees the jump. «Гроші» is left so on purpose: «Каса»
+  and «Закриття» stand at its foot, and would wait for five answers.
+- ~~**Seen in Chrome's touch and under a mouse only.**~~ Tried on 2026-12-25
+  with real touches in an Android 17 web view and an iPhone's
+  ([report](real-touches-2026-12-25-report.md)); five cases more were found
+  on Android and fixed. Neither is a phone in a hand, nor Telegram itself:
+  [the phone card](phone-test-card-uk.md).
+- **A drop-down pressed as the page moves needs a second tap on an iPhone:**
+  its Safari gives a page no way to open the list. There is one in the app,
+  in «Каса».
+
+## A return to a supplier said what was free before — 2026-12-25
+
+[Report](real-touches-2026-12-25-report.md).
+
+- ~~**A model found again right after a refusal kept the old number,**
+  «вільно 3» where one was left.~~ Fixed: its sizes follow what was read
+  last. Nothing could go back that is not there: the server refuses it.
+
+## A night stopped while it is encrypted — 2026-12-25
+
+[Report](real-touches-2026-12-25-report.md).
+
+- ~~**A backup whose server went down between the encrypting and the
+  manifest was later called damaged,** and the owner was told to delete it,
+  though it was whole.~~ Fixed: the plaintext goes last. Stopped just before
+  that, the plaintext stays on the server beside the encrypted copy until
+  the night is a week old.
+- **`check-server.sh` judges the session secret's form, not where it came
+  from:** one copied from this repository passes there, and the API then
+  refuses to start and says so.

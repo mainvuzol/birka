@@ -2,7 +2,7 @@
 
 **Milestone 1: Production Foundation Without Irreversible Catalog Assumptions**
 
-**Where it stands, 2026-12-23** (`3742586`, PR #330). What the shops need on
+**Where it stands, 2026-12-25** (`7711670`, PR #331). What the shops need on
 day one is built and proven on a laptop and in CI. Nothing has run on a real
 server, and no shop has used it. **The release is blocked** on steps that
 need a person: see "What is left" below and the
@@ -19,7 +19,7 @@ Plan: [`milestone-1-plan.md`](milestone-1-plan.md) · 30 numbered tasks ·
 | **M1A** | Platform and foundation, M1-001 … M1-009 | **Met** |
 | **M1B** | The first complete sale, M1-010 … M1-016, M1-019 | **Met** ([assessment](m1b-completion-report.md)) |
 | **M1C** | Returns, transfers, catalogue, legacy lists | M1-017, M1-018, M1-020, M1-023, M1-029, M1-030 done. **M1-021 and M1-022 partial:** a matched name is suggested, reviewed and remembered; promotion of what was learned to verified waits for a real, human-confirmed corpus ([alias report](m1-022-alias-feedback-report.md)) |
-| **M1D** | The app, end-to-end journeys, release | M1-024 … M1-027 done: 1 433 journeys on a phone profile run in CI, and every night in Safari's engine. **M1-028 partial:** backups, the restore drill and the runbooks are built and rehearsed; the server's own part is not started |
+| **M1D** | The app, end-to-end journeys, release | M1-024 … M1-027 done: 1 444 journeys on a phone profile run in CI, and every night in Safari's engine. **M1-028 partial:** backups, the restore drill and the runbooks are built and rehearsed; the server's own part is not started |
 
 ## What was built beyond the plan
 

@@ -1,0 +1,21 @@
+iPhone (iOS 27.0 simulator, a stand-in for Telegram's window), real touches held 0.2 s, 2026-12-25.
+«||»: the page moved while the finger was down. «real»: the phone's own tap; «given»: the rule's.
+
+Without the rule
+  plain button   down plain · || · up plain · CLICK real n1        the button that came under the finger
+  text field     down text · || · up text · CLICK real n3          no cursor, no keyboard
+  switch         down switch · || · up switch · CLICK real n2      not turned
+
+With it
+  plain button   down plain · || · up plain · CLICK given plain
+  switch         down switch · || · up switch · CLICK given switch · CHANGE switch true
+  text field     down text · || · up text · FOCUS text             the keyboard up (428 of 756 px left)
+  date           down date · || · up date                          the calendar opened, 25 Dec put in
+  drop-down      down select · || · up select · FOCUS select       the cursor on it; its list needs a second tap
+  link           down link · || · up link · CLICK given link
+  the app scrolls the page       CLICK given plain
+  a sheet makes the page inert   nothing
+  a button comes where there was none   nothing
+  a finger that stops a list running    nothing; the next tap on the still list is the phone's own
+
+In the app: «Інвентаризація» in «Ще», and the size «M» on the till, each pressed as the page moved under it.

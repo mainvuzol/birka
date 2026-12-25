@@ -1,0 +1,31 @@
+Android 17 web view (emulator), real touches, 2026-12-25. «MOVED»: the page moved while the finger was down. «real»: the phone's own tap; «given»: the rule's.
+
+######## NEW
+tap plain 180ms: down plain · MOVED · up plain · CLICK given plain
+tap switch 180ms: down switch · MOVED · up switch · CLICK given switch · FOCUS INPUT · CLICK given INPUT · CHANGE switch true
+tap text 180ms: down text · MOVED · up text · FOCUS text
+tap select 180ms: down select · MOVED · up select · FOCUS select
+tap date 180ms: down date · MOVED · up date · FOCUS date
+tap link 180ms: down link · MOVED · up link · CLICK given link
+tap area 180ms: down n8 · MOVED · up n8 · CLICK given n8
+tap radio 180ms: down radio · MOVED · up radio · CLICK given radio · FOCUS INPUT · CLICK given INPUT · CHANGE radio
+tap plain 80ms: down plain · up plain · FOCUS plain · CLICK real plain
+slide plain 200ms: down plain · MOVED · cancel plain
+tap text 80ms: down text · up text · FOCUS text · CLICK real text
+slide plain 200ms: down plain · cancel plain
+
+app scrolls:
+tap plain 180ms: down plain · MOVED scroll · up plain · CLICK given plain
+a sheet makes the page inert:
+tap plain 180ms: down plain · MOVED inert · up plain
+covered between up and click:
+tap plain 70ms: down plain · up plain · COVERED · FOCUS plain · CLICK given plain
+a still page:
+tap plain 70ms: down plain · up plain · FOCUS plain · CLICK real plain
+a tap that stops a fling:
+down n8 · cancel n8 · down radio · up radio
+scrolled to 405
+a button arrives where the finger is (three times, the page still for 0.6 s before):
+at 200,30 180ms: down <DIV> · MOVED arrive · up <DIV>
+at 200,30 180ms: down <DIV> · MOVED arrive · up <DIV>
+at 200,30 180ms: down <DIV> · MOVED arrive · up <DIV>
