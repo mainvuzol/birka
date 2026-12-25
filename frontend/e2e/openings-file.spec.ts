@@ -3,6 +3,7 @@ import {
   test,
   expect,
   haptics,
+  alone,
   listWay,
   loseOnce,
   openStore,
@@ -2128,6 +2129,7 @@ test("answers lost on their way back: a file removed since comes back as a new o
     if (lose === 0) return route.continue();
     lose -= 1;
     await route.fetch();
+    await alone(route);
     await route.abort("failed");
   });
   await openings(page);
@@ -2518,6 +2520,7 @@ test("«Звідки» changed alone after a lost answer: what the command sent 
     }
     lose -= 1;
     if (!early) await route.fetch();
+    await alone(route);
     await route.abort("failed");
   });
   await openings(page);

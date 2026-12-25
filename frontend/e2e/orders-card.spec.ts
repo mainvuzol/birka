@@ -17,6 +17,7 @@ import {
   haptics,
   openStore,
   ownStub,
+  quiet,
   section,
   tokenColour,
   watchClipboard,
@@ -516,7 +517,7 @@ async function open(
   // Nothing in flight before a step is lost: an answer after it is the
   // server back, and the step is checked by itself — «Сьогодні»'s reads at
   // entry among them («Усе на бірці» task list, P0-6).
-  if (server.lose) await page.waitForLoadState("networkidle");
+  if (server.lose) await quiet(page);
 }
 
 /** What a step did is read before the next is pressed: a tap within 0.7 s

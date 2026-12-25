@@ -309,22 +309,25 @@ export function Suppliers({
             )}
           </>
         )}
-        {/* The ways, a block of their own under the returns. */}
-        <div className="cash-rows supplier-ways list-block">
-          {openBorrowed && (
+        {/* The ways, a block of their own under the returns, once they are
+            read: never pushed down by them (2026-12-25). */}
+        {!returns.isPending && (
+          <div className="cash-rows supplier-ways list-block">
+            {openBorrowed && (
+              <WayRow
+                title="Позичене й під реалізацію"
+                held={openBorrowed.held}
+                open={openBorrowed.go}
+              />
+            )}
             <WayRow
-              title="Позичене й під реалізацію"
-              held={openBorrowed.held}
-              open={openBorrowed.go}
+              title="Список постачальників"
+              open={() => {
+                setView({ screen: "suppliers" });
+              }}
             />
-          )}
-          <WayRow
-            title="Список постачальників"
-            open={() => {
-              setView({ screen: "suppliers" });
-            }}
-          />
-        </div>
+          </div>
+        )}
       </section>
     </>
   );

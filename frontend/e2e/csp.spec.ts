@@ -1,4 +1,4 @@
-import { test, expect, openStore, section } from "./fixtures";
+import { test, expect, openStore, quiet, section } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -91,7 +91,7 @@ test("outside Telegram the built page draws its door under the server's policy, 
   await expect(
     page.getByRole("heading", { name: "Вхід через Telegram" }),
   ).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   expect(await refused(page)).toEqual([]);
 });
 
@@ -103,7 +103,7 @@ test("signed in, the till, a return, orders, the money and «Ще»'s screens op
   await openStore(page, "Основний MAIN");
   // «Сьогодні» first, where the store opens; then every screen this person
   // reaches at this store, by the way a person does.
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   expect(await refused(page), "on «Сьогодні»").toEqual([]);
   for (const name of [
     "Продаж",
@@ -120,7 +120,7 @@ test("signed in, the till, a return, orders, the money and «Ще»'s screens op
     "Позичене й під реалізацію",
   ]) {
     await section(page, name);
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     expect(await refused(page), `on «${name}»`).toEqual([]);
   }
   // The policy is in force, not merely sent: a script written into the

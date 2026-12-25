@@ -7,6 +7,7 @@ import {
   expectPressed,
   menu,
   openStore,
+  quiet,
   section,
   sellsFrom,
   stockedOnce,
@@ -504,7 +505,7 @@ for (const who of [
       page.getByRole("heading", { name: who.first, exact: true }),
     ).toBeVisible();
     // Whatever the screen reads as it opens is read before the end.
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     // From now on the server refuses the token; launch data is never sent.
     let asked = 0;
     let signIns = 0;
@@ -571,7 +572,7 @@ test("«Доступ до магазину закрито» mid-work is no sessi
 }) => {
   await openAs(page, hanna);
   await expect(menu(page)).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await page.route("**/api/v1/**", async (route) => {
     await route.fulfill({
       status: 401,

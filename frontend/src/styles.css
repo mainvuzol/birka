@@ -1458,6 +1458,12 @@ html {
   box-shadow: var(--shadow-2);
   animation: sheet-in var(--dur-sheetIn) var(--ease-standard);
 }
+/* Suppliers looked for stand at one height, whatever is found: the sheet
+   grew as they came and shrank with every letter, its search under the
+   finger with it (2026-12-25). */
+.sheet:has(.supplier-list) {
+  height: min(calc(var(--tg-viewport-stable-height, 100dvh) * 0.92), 100%);
+}
 .sheet:focus {
   outline: none;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { JSX } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { InfiniteData } from "@tanstack/react-query";
@@ -78,6 +78,7 @@ export function CatalogPicker({
   initialSearch = "",
   adds = false,
   autoFocus = false,
+  reading,
 }: {
   store: Store;
   token: string;
@@ -92,6 +93,9 @@ export function CatalogPicker({
    * field at once, the keyboard with it («Знайшли товар…», goods task list
    * after stage 2, P1-2). */
   autoFocus?: boolean;
+  /** Told while what is found is on its way: what stands under it comes with
+   * it, and is never pushed from under a finger (2026-12-25). */
+  reading?: (on: boolean) => void;
 }): JSX.Element {
   const [search, setSearch] = useState(initialSearch);
   // What the line reads is asked at once; what is typed, after a pause.
@@ -159,6 +163,16 @@ export function CatalogPicker({
   const neverRead = variants.error !== null && variants.data === undefined;
   const readAgainFailed =
     variants.error !== null && variants.data !== undefined && !nextFailed;
+  const onItsWay =
+    asked !== null &&
+    (variants.isPending ||
+      variants.isPlaceholderData ||
+      variants.isFetchingNextPage);
+  useLayoutEffect(() => {
+    if (!onItsWay) return;
+    reading?.(true);
+    return () => reading?.(false);
+  }, [onItsWay, reading]);
   const shelf = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusAt === null) return;
@@ -202,7 +216,8 @@ export function CatalogPicker({
           // after stage 2, P2-2); a screen reader hears it is searched.
           <Placeholder
             said="Шукаємо…"
-            rows={3}
+            // What a line itself names is one model, most often.
+            rows={initialSearch !== "" && search === initialSearch ? 1 : 3}
             day={false}
             block
             rowShape={{

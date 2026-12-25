@@ -13,6 +13,7 @@ import {
   fillLine,
   fromPaper,
   grn,
+  lose,
   more,
   openStore,
   ownStub,
@@ -701,8 +702,7 @@ test("a payment whose answer is lost blocks the app until it is resent unchanged
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else if (lost) await route.abort("connectionreset");
     else await route.continue();
   });

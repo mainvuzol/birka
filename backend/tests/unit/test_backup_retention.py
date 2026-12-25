@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from scripts import nightly_backup
 from scripts.backup_database import sha256
 from scripts.nightly_backup import (
     Backup,
@@ -266,6 +267,44 @@ def test_an_archive_is_only_ever_looked_for_beside_its_manifest(tmp_path):
     written = json.loads(manifest.read_text())
     written["encrypted_archive"] = f"../elsewhere/{archive.name}"
     manifest.write_text(json.dumps(written))
+    assert damage_of(tmp_path, only_night(tmp_path)) is None
+
+
+@pytest.mark.parametrize("stopped_at", range(1, 6))
+async def test_a_night_stopped_while_it_is_encrypted_is_never_called_damaged(
+    tmp_path, monkeypatch, stopped_at
+):
+    """The server gone at each write of the encrypting: what is left is a
+    night whose manifest names an archive that is whole (review, 2026-12-25)."""
+    archive = write_recorded_night(tmp_path, at("2026-12-25T03:00:00"), sealed=False)
+    manifest = json.loads(archive.with_suffix(".json").read_text())
+    done = 0
+
+    def one_more() -> None:
+        nonlocal done
+        done += 1
+        if done == stopped_at:
+            raise KeyboardInterrupt
+
+    async def age(*arguments: str, step: str) -> None:
+        one_more()
+        Path(arguments[arguments.index("--output") + 1]).write_bytes(b"sealed, as age wrote it")
+
+    for name in ("rename", "unlink", "write_text"):
+        real = getattr(Path, name)
+
+        def told(path, *arguments, real=real, **options):
+            one_more()
+            return real(path, *arguments, **options)
+
+        monkeypatch.setattr(Path, name, told)
+    monkeypatch.setattr(nightly_backup, "run", age)
+    monkeypatch.setattr(nightly_backup, "tool_age", lambda: "age")
+
+    # Five writes: age's own, its name, the manifest, its name, the plaintext gone.
+    with pytest.raises(KeyboardInterrupt):
+        await nightly_backup.seal(archive, manifest, ["age1" + "q" * 58])
+
     assert damage_of(tmp_path, only_night(tmp_path)) is None
 
 

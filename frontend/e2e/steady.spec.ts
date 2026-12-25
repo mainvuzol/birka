@@ -95,8 +95,20 @@ async function tapWhile(
 ): Promise<void> {
   const box = await on.boundingBox();
   if (box === null) throw new Error("Nothing to press");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  await tapAt(
+    page,
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    meanwhile,
+    slide,
+  );
+}
+
+async function tapAt(
+  page: Page,
+  { x, y }: { x: number; y: number },
+  meanwhile: () => Promise<void> = () => Promise.resolve(),
+  slide = 0,
+): Promise<void> {
   if (test.info().project.name === "mobile-chromium") {
     const phone = await page.context().newCDPSession(page);
     const touch = (type: string, points: object[]): Promise<unknown> =>
@@ -185,6 +197,141 @@ test("a finger that slid off, and one held down long, press nothing the page bro
   });
   await expect(cell(page, "Мілан графіт").locator(".size-in")).toHaveCount(0);
   await expect(tray(page)).toHaveCount(0);
+});
+
+test("the app scrolls the page under a finger: the size it came down on is pressed", async ({
+  page,
+}) => {
+  await onTheTill(page);
+  // Room to scroll, and the page still as the finger comes down.
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = "900px";
+  });
+  await tapWhile(page, cell(page, "Лоран шоколад"), async () => {
+    await page.evaluate(() => {
+      const [first, second] = [
+        ...document.querySelectorAll<HTMLElement>("button.size-cell"),
+      ];
+      window.scrollBy(
+        0,
+        (second?.getBoundingClientRect().top ?? 0) -
+          (first?.getBoundingClientRect().top ?? 0),
+      );
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(60);
+  });
+  await expect(cell(page, "Лоран шоколад").locator(".size-in")).toHaveText(
+    "×1",
+  );
+  await expect(cell(page, "Мілан графіт").locator(".size-in")).toHaveCount(0);
+});
+
+test("a finger that came down on nothing presses nothing, though a size comes under it", async ({
+  page,
+}) => {
+  await onTheTill(page);
+  const size = await cell(page, "Лоран шоколад").boundingBox();
+  if (size === null) throw new Error("No size");
+  await moved(page);
+  await tapAt(
+    page,
+    { x: size.x + size.width / 2, y: size.y + 20 },
+    async () => {
+      await page.evaluate(() => {
+        document.querySelector(".tags > div[style]")?.remove();
+      });
+    },
+  );
+  await expect(cell(page, "Лоран шоколад")).toBeVisible();
+  await expect(tray(page)).toHaveCount(0);
+  await expect(page.locator(".size-in")).toHaveCount(0);
+  await cell(page, "Лоран шоколад").tap();
+  await expect(cell(page, "Лоран шоколад").locator(".size-in")).toHaveText(
+    "×1",
+  );
+});
+
+test("a sheet opened under a finger: nothing behind it is pressed", async ({
+  page,
+}) => {
+  await onTheTill(page);
+  await tapWhile(page, cell(page, "Мілан графіт"), async () => {
+    await moved(page);
+    // As a sheet opened by an answer leaves the page (`Sheet.tsx`).
+    await page.evaluate(() => {
+      document.getElementById("root")?.setAttribute("inert", "");
+    });
+  });
+  await page.evaluate(() => {
+    document.getElementById("root")?.removeAttribute("inert");
+  });
+  await expect(cell(page, "Мілан графіт")).toBeVisible();
+  await expect(tray(page)).toHaveCount(0);
+});
+
+test("a field pressed while the page moves keeps the cursor, never the button that came under the finger", async ({
+  page,
+}) => {
+  await onTheTill(page);
+  const search = page.getByRole("searchbox", { name: "Знайти модель" });
+  await search.evaluate((field) => {
+    (field as HTMLElement).blur();
+  });
+  await tapWhile(page, search, async () => {
+    await page.evaluate(() => {
+      const late = document.createElement("div");
+      late.style.height = "80px";
+      document.querySelector("main")?.prepend(late);
+    });
+  });
+  // The phone's own mouse events, had they come.
+  await page.waitForTimeout(100);
+  await expect(search).toBeFocused();
+});
+
+test("the keyboard let go, the menu comes back over the size just pressed: it goes in the basket", async ({
+  page,
+}) => {
+  await onTheTill(page);
+  const menu = page.getByRole("navigation", { name: "Розділи" });
+  const search = page.getByRole("searchbox", { name: "Знайти модель" });
+  const place = await menu.boundingBox();
+  if (place === null) throw new Error("No menu");
+  await search.tap();
+  // The keyboard comes up: what is seen of the screen is shorter.
+  await page.evaluate(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    Object.defineProperty(view, "height", {
+      configurable: true,
+      get: () => 400,
+    });
+    view.dispatchEvent(new Event("resize"));
+  });
+  await expect(menu).toHaveCount(0);
+  // Room for the app to bring the search to the top, which it does once more
+  // half a second later: a page that runs is the phone's to judge.
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = "1200px";
+  });
+  await page.waitForTimeout(700);
+  // The first size where the menu was.
+  const size = cell(page, "Лоран шоколад");
+  await size.evaluate((on, top) => {
+    const late = document.createElement("div");
+    late.style.height = `${String(top - on.getBoundingClientRect().top)}px`;
+    on.closest(".tags")?.prepend(late);
+  }, place.y);
+  await page.waitForTimeout(200);
+  const box = await size.boundingBox();
+  const middle = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  expect(middle).toBeGreaterThan(place.y);
+  expect(middle).toBeLessThan(place.y + place.height);
+  await tapWhile(page, size, () => Promise.resolve());
+  await expect(size.locator(".size-in")).toHaveText("×1");
+  await expect(menu).toBeVisible();
 });
 
 test("a page that stands: a tap presses once, as before", async ({ page }) => {
@@ -532,4 +679,102 @@ test("a warehouse being counted: «Знайшли товар, якого нем�
     "Не пораховані 3",
     "Пораховані 0",
   ]);
+});
+
+test("a delivery: «Як надійшов» comes under the models found once they are read, at every search", async ({
+  page,
+}) => {
+  const read = await late(page, /\/catalog\/receivable-variants/);
+  await page.goto(launch());
+  await openStore(page, "Основний MAIN");
+  await section(page, "Приймання");
+  const way = page.getByRole("button", { name: /^Як надійшов/ });
+  await expect(way).toBeVisible();
+  await expect(page.getByText("Завантажуємо склади…")).toHaveCount(0);
+  read.hold();
+  await page.getByRole("searchbox", { name: "Пошук у каталозі" }).fill("Лоран");
+  await expect.poll(read.held).toBe(1);
+  await expect(way).toHaveCount(0);
+  await stays(page, read.free, way, []);
+  const model = page.getByRole("radio", {
+    name: /^Лоран шоколад 70(?:\.0)? см$/,
+  });
+  await expect(model).toBeVisible();
+});
+
+for (const [who, name, asked, under] of [
+  [
+    "the returns to suppliers",
+    "Постачальникам",
+    /\/supplier-returns\?/,
+    "Список постачальників",
+  ],
+  [
+    "the invoices",
+    "Накладні",
+    /\/supplier-invoices\?/,
+    "Накладні магазинів, що не працюють",
+  ],
+] as const)
+  test(`${who}: «${under}» comes under them once they are read`, async ({
+    page,
+  }) => {
+    const read = await late(page, asked);
+    await page.goto(launch(fixture.owner_telegram_user_id));
+    await openStore(page, "Основний MAIN");
+    read.hold();
+    await section(page, name);
+    await expect.poll(read.held).toBeGreaterThan(0);
+    const way = page.getByRole("button", { name: under });
+    await expect(way).toHaveCount(0);
+    await stays(page, read.free, way, []);
+  });
+
+test("a return: «Шукати там» comes under the sales once they are read, at every search", async ({
+  page,
+}) => {
+  const read = await late(page, /\/sales\?.*q=/);
+  await page.goto(launch());
+  await openStore(page, "Основний MAIN");
+  await toTill(page);
+  await page.getByRole("button", { name: "Повернути", exact: true }).click();
+  read.hold();
+  const there = page.getByRole("button", { name: "Шукати там" });
+  await page.getByRole("searchbox", { name: "Що повертають?" }).fill("Лоран");
+  await expect.poll(read.held).toBeGreaterThan(0);
+  await expect(there).toHaveCount(0);
+  await stays(page, read.free, there, []);
+});
+
+test("suppliers looked for: the search stands as they come and at every letter", async ({
+  page,
+}) => {
+  const read = await late(page, /\/suppliers\?/);
+  await page.goto(launch(fixture.owner_telegram_user_id));
+  await openStore(page, "Основний MAIN");
+  read.hold();
+  await section(page, "Постачальникам");
+  await page
+    .getByRole("button", { name: "Повернути товар постачальнику" })
+    .first()
+    .click();
+  await page.locator(".supplier-picker").getByRole("button").click();
+  const sheet = page.getByRole("dialog", { name: "Постачальник" });
+  await expect(sheet.getByText("Завантажуємо постачальників…")).toHaveCount(1);
+  // Risen.
+  await sheet.evaluate((on) =>
+    Promise.all(on.getAnimations().map((each) => each.finished)),
+  );
+  const search = sheet.getByRole("searchbox", { name: "Пошук постачальника" });
+  const top = async (): Promise<number> =>
+    Math.round((await search.boundingBox())?.y ?? -1);
+  const before = await top();
+  read.free();
+  await expect(
+    sheet.getByRole("button", { name: /Новий постачальник/ }),
+  ).toBeVisible();
+  expect(await top(), "as they come").toBe(before);
+  await search.fill("немає такого постачальника");
+  await expect(sheet.getByText(/^Нічого не знайшли за/)).toBeVisible();
+  expect(await top(), "as it is typed").toBe(before);
 });
