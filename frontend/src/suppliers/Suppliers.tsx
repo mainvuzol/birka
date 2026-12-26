@@ -47,7 +47,8 @@ type View =
  * The returns are rows, the newest first, the supplier's field over them
  * and «+» in the heading; a row opens the return, «+» «Повернути
  * постачальнику» with the menu aside. «Позичене й під реалізацію ›» and
- * «Список постачальників ›» stand under them.
+ * «Список постачальників ›» stand between the field and the returns, there
+ * before the returns are read (design check 2026-12-26, P2-2).
  */
 export function Suppliers({
   store,
@@ -231,6 +232,26 @@ export function Suppliers({
           change={setSupplierId}
           disabled={false}
         />
+        {/* The ways, a block of their own over the returns, under the
+            filter: there at once, never waiting for the returns and never
+            moved by them, whichever supplier is chosen (design check
+            2026-12-26, P2-2; under the returns until then, and since
+            2026-12-25 hidden while those were read). */}
+        <div className="cash-rows supplier-ways list-block">
+          {openBorrowed && (
+            <WayRow
+              title="Позичене й під реалізацію"
+              held={openBorrowed.held}
+              open={openBorrowed.go}
+            />
+          )}
+          <WayRow
+            title="Список постачальників"
+            open={() => {
+              setView({ screen: "suppliers" });
+            }}
+          />
+        </div>
         {returns.isPending ? (
           // Three rows' places (money task list after stage 2, P1-3), on
           // the list's block (audit 2026-11-13, money P2-4).
@@ -308,25 +329,6 @@ export function Suppliers({
               />
             )}
           </>
-        )}
-        {/* The ways, a block of their own under the returns, once they are
-            read: never pushed down by them (2026-12-25). */}
-        {!returns.isPending && (
-          <div className="cash-rows supplier-ways list-block">
-            {openBorrowed && (
-              <WayRow
-                title="Позичене й під реалізацію"
-                held={openBorrowed.held}
-                open={openBorrowed.go}
-              />
-            )}
-            <WayRow
-              title="Список постачальників"
-              open={() => {
-                setView({ screen: "suppliers" });
-              }}
-            />
-          </div>
         )}
       </section>
     </>

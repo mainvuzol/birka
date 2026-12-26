@@ -1,0 +1,8 @@
+  f01-door 412×805 [main hidden] clean
+  f02-money 412×805 [main hidden]
+      SMALL 4: button «Сьогодні» 91×38; button «Вчора» 91×38; button «Тиждень» 91×38; button «Місяць» 91×38
+  f03-customers 412×805 [main hidden]
+      SMALL 3: button «Винні зараз» 122×38; button «Сплачені» 122×38; button «Списані» 122×38
+  f04-customer 412×805 [main hidden] clean
+  f05-receive-form 412×805 [main hidden] clean
+  labels: Сьогодні | Продаж | Замовлення | Гроші | Ще — є що перевірити | Назад до «Ще» | Змінити магазин | Основний склад | Склад перерахунку | Склад для файлу | Склад для перевірки файлів | Склад, де відповідь запізнилась | Склад,

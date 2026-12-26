@@ -13,15 +13,22 @@ const PULLED = 80;
 /** The sheets open now, the one on top last: a key is that one's alone. */
 const open: HTMLElement[] = [];
 
+/** Whether the engine knows `inert`. An Android web view before 102 and
+ * iOS 15.4, both served, take the attribute and do nothing by it: on a web
+ * view of 95 one Tab from the basket's price put the cursor on the menu
+ * behind the sheet (2026-12-26). Read once, before anything is drawn. */
+const INERT = "inert" in HTMLElement.prototype;
+
 /**
  * A sheet over the screen (spec §6.29; «Усе на бірці» task list, P0-5): the
  * card rising from the bottom with its handle, the scrim behind, at most
  * 92 % of Telegram's stable height, its inside scrolling. Telegram's
  * «Назад», Escape, a tap on the scrim and the handle pulled down close it,
  * as its own button does; what it shows is kept by the screen, never lost.
- * The screen behind is out of reach while it is open. The cursor goes into
- * it, and back where it was once it closes — or to `fallback` when that is
- * gone. Inside, a field shut under it leaves it on the sheet, and Escape is
+ * The screen behind is out of reach while it is open, on an engine without
+ * `inert` too. The cursor goes into it, and back where it was once it
+ * closes — or to `fallback` when that is gone. Inside, a field shut under
+ * it leaves it on the sheet, and Escape is
  * heard wherever it is. `foot` stands under its scrolling inside, always in
  * view; `said`, the id of what it is about, is read with its title. `held`
  * while its send is on its way or kept: Telegram's «Назад» is hidden, as a
@@ -81,6 +88,23 @@ export function Sheet({
     const root = document.getElementById("root");
     root?.setAttribute("inert", "");
     open.push(node);
+    // Where `inert` does nothing: the reader is kept off the screen by
+    // `aria-hidden`, and a cursor that got there — a keyboard's Tab, the
+    // «next field» key over a phone's keyboard — is taken back by the sheet
+    // on top, as a field shut under it leaves it. A finger is kept off by
+    // the scrim and by the tap rule, which goes by the attribute.
+    const behind = (event: FocusEvent): void => {
+      if (
+        open.at(-1) === node &&
+        event.target instanceof Node &&
+        root?.contains(event.target)
+      )
+        node.focus({ preventScroll: true });
+    };
+    if (!INERT) {
+      root?.setAttribute("aria-hidden", "true");
+      document.addEventListener("focusin", behind);
+    }
     // Heard by the page, not by the sheet: the cursor may be nowhere (a
     // send on its way shuts the field it was in), and Escape did nothing
     // then (2026-12-23).
@@ -108,8 +132,12 @@ export function Sheet({
     return () => {
       kept.disconnect();
       document.removeEventListener("keydown", escape);
+      document.removeEventListener("focusin", behind);
       open.splice(open.indexOf(node), 1);
-      if (open.length === 0) root?.removeAttribute("inert");
+      if (open.length === 0) {
+        root?.removeAttribute("inert");
+        if (!INERT) root?.removeAttribute("aria-hidden");
+      }
     };
   }, []);
   // Where the cursor was as it opened, read once: on iOS, where a tapped

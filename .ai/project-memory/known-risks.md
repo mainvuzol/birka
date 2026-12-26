@@ -2320,15 +2320,40 @@ opened in iOS 27's own Safari on a simulator
 - **Until that script is here, the page is in the phone's scheme,** not
   Telegram's: the server's policy lets no script stand in the page itself.
   One small file; then Telegram's.
-- **No old engine was run.** That an old web view drops a `:has()` rule is
-  the engines' documented behaviour. Images of an old iOS or Android are
-  several GB onto a work Mac, and were not downloaded.
+- ~~**No old engine was run.**~~ An Android web view of 95 was, the same
+  day (below). An old iOS was not.
 - **The phone's larger text does not enlarge the app,** on an iPhone's
   stand-in at the largest step; Telegram for Android pins a Mini App's text
   at 100 %. Whoever needs larger letters gets none from the phone's
   setting.
-- **On an engine without `inert`** (Android web view before 102, iOS 15.4)
-  a keyboard's Tab or a screen reader can reach the screen behind a sheet;
-  a finger cannot.
+- ~~**On an engine without `inert`** (Android web view before 102,
+  iOS 15.4) a keyboard's Tab or a screen reader can reach the screen behind
+  a sheet; a finger cannot.~~ Fixed the same day (below).
 - **Still a stand-in for Telegram's window.** Part 6 of the
   [phone card](phone-test-card-uk.md) is what only a real phone answers.
+
+## An old Android web view, and «Постачальникам»'s ways — 2026-12-26
+
+[Report](old-android-ways-2026-12-26-report.md).
+
+- ~~**On a web view of 95 one Tab from the basket's price put the cursor on
+  the menu behind the sheet:** the engine takes `inert` and does nothing by
+  it.~~ Fixed: the sheet on top takes such a cursor back, and the screen
+  behind is hidden from a reader. Seen fixed on that web view; on iOS 15.4
+  the same code, not run.
+- **One old engine, and an emulator's.** Android 12L's image, web view 95:
+  128 screens without a script error or a broken layout. 93 and 94, the
+  build's floor, and a shop's own phone of that age were not run. The
+  journey that reads the built styles knows ten things an old web view
+  cannot read, not every one a later CSS may bring; a later script feature
+  it does not read at all.
+- **iOS 15.4 has still not been run.** Its image goes into the system's
+  Xcode folders, which the work Mac's rule forbids.
+- **«Постачальникам»'s ways stand over the returns now,** by the user's
+  choice. The supplier's field and the block under it look alike, and the
+  returns start two rows lower. If shops read the rows as part of the
+  filter, the place is to be chosen again.
+- **«Накладні»'s way is where it was, hidden while the invoices are read:**
+  over the total it took the third invoice off a 390×844 screen, against
+  stage 2's decision. It is gone at every change of the supplier, and for
+  up to 20 seconds with a silent server, until the user chooses.

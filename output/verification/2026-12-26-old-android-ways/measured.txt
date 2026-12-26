@@ -1,0 +1,110 @@
+An old Android web view and «Постачальникам»'s ways — 2026-12-26
+=================================================================
+
+The engine
+----------
+Image:   Google's "ARM 64 v8a System Image", Android 12L (API 32), revision 2
+         arm64-v8a-32_r02.zip, 643 262 633 bytes,
+         sha1 c57d92a4131590b2a3b62f2a728766aa6bbec57f (as Google's list gives it)
+         from dl.google.com/android/repository/sys-img/android/
+         4.2 GB unpacked, under the runtime folder only; the SDK is untouched.
+Device:  an emulator of its own (birka_old) at a Pixel 9's size, 412 px wide;
+         then 720x1280 at 320 dpi, 360 px wide.
+Web view (dumpsys webviewupdate):  com.android.webview 95.0.4638.74
+User agent (the page's own):
+  Mozilla/5.0 (Linux; Android 12; Android SDK built for arm64 Build/SE1B.240122.005; wv)
+  AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/95.0.4638.74 Mobile Safari/537.36
+The app is built for Chrome 93 and later.
+
+What that engine does not know (asked of it, in the page):
+  CSS   :has() no · dvh no · color-mix() no · mask (unprefixed) no, -webkit-mask yes
+        · text-wrap no
+        aspect-ratio, gap in flex, accent-color, :focus-visible, :where(), inset,
+        overscroll-behavior, clip-path, scrollbar-gutter, tabular-nums: yes
+  JS    inert no · structuredClone no · Array.findLast no · AbortSignal.timeout no
+        · Array.toSorted no
+        Array.at, Object.hasOwn, crypto.randomUUID, String.replaceAll,
+        Intl.Segmenter, visualViewport: yes
+The app's own code uses AbortSignal.timeout behind a check (src/shared/timeout.ts)
+and none of the others it lacks.
+
+The walks (a screen each: measured, then pictured)
+--------------------------------------------------
+                                          screens  script errors  past the edge / wider / cut
+The owner, light, 412 px (old-light)          36        0              0
+The owner, dark, 412 px (old-dark)            36        0              0
+The owner, light, 360 px (old-small)          36        0              0
+A seller with one store, light (old-seller)    6        0              0
+The screens of the rewritten rules (old-fixed) 5        0              0
+The supplier's sheet (old-picker)              3        0              0
+The supplier pages, light, 412 px (old-ways)   3        0              0
+The supplier pages, dark, 360 px               3        0              0
+                                             ---
+                                             128
+
+Script errors: every exception, console error and console warning of the page was
+written down (Runtime.exceptionThrown, Runtime.consoleAPICalled, Log.entryAdded).
+The catch was tried first with an error and a throw made on purpose: both written.
+
+Flagged and the design's own, as on the newer phones: the switches drawn 38 px high
+in a track of 44; «,00» of a large sum 11 px under 390 px.
+
+A cash sale, a sale in parts and a new order were recorded through that engine, in
+both themes. The seller's till had nothing in stock on this seed, so the seller's
+own sale was not made: of the seller's eight pictures three are that one till, and
+six screens are counted — the till with nothing in stock, the return's search, the
+deposit, the orders, the drawer and «Ще».
+
+The supplier's sheet (.sheet-tall, a class since #333): 510 of 510 px with the
+keyboard up, with suppliers and with none found.
+
+A first open on a slow line (the big files 9 s late, Telegram dark, the phone light)
+------------------------------------------------------------------------------------
+about 6 s:  background rgb(13, 14, 10) · data-theme dark · «Завантажуємо застосунок…»
+about 12 s: background rgb(13, 14, 10) · data-theme dark · the door, «Де ви сьогодні?»
+
+`inert`: the cursor behind a sheet
+----------------------------------
+The basket's sheet open, the cursor in «Ціна, грн», then Tab eight times
+(adb shell input keyevent 61). Where the cursor is after each:
+
+Before (main, 8c6ed31; #root carries the attribute, the engine does nothing by it):
+  input «Ціна, грн»                 in the sheet
+  button.tab «Сьогодні»             BEHIND THE SHEET
+  button.tab «Продаж»               BEHIND THE SHEET
+  button.tab «Замовлення»           BEHIND THE SHEET
+  button.tab «Гроші»                BEHIND THE SHEET
+  button.tab «Ще — є що перевірити» BEHIND THE SHEET
+  button.quiet «Змінити магазин»    BEHIND THE SHEET
+  button «Продати»                  BEHIND THE SHEET
+  button «Повернути»                BEHIND THE SHEET
+
+After (this branch; #root also carries aria-hidden="true"):
+  input «Ціна, грн»                 in the sheet
+  button.quiet «Прибрати Лоран шоколад 70.0 см · Основний склад»   in the sheet
+  input «Оплата частинами»          in the sheet
+  button.quiet «Готово»             in the sheet
+  body                              nowhere
+  div.sheet «Кошик»                 the sheet itself: taken back
+  button «Більше»                   in the sheet
+  input «Ціна, грн»                 in the sheet
+  button.quiet «Прибрати …»         in the sheet
+«Готово» pressed: the sheet gone, the cursor on the size it was opened from,
+aria-hidden gone.
+
+The ways of «Постачальникам»
+----------------------------
+«Постачальникам»: the supplier's field, then «Позичене й під реалізацію ›» and
+«Список постачальників ›» in one block, then the returns. Walked on the web view
+of 95 with the final build, at 412 px light and 360 px dark: clean, no script
+error. At 360 × 514 the field and the block take the first screen.
+The journey (e2e/steady.spec.ts) holds the returns' answer and measures the row:
+there before the answer, within 1 px after it, within 1 px while another
+supplier's are read and once they are.
+
+«Накладні» is as on main: «Накладні магазинів, що не працюють ›» under the
+invoices, not drawn while they are read. Built over the total first, the row took
+the third invoice off a 390 × 844 screen (the third tag's bottom at 814 px, the
+menu's top at 779 px; e2e/supplier-invoices.spec.ts, "at 390 × 844 the total and
+three tags show at once"), against stage 2's decision. Taken back; the choice is
+the user's.

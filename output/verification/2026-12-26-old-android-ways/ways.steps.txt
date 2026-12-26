@@ -1,0 +1,14 @@
+// The supplier pages with their ways over the list, under the supplier's field.
+press:Основний
+press:Ще
+press:Постачальникам
+snap:w01-suppliers
+bottom
+shot:w01-suppliers-end
+press:Гроші
+press:Накладні магазину
+snap:w02-invoices
+bottom
+shot:w02-invoices-end
+press:Накладні магазинів, що не працюють
+snap:w03-invoices-elsewhere

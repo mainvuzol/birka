@@ -1,0 +1,5 @@
+  w01-suppliers 360×514 [main hidden] clean
+  w02-invoices 360×514 [main hidden]
+      SMALL 2: button «Винні зараз» 159×38; button «Усі» 159×38
+  w03-invoices-elsewhere 360×514 [main hidden]
+      SMALL 2: button «Винні зараз» 159×38; button «Усі» 159×38

@@ -352,6 +352,50 @@ test("the sheet closes by Telegram's «Назад», shown only while it is open
   await expect(row).toHaveAccessibleName("Кошик · 1 · Лоран шоколад · M");
 });
 
+for (const known of [true, false])
+  test(`an engine that ${known ? "knows" : "does not know"} \`inert\`: the screen behind the sheet is ${known ? "left to it" : "hidden from a reader, and a cursor that gets there is taken back by the sheet"}`, async ({
+    page,
+  }) => {
+    // An Android web view before 102 and iOS 15.4 take the attribute and do
+    // nothing by it; on a web view of 95 one Tab from the price put the
+    // cursor on the menu behind (2026-12-26). The engine here knows it, so
+    // what the old one lets through is sent by hand.
+    if (!known)
+      await page.addInitScript(() => {
+        delete (HTMLElement.prototype as { inert?: boolean }).inert;
+      });
+    await goods(page);
+    await onTheTill(page, "7.0");
+    await cell(page, fixture.size_id).click();
+    const root = page.locator("#root");
+    await expect(root).not.toHaveAttribute("aria-hidden", "true");
+    const basket = await opened(page);
+    // By the attribute either way: the tap rule goes by it.
+    expect(await behind(page)).toBe("");
+    if (known) await expect(root).not.toHaveAttribute("aria-hidden", "true");
+    else await expect(root).toHaveAttribute("aria-hidden", "true");
+    const price = basket.getByLabel("Ціна, грн");
+    await price.focus();
+    await expect(price).toBeFocused();
+    // The cursor come to a button behind, as that engine lets it.
+    await root
+      .locator("button")
+      .first()
+      .evaluate((on) => {
+        on.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      });
+    if (known) await expect(price).toBeFocused();
+    else await expect(basket).toBeFocused();
+    // One inside the sheet is nobody's to take back.
+    await price.focus();
+    await expect(price).toBeFocused();
+    // Closed: the screen is a reader's again.
+    await page.keyboard.press("Escape");
+    await expect(basket).toHaveCount(0);
+    await expect(root).not.toHaveAttribute("aria-hidden", "true");
+    expect(await behind(page)).toBeNull();
+  });
+
 test("a model with no price opens the sheet by itself, the cursor in its price; the keyboard's «Готово» closes it, the price kept", async ({
   page,
 }) => {

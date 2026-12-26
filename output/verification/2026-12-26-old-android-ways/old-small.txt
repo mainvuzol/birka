@@ -1,0 +1,52 @@
+  01-door 360×491 [main hidden] clean
+  02-today 360×491 [main hidden] clean
+  03-till 360×491 [main hidden]
+      SMALL 3: button «Продати» 105×38; button «Повернути» 105×38; button «Внесок» 105×38
+  04-basket 360×491 [main hidden]
+      SMALL 3: button «Продати» 105×38; button «Повернути» 105×38; button «Внесок» 105×38
+  05-sale-done 360×491 [main hidden] clean
+  06-parts 360×228 [main hidden]
+      SMALL 3: button «Продати» 105×38; button «Повернути» 105×38; button «Внесок» 105×38
+  07-parts-done 360×491 [main hidden] clean
+  08-return 360×228 [main hidden]
+      SMALL 3: button «Продати» 105×38; button «Повернути» 105×38; button «Внесок» 105×38
+  09-deposit 360×228 [main hidden]
+      SMALL 3: button «Продати» 105×38; button «Повернути» 105×38; button «Внесок» 105×38
+  10-orders 360×491 [main hidden] clean
+  11-order-sheet 360×228 [main hidden] clean
+  12-order-new 360×491 [main hidden] clean
+  main: main hidden
+  13-order-card 360×491 [main hidden] clean
+  14-orders-list 360×491 [main hidden] clean
+  15-money 360×491 [main hidden]
+      SMALL 4: button «Сьогодні» 78×38; button «Вчора» 78×38; button «Тиждень» 78×38; button «Місяць» 78×38
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+  16-report 360×491 [main hidden]
+      SMALL 4: button «Сьогодні» 78×38; button «Вчора» 78×38; button «Тиждень» 78×38; button «Місяць» 78×38
+  17-closes 360×491 [main hidden] clean
+  18-cash 360×491 [main hidden] clean
+  20-more 360×491 [main hidden] clean
+  21-customers 360×491 [main hidden]
+      SMALL 3: button «Винні зараз» 105×38; button «Сплачені» 105×38; button «Списані» 105×38
+  22-customer 360×491 [main hidden] clean
+  23-receive 360×491 [main hidden] clean
+  24-receive-form 360×491 [main hidden] clean
+  25-damaged 360×491 [main hidden] clean
+  26-stocktaking 360×491 [main hidden] clean
+  27-catalogue 360×491 [main hidden] clean
+  28-review 360×491 [main hidden]
+      SMALL 3: button «Чекають» 105×38; button «Підтверджені» 105×38; button «Відхилені» 105×38
+  29-models 360×228 [main hidden] clean
+  30-openings 360×491 [main hidden] clean
+  31-suppliers 360×491 [main hidden] clean
+  32-supplier-return 360×491 [main hidden] clean
+  33-supplier-list 360×491 [main hidden] clean
+  34-borrowed 360×491 [main hidden]
+      SMALL 2: button «На руках» 159×38; button «Усе» 159×38
+  35-stores 360×491 [main hidden] clean
+  36-store 360×491 [main hidden] clean
+  37-backups 360×491 [main hidden] clean
