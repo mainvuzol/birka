@@ -1,0 +1,124 @@
+// The owner, the main store: every tab, every row of «Ще», and the forms behind them.
+snap:01-door
+press:Основний
+snap:02-today
+bottom
+shot:02-today-end
+press:Продаж
+snap:03-till
+type:Знайти модель:Лоран
+press:M, Основний склад
+type:Ціна, грн:1250
+snap:04-basket
+press:Готівка
+snap:05-sale-done
+press:Новий продаж
+type:Знайти модель:Лоран
+press:M, Основний склад
+type:Ціна, грн:120000
+press:Оплата частинами
+type:Ім’я покупця:Марія Коваленко
+type:Телефон покупця:0671234567
+type:Сплачує зараз, грн:20000
+snap:06-parts
+bottom
+shot:06-parts-end
+press:Готівка
+snap:07-parts-done
+press:Новий продаж
+press:Повернути
+type:Що повертають?:Лоран
+snap:08-return
+press:Внесок
+type:Ім’я або телефон:Марія
+snap:09-deposit
+press:Замовлення
+snap:10-orders
+press:Нове замовлення
+type:Знайти модель:Лоран
+press:M, Основний склад
+type:Ціна, грн:1800
+snap:11-order-sheet
+press:Готово
+press:Нова пошта
+snap:12-order-new
+bottom
+shot:12-order-new-end
+main
+snap:13-order-card
+bottom
+shot:13-order-card-end
+press:← До замовлень
+snap:14-orders-list
+press:Гроші
+snap:15-money
+bottom
+shot:15-money-end
+press:Звіт про продажі
+snap:16-report
+press:Назад до «Гроші»
+press:Закриття · Основний
+snap:17-closes
+press:Назад до «Гроші»
+press:Каса · Основний
+snap:18-cash
+press:Ще
+snap:20-more
+bottom
+shot:20-more-end
+press:Покупці
+snap:21-customers
+press:Марія
+snap:22-customer
+bottom
+shot:22-customer-end
+press:Ще
+press:Прийшов товар
+snap:23-receive
+press:Основний склад
+snap:24-receive-form
+press:Ще
+press:Брак
+snap:25-damaged
+press:Ще
+press:Інвентаризація
+snap:26-stocktaking
+press:Ще
+press:Товар і каталог
+snap:27-catalogue
+press:Перевірка каталогу
+snap:28-review
+press:Ще
+press:Товар і каталог
+press:Моделі
+type:Знайти модель:Лоран
+snap:29-models
+press:Ще
+press:Товар і каталог
+press:Початкові залишки
+snap:30-openings
+press:Ще
+press:Постачальникам
+snap:31-suppliers
+bottom
+shot:31-suppliers-end
+press:Повернути товар постачальнику
+snap:32-supplier-return
+press:← Постачальникам
+press:Ще
+press:Постачальникам
+press:Список постачальників
+snap:33-supplier-list
+press:Ще
+press:Позичене й під реалізацію
+snap:34-borrowed
+press:Ще
+press:Магазини
+snap:35-stores
+press:Магазин Основний
+snap:36-store
+bottom
+shot:36-store-end
+press:Ще
+press:Резервні копії
+snap:37-backups

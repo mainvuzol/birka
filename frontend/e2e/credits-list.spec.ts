@@ -1351,6 +1351,13 @@ test("one debt: «Внесок» opens S21 on it at once; «Скопіювати
   const phone = page.locator(".customer-phone");
   await expect(phone).toHaveText("067 123 45 67");
   await expect(phone).toHaveAttribute("href", "tel:0671234567");
+  // It calls: a finger's height under it, its row no higher for that than
+  // the two letters beside it, 48 (phones walk, 2026-12-26: its figures
+  // alone were 19 high).
+  expect((await phone.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(
+    (await page.locator(".customer-head").boundingBox())?.height,
+  ).toBe(48);
   await page.getByRole("button", { name: "Скопіювати телефон" }).click();
   await expect(page.getByText("Телефон скопійовано")).toBeVisible();
   expect(await copied()).toBe("067 123 45 67");

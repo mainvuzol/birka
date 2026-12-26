@@ -21,6 +21,7 @@ export function KeptAway<Attempt extends { since?: string }>({
   attempt,
   what,
   label,
+  line,
   busy,
   error,
   loaded,
@@ -35,6 +36,11 @@ export function KeptAway<Attempt extends { since?: string }>({
   what: (attempt: Attempt) => string;
   /** Its check's button: «Перевірити результат зміни». */
   label: (attempt: Attempt) => string;
+  /** Which one and for how much, from the attempt alone, as its own screen
+   * would say it: «Видача 150,00 грн · Витрати»; null when it holds no
+   * more than its name. Its own screen shut, nothing else tells this person
+   * which of their operations waits (2026-12-26). */
+  line?: (attempt: Attempt) => string | null;
   busy: boolean;
   /** The journal's last refusal or failure while it is kept. */
   error: unknown;
@@ -74,6 +80,7 @@ export function KeptAway<Attempt extends { since?: string }>({
     attempt !== null && error !== null && !unreachable(error)
       ? (lostText(error, what(attempt), own) ?? said(error, attempt))
       : null;
+  const which = attempt === null ? null : (line?.(attempt) ?? null);
   return (
     <>
       {attempt !== null && (
@@ -84,6 +91,7 @@ export function KeptAway<Attempt extends { since?: string }>({
           check={{ label: label(attempt), run }}
         >
           <p>
+            {which !== null && `${which}. `}
             Невідомо, чи записано цю операцію. Перевірте результат — двічі її не
             запишуть.
           </p>

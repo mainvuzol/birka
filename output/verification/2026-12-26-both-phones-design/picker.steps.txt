@@ -1,0 +1,14 @@
+// The supplier's sheet at its full height, by a class now.
+press:Основний
+press:Ще
+press:Прийшов товар
+press:Основний склад
+press:Як надійшов
+press:Під реалізацію
+snap:p01-way
+press:Оберіть
+snap:p02-supplier-sheet
+js:const s=[...document.querySelectorAll('.sheet')].pop();const r=s.getBoundingClientRect();return s.className+' '+Math.round(r.height)+' of '+innerHeight+' = '+(r.height/innerHeight).toFixed(3)+' rows='+document.querySelectorAll('.supplier-list li, .supplier-row').length
+type:Пошук постачальника:zzzz
+snap:p03-supplier-none
+js:const s=[...document.querySelectorAll('.sheet')].pop();const r=s.getBoundingClientRect();return 'searching nothing: '+Math.round(r.height)+' of '+innerHeight

@@ -7,8 +7,6 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>Бірка</title>
-    <!-- What the page says before the app's code. -->
-    <script vite-ignore src="/src/start.js"></script>
     <!-- The one face that ships, asked for at once: its «optional» display
          gives it only the first moments to arrive («Усе на бірці», P0-1). -->
     <link
@@ -98,6 +96,32 @@
           stroke: #f2c451;
         }
       }
+      /* Telegram's own theme over the phone's, said by start.js from the
+         launch before the app's code comes (`data-theme`, as the app sets
+         it): on a slow line a dark Telegram on a light phone stood light
+         until then, and the other way round (2026-12-26). After the
+         phone's own rules, and by `:where()` no heavier than they are: the
+         app's `:root` still wins once it comes. */
+      html:where([data-theme="light"]) {
+        background: #ecede7;
+        color: #15170f;
+      }
+      html:where([data-theme="dark"]) {
+        background: #0d0e0a;
+        color: #f1f2ea;
+      }
+      :where([data-theme="light"]) .not-loaded-paper {
+        background: #faeecb;
+      }
+      :where([data-theme="light"]) .not-loaded-paper svg {
+        stroke: #7a5200;
+      }
+      :where([data-theme="dark"]) .not-loaded-paper {
+        background: #33280a;
+      }
+      :where([data-theme="dark"]) .not-loaded-paper svg {
+        stroke: #f2c451;
+      }
       @keyframes start-show {
         from,
         to {
@@ -143,6 +167,14 @@
         </p>
       </div>
     </div>
+    <!-- What the page says before the app's code (src/start.js). Here,
+         after the words it speaks of and before the app's own files: in
+         the head it held the whole page until it came, so a cold open on
+         a slow line stood white, without the paper or a word, for as long
+         as this one file took (2026-12-26). The app's script and styles
+         stay after it, in the built page too (vite.config.ts): none of
+         them fails before it listens. -->
+    <script vite-ignore src="/src/start.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

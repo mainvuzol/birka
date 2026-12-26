@@ -7,7 +7,9 @@
 > [ADR-0014](../decisions/ADR-0014-opening-stock-from-a-json-file.md) §15 and
 > the app's screens; not tried on a phone yet. Part 5 added on 2026-12-23
 > ([why](phone-keyboards-safari-nightly-2026-12-23-report.md)): until that day
-> nothing Telegram on a phone sends reached the app.
+> nothing Telegram on a phone sends reached the app. Part 6 added on
+> 2026-12-26 ([why](both-phones-design-2026-12-26-report.md)): tried in
+> stand-ins for Telegram's window only.
 > Our readings, not the owner's words: what the stopwatch counts in part 1,
 > and that a second device adds its file to the same list (part 3).
 > A filled card goes back to the developer. Print from the line below.
@@ -147,3 +149,18 @@
 Якщо кнопка Telegram не відповідає або клавіатура щось закриває — зробіть
 знімок екрана. Де стоїть велика кнопка Telegram, поки відкрита клавіатура,
 ми не знаємо: запишіть.
+
+## 6. Перше відкриття, тема й розмір літер
+
+Коли: до того, як магазини почнуть працювати. Нічого не записуємо.
+
+| Що зробити | Що має бути | Android | iPhone |
+|---|---|---|---|
+| У Telegram увімкнути темну тему, телефон лишити у світлій. Закрити Бірку й відкрити знову | сторінка одразу темна, світлого спалаху немає | | |
+| Навпаки: Telegram світлий, телефон у темній темі. Відкрити Бірку | сторінка одразу світла | | |
+| Там, де зв’язок слабкий, відкрити Бірку | не білий екран: колір паперу, за кілька секунд — «Завантажуємо застосунок…», потім Бірка | | |
+| У налаштуваннях телефона поставити найбільший розмір літер, відкрити «Продаж» і «Гроші» | нічого не обрізано й не виходить за край | | |
+| «Продаж», покласти річ у кошик, повернути телефон на бік | екран лишився вертикальним | | |
+
+Чи стали літери в Бірці більшими після четвертого рядка, ми не знаємо:
+запишіть.

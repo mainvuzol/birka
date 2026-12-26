@@ -37,6 +37,14 @@ export function keptCashName(body: CashBody): string {
   return nameOf(body).heading;
 }
 
+/** A kept drawer command's own line where the attempt holds more than its
+ * name: «Видача 150,00 грн · Витрати»; null where it does not (`KeptAway`). */
+export function keptCashLine(body: CashBody): string | null {
+  const name = nameOf(body);
+  const line = whatOf(body, name);
+  return line === name.line ? null : line;
+}
+
 /** A sum as the attempt kept it, or null when it does not read. */
 function sumOf(value: unknown): string | null {
   return typeof value === "string" && kopecks(value) !== null

@@ -233,7 +233,9 @@ export function Placeholder({
             {Array.from({ length: rows }, (_, n) => (
               <div
                 className={
-                  debts ? "sale-row debt-row" : (rowShape?.row ?? "sale-row")
+                  debts
+                    ? "sale-row debt-row with-mark"
+                    : (rowShape?.row ?? "sale-row")
                 }
                 key={n}
               >

@@ -3,6 +3,7 @@ import type { JSX, PointerEvent, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { cursorAt } from "./cursor";
 import { CARRIED_TAP } from "./panel";
+import { TallSheet } from "./tallSheet";
 import { addBackWay, showBack } from "./telegram";
 import type { BackWay } from "./telegram";
 
@@ -24,7 +25,8 @@ const open: HTMLElement[] = [];
  * heard wherever it is. `foot` stands under its scrolling inside, always in
  * view; `said`, the id of what it is about, is read with its title. `held`
  * while its send is on its way or kept: Telegram's «Назад» is hidden, as a
- * held «←»'s is.
+ * held «←»'s is. At its full height, whatever is found in it, while what
+ * stands inside asks for that (`useTallSheet`).
  */
 export function Sheet({
   title,
@@ -48,6 +50,7 @@ export function Sheet({
 }): JSX.Element {
   const titleId = useId();
   const sheet = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
   const shut = useRef(close);
   shut.current = close;
   const holds = useRef(held);
@@ -179,7 +182,7 @@ export function Sheet({
       <div className="sheet-scrim" aria-hidden="true" onClick={close} />
       <div
         ref={sheet}
-        className="sheet"
+        className={tall ? "sheet sheet-tall" : "sheet"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -206,7 +209,9 @@ export function Sheet({
         <h2 id={titleId} className="sheet-title">
           {title}
         </h2>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body">
+          <TallSheet.Provider value={setTall}>{children}</TallSheet.Provider>
+        </div>
         {foot !== undefined && <div className="sheet-foot">{foot}</div>}
       </div>
     </div>,

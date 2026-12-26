@@ -5,8 +5,10 @@ import {
   newList,
   openStore,
   receiveModel,
+  receiveWay,
   section,
   sellsFrom,
+  supplierList,
   toTill,
 } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
@@ -777,4 +779,44 @@ test("suppliers looked for: the search stands as they come and at every letter",
   await search.fill("немає такого постачальника");
   await expect(sheet.getByText(/^Нічого не знайшли за/)).toBeVisible();
   expect(await top(), "as it is typed").toBe(before);
+});
+
+test("suppliers looked for in «Як надійшов», their list in place: that sheet at its full height too, the same with them found and with none", async ({
+  page,
+}) => {
+  await page.goto(launch(fixture.owner_telegram_user_id));
+  await openStore(page, "Основний MAIN");
+  await section(page, "Приймання");
+  const sheet = await receiveWay(page);
+  const height = async (): Promise<number> =>
+    Math.round((await sheet.boundingBox())?.height ?? -1);
+  // Risen, and as high as what it holds.
+  await sheet.evaluate((on) =>
+    Promise.all(on.getAnimations().map((each) => each.finished)),
+  );
+  const own = await height();
+  await sheet
+    .getByRole("button", { name: "Під реалізацію", exact: true })
+    .click();
+  const list = await supplierList(page, { inside: sheet });
+  const search = list.getByRole("searchbox", { name: "Пошук постачальника" });
+  await expect(
+    list.getByRole("button", { name: /Новий постачальник/ }),
+  ).toBeVisible();
+  // The sheet's most, 92 % of the screen: the list's own sheet stands so,
+  // and this one did only by a rule an older Android web view dropped
+  // (2026-12-26).
+  const full = await sheet.evaluate(
+    (on) => (on.parentElement?.getBoundingClientRect().height ?? 0) * 0.92,
+  );
+  const listed = await height();
+  expect(listed).toBeGreaterThan(own);
+  expect(Math.abs(listed - full)).toBeLessThanOrEqual(1);
+  await search.fill("немає такого постачальника");
+  await expect(list.getByText(/^Нічого не знайшли за/)).toBeVisible();
+  expect(await height(), "as it is typed").toBe(listed);
+  // The list shut again: the sheet as high as what it holds, as before.
+  await sheet.getByRole("button", { name: /^Постачальник / }).click();
+  await expect(list).toHaveCount(0);
+  await expect.poll(height).toBeLessThan(listed);
 });

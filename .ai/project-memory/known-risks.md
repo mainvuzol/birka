@@ -2304,3 +2304,31 @@ opened in iOS 27's own Safari on a simulator
 - **`check-server.sh` judges the session secret's form, not where it came
   from:** one copied from this repository passes there, and the API then
   refuses to start and says so.
+
+## Both phones and the design — 2026-12-26
+
+[Report](both-phones-design-2026-12-26-report.md).
+
+- ~~**An Android web view older than 105 lost four layouts,** drawn by
+  rules found by `:has()`, though the app is built for 93 and later.~~
+  Fixed: each by a class; a journey reads the built styles for what the
+  oldest phone served cannot read. The journey knows ten such things, not
+  every one a later CSS may bring.
+- ~~**A cold open on a slow line stood white and wordless** until the
+  page's first small script came.~~ Fixed: the paper and the words do not
+  wait for it.
+- **Until that script is here, the page is in the phone's scheme,** not
+  Telegram's: the server's policy lets no script stand in the page itself.
+  One small file; then Telegram's.
+- **No old engine was run.** That an old web view drops a `:has()` rule is
+  the engines' documented behaviour. Images of an old iOS or Android are
+  several GB onto a work Mac, and were not downloaded.
+- **The phone's larger text does not enlarge the app,** on an iPhone's
+  stand-in at the largest step; Telegram for Android pins a Mini App's text
+  at 100 %. Whoever needs larger letters gets none from the phone's
+  setting.
+- **On an engine without `inert`** (Android web view before 102, iOS 15.4)
+  a keyboard's Tab or a screen reader can reach the screen behind a sheet;
+  a finger cannot.
+- **Still a stand-in for Telegram's window.** Part 6 of the
+  [phone card](phone-test-card-uk.md) is what only a real phone answers.

@@ -16,6 +16,12 @@ import { fileURLToPath, URL } from "node:url";
  * they hold everything drawn until they are here, and a slow line showed an
  * empty screen for seconds. The app puts them on before it draws itself
  * (src/main.tsx).
+ *
+ * The app's own script and styles stand at the page's end, after `start.js`
+ * (2026-12-26). The build puts them in the head; there `start.js` had to come
+ * before them to hear them fail, and so before the page's own words, which
+ * then waited for it: a cold open on a slow line stood white. Asked for from
+ * the head all the same (`preload`), so neither comes later than it did.
  */
 function slowLine(): Plugin {
   const source = readFileSync(new URL("./src/start.js", import.meta.url));
@@ -30,7 +36,34 @@ function slowLine(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html) {
-        return html
+        const own: string[] = [];
+        const asked: string[] = [];
+        const page = html
+          .replace(
+            /^[ \t]*<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>\n/m,
+            (tag: string, href: string) => {
+              own.push(tag);
+              asked.push(
+                `    <link rel="preload" as="style" crossorigin href="${href}">\n`,
+              );
+              return "";
+            },
+          )
+          .replace(
+            /^[ \t]*<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>\n/m,
+            (tag: string, src: string) => {
+              own.push(tag);
+              asked.push(
+                `    <link rel="modulepreload" crossorigin href="${src}">\n`,
+              );
+              return "";
+            },
+          );
+        if (own.length !== 2)
+          throw new Error("the built page's own script or styles not found");
+        return page
+          .replace("  </head>", `${asked.join("")}  </head>`)
+          .replace("  </body>", `${own.join("")}  </body>`)
           .replace("/src/start.js", `/${start}`)
           .replace('<link rel="stylesheet"', '$& media="not all"');
       },
