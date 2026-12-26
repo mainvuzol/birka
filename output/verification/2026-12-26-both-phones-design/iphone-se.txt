@@ -1,0 +1,69 @@
+== se-light
+  01-door 375×591 [main hidden] clean
+  02-today 375×591 [main hidden] clean
+  03-till 375×591 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  04-basket 375×356 [main hidden · BACK]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  05-sale-done 375×591 [main hidden] clean
+  06-parts 375×356 [main hidden · BACK]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  07-parts-done 375×591 [main hidden] clean
+  08-return 375×331 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  09-deposit 375×331 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  10-orders 375×591 [main hidden] clean
+  11-order-sheet 375×356 [MAIN «Оберіть перевізника» (off) · BACK] clean
+  12-order-new 375×591 [MAIN «Замовити та зарезервувати» · BACK] clean
+  main: MAIN «Замовити та зарезервувати» · BACK
+  13-order-card 375×591 [MAIN «Відправити» · BACK] clean
+  14-orders-list 375×591 [main hidden] clean
+  15-money 375×591 [main hidden]
+      SMALL 4: button «Сьогодні» 81×38; button «Вчора» 81×38; button «Тиждень» 81×38; button «Місяць» 81×38
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+      TINY span.sum-kop «,00» 11px
+  16-report 375×591 [main hidden · BACK]
+      SMALL 4: button «Сьогодні» 81×38; button «Вчора» 81×38; button «Тиждень» 81×38; button «Місяць» 81×38
+  17-closes 375×591 [main hidden · BACK] clean
+  18-cash 375×591 [main hidden · BACK] clean
+  20-more 375×591 [main hidden] clean
+  21-customers 375×591 [main hidden · BACK]
+      SMALL 3: button «Винні зараз» 110×38; button «Сплачені» 110×38; button «Списані» 110×38
+  22-customer 375×591 [MAIN «Внесок» · BACK]
+      SMALL 1: a.customer-phone «0671234567» 105×20
+  23-receive 375×591 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  24-receive-form 375×591 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  25-damaged 375×591 [main hidden · BACK]
+      SMALL 3: button «Чекають 3» 88×38; button «На перевірці 2» 117×38; button «Підтверджений» 124×38
+  26-stocktaking 375×591 [main hidden · BACK] clean
+  27-catalogue 375×591 [main hidden · BACK] clean
+  28-review 375×591 [main hidden · BACK]
+      SMALL 3: button «Чекають» 110×38; button «Підтверджені» 110×38; button «Відхилені» 110×38
+  29-models 375×331 [main hidden · BACK] clean
+  30-openings 375×591 [MAIN «Новий список» · BACK] clean
+  31-suppliers 375×591 [main hidden · BACK] clean
+  32-supplier-return 375×591 [MAIN «Повернути постачальнику · 0 шт.» (off) · BACK] clean
+  33-supplier-list 375×591 [main hidden · BACK] clean
+  34-borrowed 375×591 [main hidden · BACK]
+      SMALL 2: button «На руках» 167×38; button «Усе» 167×38
+  35-stores 375×591 [main hidden · BACK] clean
+  36-store 375×591 [main hidden · BACK] clean
+  37-backups 375×591 [main hidden · BACK] clean
+== se-seller
+  s01-till 375×591 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  s02-basket 375×356 [main hidden · BACK]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  s03-done 375×591 [main hidden] clean
+  s04-return 375×591 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  s05-deposit 375×591 [main hidden]
+      SMALL 3: button «Продати» 110×38; button «Повернути» 110×38; button «Внесок» 110×38
+  s06-orders 375×591 [main hidden] clean
+  s07-cash 375×591 [main hidden] clean
+  s08-more 375×591 [main hidden] clean
+  labels: Продаж | Замовлення | Каса | Ще | Покупці ніхто не винен | Прийшов товар | Брак нічого не чекає | Перевірка каталогу | Вношу продаж з паперу

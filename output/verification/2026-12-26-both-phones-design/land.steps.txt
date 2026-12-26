@@ -1,0 +1,24 @@
+// The phone on its side: the door, «Сьогодні», the till and its basket, an order's tray, the money, «Ще», a customer.
+snap:l01-door
+press:Основний
+snap:l02-today
+press:Продаж
+snap:l03-till
+type:Знайти модель:Лоран
+press:M, Основний склад
+type:Ціна, грн:1250
+snap:l04-basket
+bottom
+shot:l04-basket-end
+js:const s=document.querySelector('.sheet');const r=s?.getBoundingClientRect();const b=[...document.querySelectorAll('.sheet button')].filter(x=>/Готівка|Картка/.test(x.innerText)).map(x=>{const q=x.getBoundingClientRect();return x.innerText.trim()+' '+Math.round(q.top)+'-'+Math.round(q.bottom)});return 'sheet '+(r?Math.round(r.top)+'-'+Math.round(r.bottom):'none')+' of '+innerHeight+' ways: '+b.join(', ')
+press:Готівка
+snap:l05-done
+press:Гроші
+snap:l06-money
+press:Ще
+snap:l07-more
+press:Покупці
+press:Марія
+snap:l08-customer
+press:Замовлення
+snap:l09-orders

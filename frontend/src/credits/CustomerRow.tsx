@@ -151,7 +151,7 @@ export function CustomerRow({
   return typeof open === "function" ? (
     <button
       type="button"
-      className="sale-row debt-row"
+      className="sale-row debt-row with-mark"
       aria-label={`${opens === "card" ? "" : "Відкрити борг: "}${name}, ${said}${
         // Another store's debts: its store named, as «На який борг
         // вносить?» names it — rows a store apart (audit 2026-11-22, sale
@@ -165,6 +165,6 @@ export function CustomerRow({
       {inside}
     </button>
   ) : (
-    <div className="sale-row debt-row taken-elsewhere">{inside}</div>
+    <div className="sale-row debt-row with-mark taken-elsewhere">{inside}</div>
   );
 }

@@ -1,0 +1,114 @@
+== i-light
+  01-door 402×756 [main hidden] clean
+  02-today 402×756 [main hidden] clean
+  03-till 402×756 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  04-basket 402×454 [main hidden · BACK]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  05-sale-done 402×756 [main hidden] clean
+  06-parts 402×454 [main hidden · BACK]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  07-parts-done 402×756 [main hidden] clean
+  08-return 402×428 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  09-deposit 402×428 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  10-orders 402×756 [main hidden] clean
+  11-order-sheet 402×454 [MAIN «Оберіть перевізника» (off) · BACK] clean
+  12-order-new 402×756 [MAIN «Замовити та зарезервувати» · BACK] clean
+  main: MAIN «Замовити та зарезервувати» · BACK
+  13-order-card 402×756 [MAIN «Відправити» · BACK] clean
+  14-orders-list 402×756 [main hidden] clean
+  15-money 402×756 [main hidden]
+      SMALL 4: button «Сьогодні» 88×38; button «Вчора» 88×38; button «Тиждень» 88×38; button «Місяць» 88×38
+  16-report 402×756 [main hidden · BACK]
+      SMALL 4: button «Сьогодні» 88×38; button «Вчора» 88×38; button «Тиждень» 88×38; button «Місяць» 88×38
+  17-closes 402×756 [main hidden · BACK] clean
+  18-cash 402×756 [main hidden · BACK] clean
+  20-more 402×756 [main hidden] clean
+  21-customers 402×756 [main hidden · BACK]
+      SMALL 3: button «Винні зараз» 119×38; button «Сплачені» 119×38; button «Списані» 119×38
+  22-customer 402×756 [MAIN «Внесок» · BACK]
+      SMALL 1: a.customer-phone «0671234567» 105×20
+  23-receive 402×756 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  24-receive-form 402×756 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  25-damaged 402×756 [main hidden · BACK]
+      SMALL 3: button «Чекають 3» 97×38; button «На перевірці 2» 126×38; button «Підтверджений» 133×38
+  26-stocktaking 402×756 [main hidden · BACK] clean
+  27-catalogue 402×756 [main hidden · BACK] clean
+  28-review 402×756 [main hidden · BACK]
+      SMALL 3: button «Чекають» 119×38; button «Підтверджені» 119×38; button «Відхилені» 119×38
+  29-models 402×428 [main hidden · BACK] clean
+  30-openings 402×756 [MAIN «Новий список» · BACK] clean
+  31-suppliers 402×756 [main hidden · BACK] clean
+  32-supplier-return 402×756 [MAIN «Повернути постачальнику · 0 шт.» (off) · BACK] clean
+  33-supplier-list 402×756 [main hidden · BACK] clean
+  34-borrowed 402×756 [main hidden · BACK]
+      SMALL 2: button «На руках» 180×38; button «Усе» 180×38
+  35-stores 402×756 [main hidden · BACK] clean
+  36-store 402×756 [main hidden · BACK] clean
+  37-backups 402×756 [main hidden · BACK] clean
+== i-dark
+  01-door 402×756 [main hidden] clean
+  02-today 402×756 [main hidden] clean
+  03-till 402×756 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  04-basket 402×454 [main hidden · BACK]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  05-sale-done 402×756 [main hidden] clean
+  06-parts 402×454 [main hidden · BACK]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  07-parts-done 402×756 [main hidden] clean
+  08-return 402×428 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  09-deposit 402×428 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  10-orders 402×756 [main hidden] clean
+  11-order-sheet 402×454 [MAIN «Оберіть перевізника» (off) · BACK] clean
+  12-order-new 402×756 [MAIN «Замовити та зарезервувати» · BACK] clean
+  main: MAIN «Замовити та зарезервувати» · BACK
+  13-order-card 402×756 [MAIN «Відправити» · BACK] clean
+  14-orders-list 402×756 [main hidden] clean
+  15-money 402×756 [main hidden]
+      SMALL 4: button «Сьогодні» 88×38; button «Вчора» 88×38; button «Тиждень» 88×38; button «Місяць» 88×38
+  16-report 402×756 [main hidden · BACK]
+      SMALL 4: button «Сьогодні» 88×38; button «Вчора» 88×38; button «Тиждень» 88×38; button «Місяць» 88×38
+  17-closes 402×756 [main hidden · BACK] clean
+  18-cash 402×756 [main hidden · BACK] clean
+  20-more 402×756 [main hidden] clean
+  21-customers 402×756 [main hidden · BACK]
+      SMALL 3: button «Винні зараз» 119×38; button «Сплачені» 119×38; button «Списані» 119×38
+  22-customer 402×756 [MAIN «Внесок» · BACK]
+      SMALL 1: a.customer-phone «0671234567» 105×20
+  23-receive 402×756 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  24-receive-form 402×756 [MAIN «Записати прихід · 0 шт.» (off) · BACK] clean
+  25-damaged 402×756 [main hidden · BACK]
+      SMALL 3: button «Чекають 3» 97×38; button «На перевірці 2» 126×38; button «Підтверджений» 133×38
+  26-stocktaking 402×756 [main hidden · BACK] clean
+  27-catalogue 402×756 [main hidden · BACK] clean
+  28-review 402×756 [main hidden · BACK]
+      SMALL 3: button «Чекають» 119×38; button «Підтверджені» 119×38; button «Відхилені» 119×38
+  29-models 402×428 [main hidden · BACK] clean
+  30-openings 402×756 [MAIN «Новий список» · BACK] clean
+  31-suppliers 402×756 [main hidden · BACK] clean
+  32-supplier-return 402×756 [MAIN «Повернути постачальнику · 0 шт.» (off) · BACK] clean
+  33-supplier-list 402×756 [main hidden · BACK] clean
+  34-borrowed 402×756 [main hidden · BACK]
+      SMALL 2: button «На руках» 180×38; button «Усе» 180×38
+  35-stores 402×756 [main hidden · BACK] clean
+  36-store 402×756 [main hidden · BACK] clean
+  37-backups 402×756 [main hidden · BACK] clean
+== i-seller
+  s01-till 402×756 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  s02-basket 402×454 [main hidden · BACK]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  s03-done 402×756 [main hidden] clean
+  s04-return 402×756 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  s05-deposit 402×756 [main hidden]
+      SMALL 3: button «Продати» 119×38; button «Повернути» 119×38; button «Внесок» 119×38
+  s06-orders 402×756 [main hidden] clean
+  s07-cash 402×756 [main hidden] clean
+  s08-more 402×756 [main hidden] clean
+  labels: Продаж | Замовлення | Каса | Ще | Покупці ніхто не винен | Прийшов товар | Брак нічого не чекає | Перевірка каталогу | Вношу продаж з паперу

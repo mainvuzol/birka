@@ -1,0 +1,21 @@
+// A seller with one store (the seed's «Каса-склад»): the till, a cash sale, a return's search, orders, the drawer, «Ще».
+snap:s01-till
+press:M, вільно
+type:Ціна, грн:990
+snap:s02-basket
+press:Готівка
+snap:s03-done
+press:Новий продаж
+press:Повернути
+snap:s04-return
+press:Внесок
+snap:s05-deposit
+press:Замовлення
+snap:s06-orders
+press:Каса
+snap:s07-cash
+bottom
+shot:s07-cash-end
+press:Ще
+snap:s08-more
+labels

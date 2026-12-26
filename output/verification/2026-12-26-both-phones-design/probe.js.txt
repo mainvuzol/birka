@@ -1,0 +1,30 @@
+// What a screen is measured by: anything past the screen's edge, text cut off, small targets, faces.
+window.__probe = () => {
+  const W = innerWidth, out = { w: W, h: innerHeight, dpr: devicePixelRatio, theme: document.documentElement.dataset.theme || "", page: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, root: getComputedStyle(document.documentElement).fontSize, body: getComputedStyle(document.body).fontSize };
+  const seen = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const s = getComputedStyle(e); if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) return null; return r; };
+  const name = (e) => (e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " «" + (e.getAttribute("aria-label") || e.innerText || e.value || "").trim().replace(/\s+/g, " ").slice(0, 40) + "»");
+  const scrollsX = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
+  const past = [], cut = [], small = [], tiny = [];
+  for (const e of document.querySelectorAll("body *")) {
+    const r = seen(e); if (!r) continue; if (r.width <= 2 || r.height <= 2 || e.closest(".visually-hidden,.sr-only")) continue;
+    if ((r.right > W + 1 || r.left < -1) && !scrollsX(e) && getComputedStyle(e).position !== "fixed" && !e.closest("[aria-hidden=true]") && past.length < 12 && ![...e.children].some((c) => { const q = c.getBoundingClientRect(); return q.right > W + 1 || q.left < -1; })) past.push(name(e) + ` ${Math.round(r.left)}…${Math.round(r.right)}`);
+    const s = getComputedStyle(e);
+    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (own && (e.scrollWidth > e.clientWidth + 1) && /(hidden|clip)/.test(s.overflowX) && cut.length < 12) cut.push(name(e) + ` ${e.clientWidth}<${e.scrollWidth}` + (s.textOverflow === "ellipsis" ? " …" : " CUT"));
+    if (own && (e.scrollHeight > e.clientHeight + 2) && /(hidden|clip)/.test(s.overflowY) && !s.webkitLineClamp?.match(/\d/) && cut.length < 12) cut.push(name(e) + ` tall ${e.clientHeight}<${e.scrollHeight}`);
+    if (own && parseFloat(s.fontSize) < 12 && tiny.length < 8) tiny.push(name(e) + " " + s.fontSize);
+    if (e.matches("button,a[href],input:not([type=hidden]),select,textarea,[role=button],[role=tab],label:has(input)") && !e.disabled && (r.height < 43.5 || r.width < 43.5)) { const lab = e.closest("label"); const rr = lab && lab !== e ? lab.getBoundingClientRect() : r; if (rr.height < 43.5 || rr.width < 43.5) small.push(name(e) + ` ${Math.round(rr.width)}×${Math.round(rr.height)}`); }
+  }
+  out.past = past; out.cut = cut; out.small = small.slice(0, 14); out.smallN = small.length; out.tiny = tiny;
+  out.faces = [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "") + " " + f.weight).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+  out.h1 = getComputedStyle(document.querySelector("h1,h2,.title") || document.body).fontFamily.slice(0, 60);
+  return JSON.stringify(out);
+};
+window.__labels = () => [...document.querySelectorAll("button,a,label,[role=tab]")].filter((b) => b.getClientRects().length).map((b) => (b.getAttribute("aria-label") || b.innerText || "").trim().replace(/\s+/g, " ")).filter(Boolean).join(" | ");
+// What the app asks of Telegram's own window: its bottom button, its back arrow. The stand-in draws neither.
+(() => {
+  const keep = (n, d) => { try { const o = typeof d === "string" ? JSON.parse(d) : d; (window.__asked ||= {})[n] = o; } catch {} };
+  const p = window.TelegramWebviewProxy;
+  if (p && !window.__wrapped) { window.__wrapped = true; try { window.TelegramWebviewProxy = { postEvent: (n, d) => { keep(n, d); return p.postEvent(n, d); } }; } catch {} }
+})();
+window.__main = () => { const a = window.__asked || {}; const m = a.web_app_setup_main_button, b = a.web_app_setup_back_button; return (m && m.is_visible ? `MAIN «${m.text}»${m.is_active === false ? " (off)" : ""}${m.is_progress_visible ? " …" : ""}` : "main hidden") + (b && b.is_visible ? " · BACK" : ""); };

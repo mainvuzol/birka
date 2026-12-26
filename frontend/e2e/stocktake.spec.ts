@@ -2346,9 +2346,12 @@ test("«Попередні» older than the twenty newest are read by «Пока
     exact: true,
   });
   await expect(rows).toHaveCount(3);
-  // Folded, one button under it: those read, unfolded first.
-  await expect(more).toHaveCount(0);
-  await page.getByRole("button", { name: "+ ще 17", exact: true }).click();
+  // Folded, one button under it: those read, unfolded first. No number on
+  // it: seventeen more are read, and twenty-five older are not (design
+  // check, 2026-12-26).
+  await expect(more).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^\+ ще/ })).toHaveCount(0);
+  await more.click();
   await expect(rows).toHaveCount(20);
   await expect(rows.nth(3)).toBeFocused();
   await expectListMore(more, history);
@@ -2390,7 +2393,8 @@ test("«Попередні» older than the twenty newest are read by «Пока
   // The right to read it gone between two pages: nothing read stays.
   await page.reload();
   await enter(page, "Склад інвентаризації");
-  await page.getByRole("button", { name: "+ ще 17", exact: true }).click();
+  await more.click();
+  await expect(rows).toHaveCount(20);
   refuse = 403;
   await more.click();
   await expect(again).toHaveCount(1);

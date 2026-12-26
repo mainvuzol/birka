@@ -1,0 +1,17 @@
+// The screens whose rules were rewritten without :has(), and the plates touched.
+snap:f01-door
+press:Основний
+press:Гроші
+snap:f02-money
+bottom
+shot:f02-money-end
+press:Ще
+press:Покупці
+snap:f03-customers
+press:Марія
+snap:f04-customer
+press:Ще
+press:Прийшов товар
+press:Основний склад
+snap:f05-receive-form
+labels

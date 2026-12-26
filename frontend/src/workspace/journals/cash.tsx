@@ -7,7 +7,7 @@ import {
   resolveCashCommand,
   useCashCommand,
 } from "@/cash/commands";
-import { keptCashName } from "@/cash/Kept";
+import { keptCashLine, keptCashName } from "@/cash/Kept";
 import { directionOf } from "@/cash/types";
 import { cashJournalText } from "@/cash/errors";
 import type { JournalAt } from "./at";
@@ -63,6 +63,7 @@ export function CashKeptAway({
     <KeptAway
       attempt={command.busy && command.firstSend ? null : command.pending}
       what={(attempt) => keptCashName(attempt.body)}
+      line={(attempt) => keptCashLine(attempt.body)}
       label={(attempt) => {
         const name = keptCashName(attempt.body);
         return `Перевірити ${name.charAt(0).toLowerCase()}${name.slice(1)}`;

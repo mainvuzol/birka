@@ -123,6 +123,13 @@ type Said =
       waiting: Shape;
     };
 
+/** Whether a line stands after its figure, read or still coming: the
+ * cell's grid follows it (`styles.css`, `.money-cell.no-after`). */
+function hasAfter(said: Said): boolean {
+  if ("waiting" in said) return said.waiting.after;
+  return !("line" in said) && said.after !== undefined;
+}
+
 /** Which parts a place's store will have around its figure, once read:
  * its height kept while it is read. */
 interface Shape {
@@ -327,11 +334,13 @@ function StoreSaid({
 }): JSX.Element {
   return (
     <li
-      className={
-        tone === undefined
-          ? "money-line money-cell"
-          : `money-line money-cell ${tone}`
-      }
+      className={[
+        "money-line money-cell",
+        hasAfter(said) ? "" : "no-after",
+        tone ?? "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <StoreName name={store.name} state={store.state} label />
       <Parts said={said} />
@@ -390,7 +399,11 @@ function InvoicesStore({
     <li className="money-line money-way">
       <button
         type="button"
-        className="money-line-open money-cell"
+        className={
+          hasAfter(said)
+            ? "money-line-open money-cell"
+            : "money-line-open money-cell no-after"
+        }
         disabled={held || open.disabled}
         onClick={open.go}
         // What it shows, after where it goes.

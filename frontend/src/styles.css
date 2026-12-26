@@ -1460,8 +1460,10 @@ html {
 }
 /* Suppliers looked for stand at one height, whatever is found: the sheet
    grew as they came and shrank with every letter, its search under the
-   finger with it (2026-12-25). */
-.sheet:has(.supplier-list) {
+   finger with it (2026-12-25). By a class the list itself asks its sheet
+   for (`useTallSheet`), its own or «Як надійшов»: found by `:has()`, the
+   rule was dropped whole by an Android web view before 105 (2026-12-26). */
+.sheet-tall {
   height: min(calc(var(--tg-viewport-stable-height, 100dvh) * 0.92), 100%);
 }
 .sheet:focus {
@@ -2495,21 +2497,23 @@ button.sale-row:disabled .sale-goods {
 /* A customer's row (spec §6.8): their two letters, the name and what is
    owed on one line, the phone and goods under both — never under the sum
    alone, so a number is never squeezed into it at 360 px. A row with no
-   mark, a debt's, starts at its edge. */
+   mark, a debt's, starts at its edge. The mark is said by the row's own
+   class (`with-mark`), not asked of it by `:has()`: an Android web view
+   before 105 drops such a rule whole (2026-12-26). */
 .debt-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "mark name owed open"
-    "mark meta meta open";
-  column-gap: 12px;
-  row-gap: 4px;
-}
-.debt-row:not(:has(.debt-mark)) {
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
     "name owed open"
     "meta meta open";
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.debt-row.with-mark {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "mark name owed open"
+    "mark meta meta open";
 }
 .debt-row > .sale-main {
   display: contents;
@@ -2626,6 +2630,12 @@ section.credits.customer-card {
   font-size: 18px;
 }
 .customer-phone {
+  /* A finger's height under the number that calls, 44: its figures alone
+     were 19 high, on both phones (phones walk, 2026-12-26). The row keeps
+     its height, the mark's 48. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -5185,7 +5195,7 @@ span.cash-difference > .difference-sign {
     bottom / calc(100% - 16px) 1px no-repeat;
 }
 /* Two letters before its text: the hairline from the text's edge, 68. */
-.list-block .sale-row:has(> .debt-mark) {
+.list-block .sale-row.with-mark {
   background-position: left 68px bottom;
   background-size: calc(100% - 68px) 1px;
 }
@@ -6713,8 +6723,10 @@ button.money-place-open {
   column-gap: 6px;
 }
 /* Nothing after the figure — nothing owed, unread, read — the chevron by
-   the figure's line (review). */
-.money-store-columns .money-cell:not(:has(.money-after)) {
+   the figure's line (review). Said by the cell (`no-after`), not asked of
+   it by `:has()`, which an Android web view before 105 does not know
+   (2026-12-26). */
+.money-store-columns .money-cell.no-after {
   grid-template-areas:
     "name name"
     "before before"

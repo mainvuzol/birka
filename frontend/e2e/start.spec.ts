@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, quiet, test } from "./fixtures";
 import type { Page, Route } from "@playwright/test";
 
 /**
@@ -230,4 +230,165 @@ test("an iPhone on iOS 15, whose Safari has no `AbortSignal.timeout`: the app op
   // No journey ends with a request in the air.
   await page.unroute(`${BUILT}/api/v1/**`);
   await Promise.all(held.map((route) => route.abort().catch(() => undefined)));
+});
+
+/** The page as it stands so many seconds after it opened: its words come by
+ * its styles' own clocks. */
+const stoodFor = (page: Page, seconds: number): Promise<void> =>
+  page.evaluate((ms) => {
+    for (const drawn of document.getAnimations()) {
+      drawn.pause();
+      drawn.currentTime = ms;
+    }
+  }, seconds * 1000);
+
+test("the page's own script still on its way, not lost: the paper and the words never wait for it", async ({
+  page,
+}) => {
+  // Neither answered nor refused, as on a slow line: a script the page
+  // waited for held all of it, white and wordless, until it came
+  // (2026-12-26).
+  const script = await hold(page, "/assets/start-*.js");
+  const code = await hold(page, "/assets/index-*.js");
+  await page.goto(BUILT, { waitUntil: "commit" });
+  await expect(page.getByText(LOADING)).toBeAttached();
+  expect(
+    await page.evaluate(() => [
+      getComputedStyle(document.documentElement).backgroundColor,
+      document.documentElement.dataset.start ?? null,
+      document.documentElement.dataset.theme ?? null,
+    ]),
+  ).toEqual(["rgb(236, 237, 231)", null, null]);
+  await stoodFor(page, 2);
+  await expect(page.getByText(LOADING)).toBeHidden();
+  await stoodFor(page, 19);
+  await expect(page.getByText(LOADING)).toBeVisible();
+  await expect(page.getByText(NOT_ARRIVED)).toBeHidden();
+  await stoodFor(page, 20.1);
+  await expect(page.getByText(NOT_ARRIVED)).toBeVisible();
+  await expect(page.getByText(PAPER)).toBeVisible();
+  script();
+  code();
+  await expect(door(page)).toBeVisible();
+});
+
+for (const [phone, telegram, bg, paper, ink, plate] of [
+  [
+    "light",
+    "dark",
+    "#1c1c1d",
+    "rgb(13, 14, 10)",
+    "rgb(241, 242, 234)",
+    "rgb(51, 40, 10)",
+  ],
+  [
+    "dark",
+    "light",
+    "#ffffff",
+    "rgb(236, 237, 231)",
+    "rgb(21, 23, 15)",
+    "rgb(250, 238, 203)",
+  ],
+] as const)
+  test(`a ${telegram} Telegram on a ${phone} phone, the app's code still coming: the page is Telegram's, its outage plate too, and stays so once the app is here`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: phone });
+    await page.route(`${BUILT}/api/v1/**`, (route) =>
+      route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR" } }),
+    );
+    const code = await hold(page, "/assets/index-*.js");
+    const data = new URLSearchParams({
+      auth_date: "1",
+      user: `{"id":1,"first_name":"Олена"}`,
+      hash: "0".repeat(64),
+    }).toString();
+    await page.goto(
+      `${BUILT}/#${new URLSearchParams({
+        tgWebAppData: data,
+        tgWebAppThemeParams: JSON.stringify({ bg_color: bg }),
+      }).toString()}`,
+      { waitUntil: "commit" },
+    );
+    await expect(page.getByText(LOADING)).toBeAttached();
+    const looks = (): Promise<(string | null)[]> =>
+      page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const plate = document.querySelector(".not-loaded-paper");
+        return [
+          document.documentElement.dataset.theme ?? null,
+          root.backgroundColor,
+          root.color,
+          plate && getComputedStyle(plate).backgroundColor,
+        ];
+      });
+    await expect.poll(looks).toEqual([telegram, paper, ink, plate]);
+    code();
+    await expect(
+      page.getByRole("button", { name: "Спробувати ще раз" }),
+    ).toBeVisible();
+    expect((await looks())[0]).toBe(telegram);
+    await quiet(page);
+  });
+
+test("the phone's own scheme outside Telegram: a launch without Telegram's data names no theme", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const code = await hold(page, "/assets/index-*.js");
+  await page.goto(
+    `${BUILT}/#${new URLSearchParams({
+      tgWebAppThemeParams: JSON.stringify({ bg_color: "#ffffff" }),
+    }).toString()}`,
+    { waitUntil: "commit" },
+  );
+  await expect(page.getByText(LOADING)).toBeAttached();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.start))
+    .toBe("wait");
+  expect(
+    await page.evaluate(() => [
+      document.documentElement.dataset.theme ?? null,
+      getComputedStyle(document.documentElement).backgroundColor,
+    ]),
+  ).toEqual([null, "rgb(13, 14, 10)"]);
+  code();
+  await expect(door(page)).toBeVisible();
+});
+
+test("every rule of the built styles is one the oldest web view served can read (Chrome 93, Safari 15.4): no `:has()`, no container, layer, nesting or newer colour, a newer unit only as the stand-in for Telegram's own height", async ({
+  request,
+}) => {
+  const html = await (await request.get(BUILT)).text();
+  const href = /<link rel="stylesheet"[^>]*href="([^"]+\.css)"/.exec(html);
+  expect(href, "the page names its styles").not.toBeNull();
+  const css = await (await request.get(`${BUILT}${href?.[1] ?? ""}`)).text();
+  expect(css.length).toBeGreaterThan(50_000);
+  // A selector an engine does not know drops its whole rule: an Android
+  // web view before 105 lost four layouts to `:has()` (2026-12-26).
+  for (const [newer, since] of [
+    [/:has\(/, "`:has()`: Chrome 105"],
+    [/@container\b/, "container queries: Chrome 105, Safari 16"],
+    [/@layer\b/, "layers: Chrome 99"],
+    [/@scope\b|@starting-style\b/, "Chrome 117 and later"],
+    [/[{;]\s*&/, "nesting: Chrome 112, Safari 16.5"],
+    [/\b(color-mix|light-dark|oklch|oklab|lch|lab)\(/, "newer colours"],
+    [/@media[^{]*[<>]/, "ranges in a media query: Chrome 104, Safari 16.4"],
+    [/[;{](translate|rotate|scale):/, "transforms by themselves: Chrome 104"],
+    [/\d(cq[whib]|cqmin|cqmax|r?lh)\b/, "container and line units"],
+    [/text-wrap:|overflow(-[xy])?:clip|subgrid/, "Safari 16 and later"],
+  ] as const)
+    expect(newer.exec(css)?.[0] ?? null, since).toBeNull();
+  // The small, large and dynamic heights (Chrome 108): only where Telegram's
+  // own height stands before them, which Telegram always gives.
+  for (const use of css.match(/[^;{}]*\d[dsl]v[hw]\b[^;{}]*/g) ?? [])
+    expect(use).toMatch(
+      /^[^;{}]*var\(--tg-viewport-stable-height,\s*100dvh\)[^;{}]*$/,
+    );
+  // A mask and a selection kept from the finger, with Safari's own names
+  // beside the plain ones.
+  expect(css.match(/-webkit-mask:/g)?.length ?? 0).toBeGreaterThanOrEqual(
+    css.match(/[;{]mask:/g)?.length ?? 0,
+  );
+  expect(css).toMatch(/-webkit-user-select:/);
 });

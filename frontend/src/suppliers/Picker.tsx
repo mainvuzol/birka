@@ -18,6 +18,7 @@ import { Icon } from "@/shared/Icon";
 import { SendingLine } from "@/shared/Sending";
 import { SearchField } from "@/shared/SearchField";
 import { Sheet } from "@/shared/Sheet";
+import { useTallSheet } from "@/shared/tallSheet";
 import { buzz, buzzRefusal } from "@/shared/telegram";
 import { enterGoes } from "@/shared/enter";
 import type { Supplier } from "./types";
@@ -192,6 +193,9 @@ function SupplierList({
 }): JSX.Element {
   const field = useRef<HTMLInputElement>(null);
   const found = matching(suppliers.data ?? [], query);
+  // Its sheet one height, rows found or not: its own, or «Як надійшов»,
+  // where it opens in place.
+  useTallSheet();
   return (
     <div className="supplier-list">
       <SearchField

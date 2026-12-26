@@ -1,0 +1,81 @@
+Measured on every screen walked: its width, anything past the edge, any text cut, any text under 12 px, the drawn face of the display font.
+
+iPhone 17, iOS 27.0, owner, light
+  screens 36 · viewport 402×428, 402×454, 402×756 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: ['span.tray-what Лоран шоколад 70.0 см · M'] · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone 17, iOS 27.0, owner, dark
+  screens 36 · viewport 402×428, 402×454, 402×756 · theme dark
+  past the edge: 0 · wider than the screen: 0 · cut: ['span.tray-what Лоран шоколад 70.0 см · M'] · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone 17, iOS 27.0, seller, light, keyboard up in fields
+  screens 8 · viewport 402×454 (keyboard up), 402×756 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone SE (3rd), iOS 27.0, owner, light
+  screens 36 · viewport 375×331, 375×356, 375×591 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: ['span.tray-what Лоран шоколад 70.0 см · M'] · under 12 px: ['span.sum-kop «,00» 11px']
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone SE (3rd), iOS 27.0, seller, dark, keyboard up in fields
+  screens 8 · viewport 375×356, 375×591 · theme dark
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17, web view 149, Pixel 9, owner, light
+  screens 36 · viewport 411×797 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17, owner, dark
+  screens 36 · viewport 411×797 · theme dark
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17 at 360×640, owner, light
+  screens 36 · viewport 360×509 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: ['span.tray-what Лоран шоколад 70.0 см · M'] · under 12 px: ['span.sum-kop «,00» 11px']
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17, seller, light
+  screens 8 · viewport 411×797 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17 on its side, owner, light
+  screens 9 · viewport 923×287 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+Android 17, the rewritten screens, after the fixes
+  screens 10 · viewport 411×797 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone 17, the supplier sheets, after the fixes
+  screens 5 · viewport 402×428, 402×756 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+
+iPhone 17, the phone's text at its largest step
+  screens 3 · viewport 402×756 · theme light
+  past the edge: 0 · wider than the screen: 0 · cut: none · under 12 px: none
+  display face: "Fira Sans Extra Condensed 800"
+Not a fault, as measured:
+- the tray's one line over a new order («У замовленні · 1 Лоран шоколад 70.…») ends in an ellipsis below 411 px: a summary by design, the tray opens to the whole of it;
+- «,00» of a large sum is 11 px on screens under 390 px: the styles' own step for narrow screens;
+- the switches («Продати / Повернути / Внесок», the periods, the lists' filters) are drawn 38 px high inside a track of 44: the tap reaches the track's edge (`.mode-switch button::after`).
+
+Sheets of the supplier's list, after the fix (height of the sheet / of the screen):
+- Android, «Як надійшов» before the list is opened: 574 / 797; with the list: 734 / 797; with nothing found: 734 / 797 (92 %).
+- iPhone, «Як надійшов» with the list: 696 / 756; the list's own sheet «Постачальник»: 696 / 756 (92 %).
+- Before the fix of the fix (the list's own sheet alone given the class): Android, «Як надійшов» 706 with the list and 734 with nothing found.
+
+A cold open on a slow line (files over 8 kB held 9 s, the rest 0.9 s), Telegram dark, the phone light, Android:
+- before: the page white and wordless until its first script came (`shot` at about 3 s);
+- after, at about 3 s and 6 s: background rgb(13, 14, 10), data-theme dark, «Завантажуємо застосунок…» in sight, the phone's own scheme light; then the app.
+
+The phone's text at its largest step (iPhone, accessibility-extra-large): the page's root stays 16 px, the screens as before — the app does not follow the phone's text size.

@@ -695,7 +695,8 @@ interface Older {
 
 /** «Попередні» (spec §6.21): the day on the left, a knot each, what it
  * found and who finished it; the last three, and «+ ще N» for the rest of
- * those read; unfolded, «Показати ще» for the older ones. */
+ * those read — «Показати ще» in its place while older ones are unread, N
+ * then not being all of them; unfolded, «Показати ще» for the older ones. */
 function History({
   store,
   token,
@@ -802,7 +803,12 @@ function History({
             unfoldTo(HISTORY);
           }}
         >
-          + ще {finished.length - HISTORY}
+          {/* Its number only when it is all of them: with older ones still
+              unread, «+ ще 17» said seventeen were left where there were
+              more (design check, 2026-12-26). */}
+          {older.more
+            ? "Показати ще"
+            : `+ ще ${String(finished.length - HISTORY)}`}
         </button>
       ) : older.error !== null ? (
         // Its page alone asked again, never «Показати ще» beside it.

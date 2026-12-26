@@ -13,6 +13,7 @@ import {
   expectStub,
   fillLine,
   fromPaper,
+  grn,
   haptics,
   namedFromPaper,
   paperSheet,
@@ -5948,6 +5949,7 @@ test.describe("10. a kept operation the phone settles says what became of it", (
       answer: { id: randomUUID() },
       check: null,
       what: "Підрахунок",
+      line: `Підрахунок ${grn("2000.00")}`,
       done: "Підрахунок записано один раз",
       nothing: "Підрахунок",
       right: "закривати касу",
@@ -5972,6 +5974,7 @@ test.describe("10. a kept operation the phone settles says what became of it", (
       answer: { id: randomUUID() },
       check: null,
       what: "Видачу",
+      line: `Видача ${grn("150.00")} · Витрати`,
       done: "Видачу записано один раз",
       nothing: "Видачу",
       right: "записувати витрати з каси",
@@ -6165,6 +6168,24 @@ test.describe("10. a kept operation the phone settles says what became of it", (
             }),
           ).toBeVisible();
           expect(await stored()).not.toBeNull();
+          // Its plate over the screen names which one waits and for how
+          // much, where the attempt holds it: its own screen is shut
+          // (design check, 2026-12-26).
+          if (away)
+            await expect(
+              page
+                .locator("section.notice")
+                .filter({
+                  has: page.getByRole("heading", {
+                    name: `${kept.what} ще не підтверджено`,
+                    exact: true,
+                  }),
+                })
+                .locator("p")
+                .first(),
+            ).toHaveText(
+              `${"line" in kept ? `${kept.line}. ` : ""}Невідомо, чи записано цю операцію. Перевірте результат — двічі її не запишуть.`,
+            );
         }
         await expect(page.getByText(/Немає доступу/)).toHaveCount(0);
       });

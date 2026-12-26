@@ -1,0 +1,21 @@
+// serve.mjs <port> — the built app as the production server (infra/Caddyfile) sends it:
+// /assets kept for a year, the page asked for every time, the same policy line; /api to the local API.
+// SLOW=<ms> holds every file of /assets that long, as a phone's line would.
+import http from "node:http"; import { readFileSync, existsSync, statSync } from "node:fs"; import { join, extname, normalize } from "node:path";
+const ROOT = process.env.ROOT || "$REPO/frontend/dist", PORT = Number(process.argv[2] || 5478), API = 58042; let SLOW = Number(process.env.SLOW || 0);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
+const CSP = /Content-Security-Policy "([^"]+)"/.exec(readFileSync("$REPO/infra/Caddyfile", "utf8"))[1];
+const all = { "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" };
+http.createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (path === "/__slow") { SLOW = Number(new URL(req.url, "http://x").searchParams.get("ms") || 0); res.writeHead(200, { "Content-Type": "text/plain" }); return res.end(String(SLOW)); }
+  if (path.startsWith("/api/")) { const p = http.request({ host: "127.0.0.1", port: API, path: req.url, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${API}` } }, (r) => { res.writeHead(r.statusCode, { ...r.headers, ...all, "cache-control": "no-store" }); r.pipe(res); }); p.on("error", () => { res.writeHead(502, all); res.end(); }); return req.pipe(p); }
+  if (path === "/internal" || path.startsWith("/internal/")) { res.writeHead(404, all); return res.end(); }
+  let file = normalize(join(ROOT, path)); if (!file.startsWith(ROOT)) { res.writeHead(403, all); return res.end(); }
+  const isFile = existsSync(file) && statSync(file).isFile();
+  if (path.startsWith("/assets/")) { if (!isFile) { res.writeHead(404, all); return res.end(); } const send = () => { res.writeHead(200, { ...all, "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable", "Content-Length": statSync(file).size }); res.end(readFileSync(file)); }; return SLOW ? setTimeout(send, SLOW) : send(); }
+  if (!isFile) file = join(ROOT, "index.html");
+  const st = statSync(file), tag = `"${st.size}-${Math.round(st.mtimeMs)}"`;
+  if (req.headers["if-none-match"] === tag) { res.writeHead(304, { ...all, ETag: tag, "Cache-Control": "no-cache" }); return res.end(); }
+  res.writeHead(200, { ...all, "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-cache", ETag: tag }); res.end(readFileSync(file));
+}).listen(PORT, "127.0.0.1", () => console.log(`serving ${ROOT} on ${PORT}, slow ${SLOW}`));
