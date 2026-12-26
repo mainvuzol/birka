@@ -9,7 +9,9 @@
 > ([why](phone-keyboards-safari-nightly-2026-12-23-report.md)): until that day
 > nothing Telegram on a phone sends reached the app. Part 6 added on
 > 2026-12-26 ([why](both-phones-design-2026-12-26-report.md)): tried in
-> stand-ins for Telegram's window only.
+> stand-ins for Telegram's window only. Its last row came the same day
+> ([why](old-android-ways-2026-12-26-report.md)): an old Android engine was
+> run in an emulator, not on a shop's phone.
 > Our readings, not the owner's words: what the stopwatch counts in part 1,
 > and that a second device adds its file to the same list (part 3).
 > A filled card goes back to the developer. Print from the line below.
@@ -161,6 +163,7 @@
 | Там, де зв’язок слабкий, відкрити Бірку | не білий екран: колір паперу, за кілька секунд — «Завантажуємо застосунок…», потім Бірка | | |
 | У налаштуваннях телефона поставити найбільший розмір літер, відкрити «Продаж» і «Гроші» | нічого не обрізано й не виходить за край | | |
 | «Продаж», покласти річ у кошик, повернути телефон на бік | екран лишився вертикальним | | |
+| На найстарішому Android у магазині, який давно не оновлювали: відкрити Бірку, «Продаж», покласти річ у кошик, відкрити кошик | Бірка відкрилась; кошик піднявся знизу; рядки, кнопки й літери на місці | | — |
 
 Чи стали літери в Бірці більшими після четвертого рядка, ми не знаємо:
 запишіть.

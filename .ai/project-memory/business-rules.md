@@ -6491,7 +6491,9 @@ the same journal with the same body; every sum is the server's.
     «Зараховано {сума}», the sum of the set-offs standing; a chevron. The
     whole row opens the return.
   - Under the rows «Позичене й під реалізацію ›» and «Список
-    постачальників ›».
+    постачальників ›». (Since 2026-12-26 over the rows, under the
+    supplier's field — see «Built — 2026-12-26: the ways of the supplier
+    pages».)
   - Nothing to show (spec §6.28): the blank mark, «Цей магазин ще нічого не
     повертав постачальникам.», or with a supplier chosen «Постачальнику
     «{Назва}» цей магазин ще нічого не повертав.» (decided here: the task
@@ -12961,3 +12963,29 @@ approve"). No rule of the shops changes; the owner's words are as they were.
 - **Drafts, to read by the owner:** «Завантажуємо застосунок…» and the two
   texts for an old phone ([owner pack](redesign/2026-11-19-owner-pack.md)
   № 116; `frontend/index.html`).
+
+## Built — 2026-12-26: the ways of «Постачальникам» stand over the returns
+
+The user picked it in chat, of three offered after #333: "Both in one
+batch — Walk an old Android web view, fix findings, and move the ways",
+the way named as "Show the supplier lists' ways at once, above the list".
+It is the design check's P2-2
+([ТЗ](redesign/2026-12-26-redesign-tz-audit-since-1128.md)). No rule of the
+shops, no right and no word changes; only where two rows stand.
+- **«Постачальникам»:** «Позичене й під реалізацію ›» and «Список
+  постачальників ›» are one block between the supplier's field and the
+  returns. They are there before the returns are read and while another
+  supplier's are read, and do not move when those come.
+- Until now they stood under the returns (stage 2), and from 2026-12-25 were
+  hidden while the returns were read, so that they did not jump under a
+  finger. Hidden, they were gone at every change of the supplier, and for up
+  to 20 seconds with a silent server.
+- **«Накладні» is not changed, and waits for the user's word.** The pick
+  named both pages. Built so, «Накладні магазинів, що не працюють ›» over
+  the total took the third invoice off a 390×844 screen — and «the total and
+  three tags fit over the menu on a 390×844 phone» was decided at stage 2
+  (above, «As a filter»), the filter's name hidden to make it so. One
+  decision would undo the other, and neither is ours to drop: the row stays
+  under the invoices, hidden while they are read, as since 2026-12-25.
+- Not changed either: «Гроші», whose places depend on what the shop owes,
+  and the ways under a search's results.

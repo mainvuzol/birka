@@ -506,7 +506,7 @@ test("unsold borrowed jackets go back to their supplier for nothing", async ({
       .getByRole("list", { name: "Повернення постачальникам" })
       .getByRole("button", { name: new RegExp(`^${supplier.name} `) }),
   ).toContainText(`${coat.model} графіт, M × 2`);
-  // «Позичене й під реалізацію ›» under the returns, «← Постачальникам»
+  // «Позичене й під реалізацію ›» over the returns, «← Постачальникам»
   // back.
   await page
     .locator(".supplier-ways")

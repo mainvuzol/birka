@@ -1,0 +1,17 @@
+#!/bin/zsh
+# The old Android web view's walks after the owner's light one: the supplier pages, the screens of the
+# rewritten rules, the supplier's sheet, a seller, the dark theme, then a small phone (360 × 640).
+cd ~/.cache/birka-runtime/phone-host; export PATH=/usr/local/bin:$PATH DEV=emulator-5584
+A=~/Library/Android/sdk/platform-tools/adb
+O=$(cat walk/owner.txt); S=$(cat walk/seller.txt)
+for v in old-ways old-fixed old-picker old-seller old-dark old-small old-small-ways; do rm -rf walk/$v; done
+node walk.mjs android old-ways $O light ways.steps > walk/old-ways.log 2>&1
+node walk.mjs android old-fixed $O light fixed.steps > walk/old-fixed.log 2>&1
+node walk.mjs android old-picker $O light picker.steps > walk/old-picker.log 2>&1
+node walk.mjs android old-seller $S light seller.steps > walk/old-seller.log 2>&1
+node walk.mjs android old-dark $O dark owner.steps > walk/old-dark.log 2>&1
+$A -s $DEV shell wm size 720x1280; $A -s $DEV shell wm density 320; sleep 4
+node walk.mjs android old-small $O light owner.steps > walk/old-small.log 2>&1
+node walk.mjs android old-small-ways $O dark ways.steps > walk/old-small-ways.log 2>&1
+$A -s $DEV shell wm size reset; $A -s $DEV shell wm density reset
+echo done > walk/queue-old.done

@@ -4,6 +4,7 @@ import {
   basketSheet,
   newList,
   openStore,
+  pickSupplier,
   receiveModel,
   receiveWay,
   section,
@@ -704,33 +705,103 @@ test("a delivery: «Як надійшов» comes under the models found once th
   await expect(model).toBeVisible();
 });
 
-for (const [who, name, asked, under] of [
-  [
-    "the returns to suppliers",
-    "Постачальникам",
-    /\/supplier-returns\?/,
-    "Список постачальників",
-  ],
-  [
-    "the invoices",
-    "Накладні",
-    /\/supplier-invoices\?/,
-    "Накладні магазинів, що не працюють",
-  ],
-] as const)
-  test(`${who}: «${under}» comes under them once they are read`, async ({
-    page,
-  }) => {
-    const read = await late(page, asked);
-    await page.goto(launch(fixture.owner_telegram_user_id));
-    await openStore(page, "Основний MAIN");
-    read.hold();
-    await section(page, name);
-    await expect.poll(read.held).toBeGreaterThan(0);
-    const way = page.getByRole("button", { name: under });
-    await expect(way).toHaveCount(0);
-    await stays(page, read.free, way, []);
+test("the returns to suppliers: «Список постачальників» stands over them, under the supplier's field — there while they are read, and where it stood once they are and with another supplier chosen", async ({
+  page,
+}) => {
+  const asked = /\/supplier-returns\?/;
+  const over = "Список постачальників";
+  // One supplier to choose, and nothing of theirs.
+  const supplier = {
+    id: randomUUID(),
+    name: "Текстиль-Контакт, фабрика верхнього одягу",
+    phone: null,
+  };
+  await page.route(
+    (url) => url.pathname.endsWith("/api/v1/suppliers"),
+    (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: [supplier] })
+        : route.fallback(),
+  );
+  await page.route(
+    (url) =>
+      asked.test(url.pathname + url.search) &&
+      url.searchParams.has("supplier_id"),
+    (route) => route.fulfill({ json: { items: [], has_more: false } }),
+  );
+  const first = await late(page, asked);
+  await page.goto(launch(fixture.owner_telegram_user_id));
+  await openStore(page, "Основний MAIN");
+  first.hold();
+  await section(page, "Постачальникам");
+  await expect.poll(first.held).toBeGreaterThan(0);
+  const reading = page.getByText("Завантажуємо повернення…");
+  const way = page.getByRole("button", { name: over });
+  const top = async (): Promise<number> => (await way.boundingBox())?.y ?? -1;
+  // Not yet read: the ways are there, both, and take a finger.
+  await expect(reading).toHaveCount(1);
+  await expect(way).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Позичене й під реалізацію" }),
+  ).toBeVisible();
+  await way.click({ trial: true });
+  const stood = await top();
+  // The filter's own field, whatever a supplier is named.
+  const filter = page.locator(".supplier-returns > .supplier-picker");
+  expect(stood, "under the supplier's field").toBeGreaterThan(
+    (await filter.boundingBox())?.y ?? Infinity,
+  );
+  // Read: where it stood, and over what was read.
+  first.free();
+  await expect(reading).toHaveCount(0);
+  expect(Math.abs((await top()) - stood), "once read").toBeLessThanOrEqual(1);
+  // Another supplier, read anew — the key of the read is the supplier, and
+  // nothing of the old read is kept: there meanwhile, where it stood.
+  const second = await late(page, /[?&]supplier_id=/);
+  second.hold();
+  await pickSupplier(page, supplier.name, { of: filter });
+  await expect.poll(second.held).toBeGreaterThan(0);
+  await expect(reading).toHaveCount(1);
+  await expect(way).toBeVisible();
+  expect(
+    Math.abs((await top()) - stood),
+    "while another supplier's are read",
+  ).toBeLessThanOrEqual(1);
+  second.free();
+  await expect(reading).toHaveCount(0);
+  expect(
+    Math.abs((await top()) - stood),
+    "with another supplier's read",
+  ).toBeLessThanOrEqual(1);
+  // Nothing of theirs: the blank mark's words, under the ways.
+  const none = page.getByText(/цей магазин ще нічого не повертав\.$/);
+  await expect(none).toBeVisible();
+  expect((await none.boundingBox())?.y ?? -1, "over what is read").toBeGreaterThan(
+    stood,
+  );
+  // And it leads where it says.
+  await way.click();
+  await expect(page.getByRole("heading", { name: over })).toBeVisible();
+});
+
+// «Накладні» keeps its way under the invoices: over them it would take the
+// third tag off a 390 × 844 screen, where the total and three were decided
+// to fit (2026-12-26; the place is the user's to choose).
+test("the invoices: «Накладні магазинів, що не працюють» comes under them once they are read", async ({
+  page,
+}) => {
+  const read = await late(page, /\/supplier-invoices\?/);
+  await page.goto(launch(fixture.owner_telegram_user_id));
+  await openStore(page, "Основний MAIN");
+  read.hold();
+  await section(page, "Накладні");
+  await expect.poll(read.held).toBeGreaterThan(0);
+  const way = page.getByRole("button", {
+    name: "Накладні магазинів, що не працюють",
   });
+  await expect(way).toHaveCount(0);
+  await stays(page, read.free, way, []);
+});
 
 test("a return: «Шукати там» comes under the sales once they are read, at every search", async ({
   page,

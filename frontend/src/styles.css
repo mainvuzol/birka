@@ -7648,8 +7648,10 @@ p.receive-place {
 .return-row .sale-marks {
   margin: 2px 0 0;
 }
+/* The ways over the returns, under the filter (design check 2026-12-26,
+   P2-2): 16 to the returns. */
 .supplier-ways {
-  margin-top: 16px;
+  margin: 0 0 16px;
 }
 /* One return: its goods in ink, a line each; what the supplier counted and
    the way to its invoice; «Скасувати повернення» quiet at the bottom. */
