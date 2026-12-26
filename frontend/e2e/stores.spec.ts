@@ -7,6 +7,7 @@ import {
   expectWarningPlate,
   expectSheetCancel,
   expectTextLink,
+  lose,
   menu,
   more,
   openStore,
@@ -985,8 +986,7 @@ test("a change kept on the phone asks before Бірка closes, never while its 
       first = false;
       // Held on its way, then taken by the server, its answer lost.
       await gate;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   try {
@@ -1037,8 +1037,7 @@ test("a change whose answer is lost is resent unchanged, and done once", async (
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   try {

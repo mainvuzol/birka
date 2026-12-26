@@ -7,6 +7,7 @@ import {
   more,
   openStore,
   paperSheet,
+  quiet,
   rowNamed,
   toTill,
   section,
@@ -16,7 +17,7 @@ import {
   tillWays,
   TAP_TAKES_CURSOR,
 } from "./fixtures";
-import type { Locator, Page, Request } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -1169,26 +1170,11 @@ interface Server {
  * phone has seen it lost. Any answer of the server's own is its return.
  */
 async function tillAfterOutage(page: Page): Promise<Server> {
-  let going = 0;
-  const api = (request: Request): boolean => request.url().includes("/api/v1/");
-  page.on("request", (request) => {
-    if (api(request)) going += 1;
-  });
-  for (const over of ["requestfinished", "requestfailed"] as const)
-    page.on(over as "requestfinished", (request) => {
-      if (api(request)) going -= 1;
-    });
   const server: Server = {
     down: false,
     lost: async () => {
-      // Nothing in flight, nor asked by what came: an answer sent before the
-      // outage would be its end. Never the page's «networkidle»: once idle,
-      // it is idle for good (3 of 30 failed on a busy laptop, 2026-12-23).
-      await expect(async () => {
-        expect(going).toBe(0);
-        await page.waitForTimeout(150);
-        expect(going).toBe(0);
-      }).toPass();
+      // An answer sent before the outage would be its end.
+      await quiet(page);
       server.down = true;
     },
   };

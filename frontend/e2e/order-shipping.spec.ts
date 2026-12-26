@@ -2,6 +2,7 @@ import {
   test,
   expect,
   fillLine,
+  lose,
   openStore,
   section,
   tapSize,
@@ -611,8 +612,7 @@ test("a correction whose answer is lost is resent unchanged", async ({
     commands.push(route.request().postDataJSON());
     if (commands.length === 1) {
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else await route.continue();
   });
   await enter(page);

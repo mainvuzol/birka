@@ -96,6 +96,23 @@ function modelsOf(items: StockOption[]): Model[] {
   return [...byModel.values()];
 }
 
+/** The model as chosen, each of its sizes with what is free as read last: a
+ * model taken off a list being read again said what was free before, for
+ * good (2026-12-25). A size not read now proves nothing, and stays. */
+function asRead(model: Model, items: StockOption[]): Model {
+  return {
+    ...model,
+    sizes: model.sizes.map(
+      (size) =>
+        items.find(
+          (item) =>
+            item.product_variant_id === model.variantId &&
+            item.size_id === size.size_id,
+        ) ?? size,
+    ),
+  };
+}
+
 /**
  * «Повернути постачальнику» (stage 2, money task list, P0-4), after
  * «Прийшов товар» (spec S24): the warehouse as chips — said in a line when
@@ -156,8 +173,10 @@ export function NewReturn({
     query,
     enabled: warehouse !== undefined,
   });
-  const found = modelsOf((stock.data?.pages ?? []).flatMap((p) => p.items));
-  const [model, setModel] = useState<Model | null>(null);
+  const items = (stock.data?.pages ?? []).flatMap((p) => p.items);
+  const found = modelsOf(items);
+  const [chosen, setModel] = useState<Model | null>(null);
+  const model = chosen && asRead(chosen, items);
   // The chosen model's units of each size, by the size's id.
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [list, setList] = useState<Listed[]>([]);
@@ -192,7 +211,7 @@ export function NewReturn({
     focusNext.current = null;
     if (next === "model") modelName.current?.focus();
     else if (next === "search") search.current?.focus();
-  }, [model]);
+  }, [chosen]);
 
   function chooseModel(next: Model | null): void {
     // A model found and taken, felt as «Прийшов товар»'s choices; put away,

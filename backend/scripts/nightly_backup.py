@@ -232,8 +232,8 @@ def recipients_from(value: str | None) -> list[str]:
 
 
 async def encrypt(archive: Path, recipients: list[str]) -> Path:
-    """`archive.age`, readable only with a recipient's private key; then the
-    plaintext goes. Written beside it first, so a failure leaves the plaintext."""
+    """`archive.age`, readable only with a recipient's private key. Written
+    beside it first, so a failure leaves only the plaintext."""
     sealed = archive.with_name(archive.name + ".age")
     partial = archive.with_name(f".{archive.name}.age.partial")
     arguments = [argument for recipient in recipients for argument in ("--recipient", recipient)]
@@ -254,6 +254,29 @@ async def encrypt(archive: Path, recipients: list[str]) -> Path:
         partial.unlink()
         raise ToolError("age wrote an empty file")
     partial.rename(sealed)
+    return sealed
+
+
+async def seal(archive: Path, manifest: dict[str, Any], recipients: list[str]) -> Path:
+    """The night's archive encrypted, its manifest naming the encrypted one,
+    and only then the plaintext gone.
+
+    A night may stop between any two of these, with its server. Whatever is
+    there then, the manifest names an archive that is whole: were the
+    plaintext to go first, the next nights would call this one damaged and
+    tell the owner to delete it (review, 2026-12-25).
+    """
+    sealed = await encrypt(archive, recipients)
+    manifest.update(
+        encrypted_archive=sealed.name,
+        encrypted_sha256=sha256(sealed),
+        encrypted_bytes=sealed.stat().st_size,
+        recipients=recipients,
+    )
+    path = archive.with_suffix(".json")
+    written = path.with_name(f".{path.name}.partial")
+    written.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True))
+    written.rename(path)
     archive.unlink()
     return sealed
 
@@ -415,21 +438,12 @@ async def _night(
     # A key that is no key was said above: nothing is encrypted to it.
     if recipients and key_error is None:
         try:
-            sealed = await encrypt(archive, recipients)
+            sealed = await seal(archive, manifest, recipients)
         except (ToolError, OSError) as error:
             problems.append(
                 {"step": "encrypt", "detail": f"encryption failed, the plaintext is kept: {error}"}
             )
         else:
-            manifest.update(
-                encrypted_archive=sealed.name,
-                encrypted_sha256=sha256(sealed),
-                encrypted_bytes=sealed.stat().st_size,
-                recipients=recipients,
-            )
-            (out / f"{stem}.json").write_text(
-                json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True)
-            )
             result["archive"] = sealed.name
             result["bytes"] = manifest["encrypted_bytes"]
     elif not allow_plaintext and key_error is None:

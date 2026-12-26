@@ -305,6 +305,8 @@ def test_the_domains_records(server: PretendServer) -> None:
         ("BIRKA_APP_DB_PASSWORD", PASSWORD, "are the same"),
         ("BIRKA_SESSION_SECRET", "", "BIRKA_SESSION_SECRET is empty"),
         ("BIRKA_SESSION_SECRET", "too-short", "the API will not start"),
+        ("BIRKA_SESSION_SECRET", "short # made by openssl rand -base64 48", "only a part of it"),
+        ("BIRKA_SESSION_SECRET", "ab$cd" * 10, "only a part of it"),
         ("BIRKA_TELEGRAM_BOT_TOKEN", "", "@BotFather gives it"),
         ("BIRKA_TELEGRAM_BOT_TOKEN", "@birka_bot", "is not a bot's token"),
         ("BIRKA_BACKUP_AGE_RECIPIENTS", "", "every nightly backup would fail"),

@@ -487,8 +487,13 @@ export function Returns({
           </>
         )}
         {/* Under the results, what was typed kept (owner decision,
-            2026-10-17, В3 (а)); nothing found, inside the blank tag. */}
-        {offerElsewhere && !nothingFound && offer}
+            2026-10-17, В3 (а)), once they are read; nothing found, inside
+            the blank tag. */}
+        {offerElsewhere &&
+          !nothingFound &&
+          !sales.isLoading &&
+          !sales.isPlaceholderData &&
+          offer}
       </section>
     </>
   );

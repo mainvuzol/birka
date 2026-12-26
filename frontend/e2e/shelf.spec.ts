@@ -6,6 +6,7 @@ import {
   expectStub,
   fillLine,
   haptics,
+  lose,
   menu,
   more,
   openStore,
@@ -315,8 +316,7 @@ test("an empty shelf whose answer was lost is checked, and not recorded twice; k
     if (calls === 0) {
       calls += 1;
       // Recorded on the server, and the answer lost on the way back.
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (lost) await route.abort("failed");
     else {
       calls += 1;
@@ -446,8 +446,7 @@ test("inside Telegram «Продажу немає» is felt as a sale is: the sh
   await page.route("**/api/v1/shelf-shortages", async (route) => {
     calls += 1;
     if (calls === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (lost) await route.abort("failed");
     else await route.continue();
   });

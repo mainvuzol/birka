@@ -9,6 +9,7 @@ import {
   feels,
   holdReads,
   listWay,
+  lose,
   loseOnce,
   rejectList,
   removePart,
@@ -2183,8 +2184,7 @@ test("a list typed is kept on the phone, and saved once when its answer is lost"
     calls += 1;
     if (calls === 1) {
       // Saved on the server, and the answer lost on the way back.
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else await route.continue();
   });
   await noListWaits(page, fixture.location_id);

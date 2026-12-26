@@ -737,9 +737,9 @@ function InvoiceList({
             )}
           </>
         )}
-        {makes && (
+        {makes && !invoices.isPending && (
           // A row in a block of its own, the set's chevron 16 (audit
-          // 2026-11-13, money P2-4).
+          // 2026-11-13, money P2-4), once the invoices over it are read.
           <div className="list-block invoice-elsewhere-block">
             <button
               type="button"

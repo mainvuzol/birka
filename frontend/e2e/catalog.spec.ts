@@ -1,4 +1,5 @@
 import {
+  alone,
   expectFieldLine,
   expectFieldSaidWrong,
   expectListMore,
@@ -13,6 +14,7 @@ import {
   haptics,
   leaveNewModel,
   listRow,
+  lose,
   more,
   newModelSheet,
   openStore,
@@ -400,8 +402,7 @@ test("lost proposal response survives reopening with the same UUID", async ({
       (route.request().postDataJSON() as { decision_id: string }).decision_id,
     );
     if (ids.length === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else await route.continue();
   });
   await sheet.getByRole("button", { name: "Далі", exact: true }).click();
@@ -475,8 +476,7 @@ test("a proposal kept on the phone is felt once, a warning; its later checks, lo
     }
     posts += 1;
     if (posts === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (lost) await route.abort("failed");
     else await route.continue();
   });
@@ -693,8 +693,7 @@ test("a proposal kept on the phone asks before Бірка closes, never while it
     posts += 1;
     if (posts === 1) {
       await gate;
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else await route.continue();
   });
   const sent = page.waitForRequest(
@@ -967,8 +966,7 @@ test("lost alias-feedback response reuses the same evidence UUID after reopening
         (route.request().postDataJSON() as { feedback_id: string }).feedback_id,
       );
       if (ids.length === 1) {
-        await route.fetch();
-        await route.abort("failed");
+        await lose(route);
       } else await route.continue();
     },
   );
@@ -1038,8 +1036,7 @@ test("uncertain catalog operation remains recoverable after access denial", asyn
     if (route.request().method() === "POST") {
       requests += 1;
       if (requests === 1) {
-        await route.fetch();
-        await route.abort("failed");
+        await lose(route);
         return;
       }
     }
@@ -1078,8 +1075,7 @@ test("a catalogue operation kept when its right goes opens its screen, is checke
     if (route.request().method() === "POST") {
       posts += 1;
       if (posts === 1) {
-        await route.fetch();
-        await route.abort("failed");
+        await lose(route);
         return;
       }
     }
@@ -1152,8 +1148,7 @@ test("a catalogue operation kept on its own screen stands under «Перевір
     }
     posts += 1;
     if (posts === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (answer === "lose") await route.abort("failed");
     else if (answer === "refuse")
       await route.fulfill({
@@ -1259,8 +1254,10 @@ test("create a reviewed product and recover a lost response without duplication"
       const response = await route.fetch();
       expect(response.status()).toBe(200);
       results.push((await response.json()) as (typeof results)[number]);
-      if (commands.length === 1) await route.abort("failed");
-      else await route.fulfill({ response });
+      if (commands.length === 1) {
+        await alone(route);
+        await route.abort("failed");
+      } else await route.fulfill({ response });
     },
   );
   await addModel(sheet).click();
@@ -1759,6 +1756,7 @@ test("lost product rejection can be explicitly cancelled without leaving blocked
     async (route) => {
       const response = await route.fetch();
       expect(response.status()).toBe(409);
+      await alone(route);
       await route.abort("failed");
     },
   );
@@ -1832,8 +1830,7 @@ test("an unfinished creation cancelled from «Створити нову» on a p
   await context.route(
     "**/api/v1/catalog/match-decisions/*/create-product",
     async (route) => {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     },
   );
   await addModel(making).click();

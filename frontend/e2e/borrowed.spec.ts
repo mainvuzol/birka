@@ -5,6 +5,7 @@ import {
   dockOnMenu,
   expectHeldLook,
   expectSignLink,
+  lose,
   more,
   openStore,
   pickSupplier,
@@ -719,8 +720,7 @@ test("a «Продано» whose answer is lost is resent unchanged, and counted
     if (first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await openAs(page, hanna);
@@ -806,8 +806,7 @@ test("inside Telegram a «Продано» kept on the phone asks before Бір�
       first = false;
       // Held on its way, then taken by the server, its answer lost.
       await gate;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await openAs(page, hanna, undefined, true);
@@ -853,8 +852,7 @@ test("a return of borrowed goods whose answer is lost is «Позичене»'s:
   await page.route("**/api/v1/supplier-returns", async (route) => {
     if (route.request().method() === "POST" && first) {
       first = false;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await openAs(page, hanna);

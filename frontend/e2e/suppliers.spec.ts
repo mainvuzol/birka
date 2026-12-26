@@ -11,6 +11,7 @@ import {
   expectHeldLook,
   expectListBlock,
   expectResultHeading,
+  lose,
   more,
   openStore,
   ownStub,
@@ -1199,8 +1200,7 @@ test("inside Telegram a return kept on the phone asks before Бірка closes o
     if (route.request().method() === "POST" && first) {
       first = false;
       // The server takes it; the answer never arrives.
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await openAs(page, hanna, undefined, "8.0");
@@ -1676,6 +1676,70 @@ test("a return refused as more than is free marks the line the server named with
   ]);
 });
 
+test("a model found again while the warehouse is read again says what is free once it is read, and goes back so (2026-12-25)", async ({
+  page,
+}) => {
+  const coat = await received(page, hanna, fixture.network_centre_store_id, 3, [
+    "M",
+  ]);
+  await newReturn(page);
+  await addOne(page, `Поки ${randomUUID().slice(0, 6)}`, returnForm(page));
+  await chooseModel(page, coat);
+  await tapMore(page, "M", 3);
+  // Meanwhile two go back from another phone: one is free.
+  const meanwhile = await page.request.post("/api/v1/supplier-returns", {
+    headers: await headersOf(page, hanna),
+    data: {
+      command_id: randomUUID(),
+      store_id: fixture.network_centre_store_id,
+      location_id: fixture.network_shared_location_id,
+      supplier_id: await aSupplier(page, `Інший ${randomUUID().slice(0, 6)}`),
+      lines: [
+        { product_variant_id: coat.variant, size_id: coat.size, quantity: 2 },
+      ],
+      note: null,
+    },
+  });
+  expect(meanwhile.status()).toBe(201);
+  // The warehouse read again on a slow line, the list before it standing.
+  const answer = await holdReads(page, "catalog/stock-options");
+  const again = page.waitForRequest((r) => r.url().includes("/stock-options?"));
+  await sendBack(page, 3).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /^Вільного товару вже менше/ }),
+  ).toBeVisible();
+  await again;
+  await page
+    .getByRole("region", { name: "У поверненні" })
+    .getByRole("button", { name: `Прибрати ${coat.model} беж · M` })
+    .click();
+  await page
+    .getByRole("list", { name: "Товар на складі" })
+    .getByRole("button", { name: new RegExp(`^${coat.model}`) })
+    .click();
+  await expect(
+    page.getByRole("group", { name: "Розмір M, вільно 3", exact: true }),
+  ).toBeVisible();
+  answer();
+  const size = page.getByRole("group", {
+    name: "Розмір M, вільно 1",
+    exact: true,
+  });
+  await expect(size).toBeVisible();
+  await tapMore(page, "M", 1);
+  await expect(size.getByRole("button", { name: "Більше" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  const sent = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/supplier-returns") &&
+      r.request().method() === "POST",
+  );
+  await sendBack(page, 1).click();
+  expect((await sent).status()).toBe(201);
+});
+
 test("a supplier is never written twice: the one on the list is picked", async ({
   page,
 }) => {
@@ -2018,8 +2082,7 @@ test("a return whose answer is lost is resent unchanged, and takes the goods onc
       first = false;
       // The server takes it once let; the answer never arrives.
       await answered;
-      await route.fetch();
-      await route.abort("connectionreset");
+      await lose(route);
     } else await route.continue();
   });
   await newReturn(page);

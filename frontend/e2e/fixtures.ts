@@ -4,6 +4,7 @@ import type {
   BrowserContext,
   Locator,
   Page,
+  Request,
   Route,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -28,9 +29,13 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
   context: async ({ context, pageErrorsExpected }, use) => {
     const uncaught: string[] = [];
     const watch = (page: Page): void => {
+      onTheWay.set(page, asked(page));
       page.on("pageerror", (error) => {
         // Safari's engine alone names so a request cut by leaving the page.
-        if (/^Fetch API cannot load \S+ due to access control/.test(error.message))
+        // With its name: the driver cuts the words at their first colon, the
+        // address's own, and the message alone never matched (2026-12-25).
+        const said = `${error.name}:${error.message}`;
+        if (/^Fetch API cannot load \S+ due to access control/.test(said))
           return;
         uncaught.push(error.stack ?? error.message);
       });
@@ -53,14 +58,84 @@ export { expect } from "@playwright/test";
  * five seconds at most. In Safari's engine one the page let go is never
  * answered, and a journey that had passed ran into its own time limit
  * waiting for it (2026-12-23).
+ *
+ * One route of nobody's is put on at once: with none left, the first read
+ * answered takes the driver's hand off the others, and theirs then failed
+ * with «Route is already handled» — any journey ending on two reads could,
+ * now and then (2026-12-25).
  */
 export async function unrouted(
   ...routed: (Page | BrowserContext)[]
 ): Promise<void> {
   await Promise.race([
-    Promise.all(routed.map((each) => each.unrouteAll({ behavior: "wait" }))),
+    Promise.all(
+      routed.flatMap((each) => [
+        each.unrouteAll({ behavior: "wait" }),
+        each.route("**/nobody-asks-for-this", (route) => route.abort()),
+      ]),
+    ),
     new Promise((done) => setTimeout(done, 5_000)),
   ]);
+}
+
+/** What each page has asked for and not been answered yet. */
+const onTheWay = new WeakMap<Page, Set<Request>>();
+
+function asked(page: Page): Set<Request> {
+  const going = new Set<Request>();
+  page.on("request", (request) => {
+    // Another page opened: what this one asked for is let go.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      going.clear();
+    going.add(request);
+  });
+  const over = (request: Request): void => {
+    going.delete(request);
+  };
+  page.on("requestfinished", over);
+  page.on("requestfailed", over);
+  return going;
+}
+
+/**
+ * Nothing on its way, nor asked by what came: before a journey takes the
+ * server away, or counts what is asked from then on. Never the page's own
+ * «networkidle»: once idle, it is idle for good, and the wait is none (3 of
+ * 30 failed on a busy laptop, 2026-12-23).
+ */
+export async function quiet(page: Page): Promise<void> {
+  await still(() => onTheWay.get(page)?.size ?? 0, 10_000);
+}
+
+async function still(going: () => number, timeout: number): Promise<void> {
+  await expect(async () => {
+    expect(going()).toBe(0);
+    await new Promise((done) => setTimeout(done, 150));
+    expect(going()).toBe(0);
+  }).toPass({ timeout });
+}
+
+/**
+ * What `route` asks is the last thing on its way: to be lost after all else
+ * was answered. An answer that comes after a loss is the server back, and
+ * the phone takes away the words of the outage, or asks again by itself
+ * (ADR-0013 §4.3), before the journey looks or presses (2026-12-25). What a
+ * journey itself holds back is not waited for long.
+ */
+export async function alone(route: Route): Promise<void> {
+  const own = route.request();
+  const going = onTheWay.get(own.frame().page());
+  await still(
+    () => [...(going ?? [])].filter((each) => each !== own).length,
+    3_000,
+  ).catch(() => undefined);
+}
+
+/** The server did what `route` asks, and its answer was lost. */
+export async function lose(route: Route): Promise<void> {
+  await route.fetch();
+  await alone(route);
+  await route.abort("failed");
 }
 
 /** A tapped button takes the cursor everywhere but in Safari. */
@@ -687,6 +762,7 @@ export async function loseOnce(
     // request answered as lost, never hanging, and says why.
     try {
       if (reached) await route.fetch();
+      await alone(route);
     } finally {
       if (how === "network") await route.abort("failed");
       else

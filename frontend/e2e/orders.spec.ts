@@ -4,8 +4,10 @@ import {
   basketDone,
   basketSheet,
   fillLine,
+  lose,
   menu,
   openStore,
+  quiet,
   section,
   tapSize,
   waitsFor,
@@ -242,8 +244,7 @@ test("lost committed response survives reopening and reuses the same command", a
     const body = route.request().postDataJSON() as { command_id: string };
     commands.push(body.command_id);
     if (commands.length === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else await route.continue();
   });
   await page.getByRole("button", { name: "Замовити та зарезервувати" }).click();
@@ -318,8 +319,7 @@ test("a kept order its check cannot settle opens on «Замовлення», no
     commands.push(body.command_id);
     if (answered) await route.continue();
     else {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
       lost += 1;
     }
   });
@@ -354,7 +354,7 @@ test("a kept order its check cannot settle opens on «Замовлення», no
   // have the order checked by itself before the tap — «Сьогодні»'s reads
   // at entry among them, its stocktakes once the warehouses have answered
   // («Усе на бірці» task list, P0-6).
-  await reopened.waitForLoadState("networkidle");
+  await quiet(reopened);
   answered = true;
   await retry.click();
   await expect(reopened.locator(".order-number")).toBeVisible();
@@ -473,8 +473,7 @@ test("uncertain command stays blocked after access denial, then reconciles", asy
     );
     attempts += 1;
     if (attempts === 1) {
-      await route.fetch();
-      await route.abort("failed");
+      await lose(route);
     } else if (answer === "lose") await route.abort("failed");
     else if (answer === "deny")
       await route.fulfill({
