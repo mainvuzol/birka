@@ -1,0 +1,41 @@
+"""Mutants of the lint's guard against what the oldest phones lack: each must
+make the lint fail on the four files that prove it. Sources are restored."""
+import io, os, shutil, subprocess, sys
+FRONT = sys.argv[1]
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+FILES = ["src/shared/old-phones.proof.tsx", "src/shared/Sheet.tsx", "src/shared/press.ts", "src/shared/timeout.ts"]
+MUTANTS = [
+    ("no-globals", "eslint.config.js", '''        ...each(lacks.names).map(([name, missing]) => ({
+          name,
+          message: lacking(name, missing),
+        })),''', ""),
+    ("no-pairs", "eslint.config.js", "...each(lacks.pairs).map(", "...[].map("),
+    ("no-window-forms", "eslint.config.js", '["window", "globalThis", "self"].map(', "[].map("),
+    ("no-members", "eslint.config.js", "...each(lacks.members).map(", "...[].map("),
+    ("no-handlers", "eslint.config.js", '''        ...each(lacks.events).map(([event, missing]) => ({
+          property: `on${event}`,''', '''        ...[].map(([event, missing]) => ({
+          property: `on${event}`,'''),
+    ("no-events", "eslint.config.js", '''  ...each(lacks.events).map(([event, missing]) => ({
+    selector: `CallExpression''', '''  ...[].map(([event, missing]) => ({
+    selector: `CallExpression'''),
+    ("no-react-events", "eslint.config.js", "...Object.entries(lacks.reactEvents).map(", "...[].map("),
+    ("no-attributes", "eslint.config.js", "...each(lacks.attributes).flatMap(", "...[].flatMap("),
+    ("no-made", "eslint.config.js", "...each(lacks.made).map(", "...[].map("),
+    ("the-other-list-takes-its-place", "eslint.config.js", '''        "error",
+        ...lackingSyntax,
+        {''', '''        "error",
+        {'''),
+    ("names-list-emptied", "eslint.old-phones.js", '  "Chrome 98": "structuredClone",\n', ""),
+]
+for name, path, old, new in MUTANTS:
+    full = os.path.join(FRONT, path)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(path)))
+    text = io.open(full, encoding="utf-8").read()
+    assert text.count(old) == 1, (name, text.count(old))
+    io.open(full, "w", encoding="utf-8").write(text.replace(old, new))
+    try:
+        run = subprocess.run(["npx", "eslint", "--max-warnings", "0", *FILES], cwd=FRONT, capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(path)), full)
+    lines = [l.strip() for l in run.stdout.splitlines() if " error " in l or " warning " in l]
+    print("%s: exit %d  %s" % (name, run.returncode, (lines[0][:150] if lines else run.stdout.strip()[-150:] or run.stderr.strip()[-150:])))

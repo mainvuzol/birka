@@ -1,0 +1,7 @@
+#!/bin/zsh
+# The state the journey failed in on 2026-12-26: the files that ran before it, then the journey alone, no fresh seed between.
+H=<runtime>/helpers
+zsh $H/e2e-fresh.sh | tail -1
+zsh $H/e2e-run.sh 'e2e/borrowed\.spec\.ts' 'e2e/csp\.spec\.ts' 'e2e/design-system\.spec\.ts' 'e2e/money\.spec\.ts' 'e2e/order-shipping\.spec\.ts' 'e2e/outside-text\.spec\.ts' 2>&1 | grep -E "^\s+[0-9]+\) |passed|failed|flaky" | tail -4 | cut -c1-200
+echo "--- the journey, after them:"
+zsh $H/e2e-run.sh 'e2e/steady\.spec\.ts' -g "Шукати там" 2>&1 | grep -E "^\s+[0-9]+\) |Error:|moved|passed|failed|flaky|\+ |\- " | head -14 | cut -c1-220

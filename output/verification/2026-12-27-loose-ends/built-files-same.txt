@@ -1,0 +1,11 @@
+Every file of the build made from main's sources (7376ae4) and from this branch's, 2026-12-27: SHA-256, the same in both.
+
+ed4f06847bcf82c39c88a6e2495ea591801f2182b0fa29498f1f33123956c40e  ./assets/fira-sans-extra-condensed-800-DBFsi_ZQ.woff2
+1c70a67ba78709763b60e03ae9e8cae3e5eb520d965952d0b574f1902fb41d09  ./assets/icons-CF9EQfZk.js
+9b38ad1f78514d5916653824f016094bdc591ef25fa2817ad8c9bc7d015c8e43  ./assets/index-DLZViBsw.css
+0a3dc89e60d53365a1b9f81f1b6ee1a13e14608ae56eed83ac7ee780341c352f  ./assets/index-OFy8Mjmj.js
+75f0a647f22159f129827056eef4a81a0d698809fd75dcec418987a518755b65  ./assets/parts-DzmAyz4k.js
+7a1c0346b11423c38dcbc809c9d58e8fe4ec9729b5485a68ba43b83bcbff0a89  ./assets/rolldown-runtime-Dl_DZoUm.js
+8294be9944ff01edd0662cb7100d1eba014ace9bed2cd14b286484ffa4ff57cd  ./assets/start-8294be99.js
+19892c5c1a03520e394cbf36574877b9d18878cfac4e2958a6883b3b8ec185ba  ./assets/vendor-B0ymgURC.js
+9147d4c83f0307244d440d0852811df06ae5dbf69ca9a96c7c6810e46e89138f  ./index.html

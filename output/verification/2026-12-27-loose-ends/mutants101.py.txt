@@ -1,0 +1,25 @@
+"""Mutants for the journey that holds the lists' floor to the build's: each
+must make it fail. Sources are restored."""
+import io, os, shutil, subprocess
+FRONT = "<repo>/frontend"
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+def swap(old, new):
+    def mutate(text):
+        assert text.count(old) == 1, (old, text.count(old))
+        return text.replace(old, new)
+    return mutate
+for name, path, mutate in [
+    ("the build moved to a newer Chrome alone", "vite.config.ts", swap('"chrome93"]', '"chrome95"]')),
+    ("the lists made for a newer iOS alone", "eslint.old-phones.js", swap('ios: "15.4"', 'ios: "16.4"')),
+]:
+    full = os.path.join(FRONT, path)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(path)))
+    text = io.open(full, encoding="utf-8").read()
+    io.open(full, "w", encoding="utf-8").write(mutate(text))
+    try:
+        run = subprocess.run(["zsh", os.path.expanduser("<runtime>/helpers/e2e-run.sh"), "e2e/start\\.spec\\.ts", "-g", "made for the floor"], capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(path)), full)
+    out = run.stdout + run.stderr
+    verdict = [l.strip() for l in out.splitlines() if " passed" in l or " failed" in l]
+    print("%s: %s" % (name, " ".join(verdict)[:60]))

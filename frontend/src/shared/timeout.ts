@@ -5,8 +5,9 @@
  * phone at all (2026-12-23).
  */
 export function timeoutSignal(ms: number): AbortSignal {
-  // The types know only newer browsers.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // The types know only newer browsers, and the lint only older ones: asked
+  // here before it is called.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-restricted-properties
   if (AbortSignal.timeout) return AbortSignal.timeout(ms);
   const limit = new AbortController();
   window.setTimeout(() => {

@@ -86,6 +86,7 @@ export function Sheet({
     const node = sheet.current;
     if (node === null) return;
     const root = document.getElementById("root");
+    // eslint-disable-next-line no-restricted-syntax -- `INERT` asked above: what follows stands in where an engine takes it and does nothing.
     root?.setAttribute("inert", "");
     open.push(node);
     // Where `inert` does nothing: the reader is kept off the screen by

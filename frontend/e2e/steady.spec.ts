@@ -803,20 +803,76 @@ test("the invoices: «Накладні магазинів, що не працю�
   await stays(page, read.free, way, []);
 });
 
+/** A sale as `GET /sales` lists it, `ago` minutes old, `back` of its one
+ * coat come back already. */
+const soldOnce = (name: string, ago: number, back = 0): object => ({
+  id: randomUUID(),
+  store_id: fixture.store_id,
+  store_name: "Основний",
+  sold_at: new Date(Date.now() - ago * 60_000).toISOString(),
+  currency_code: "UAH",
+  total: "3000.00",
+  paid_in_parts: false,
+  outage: null,
+  items: [
+    {
+      id: randomUUID(),
+      display_name: name,
+      size: "M",
+      source_location_id: fixture.till_location_id,
+      quantity: 1,
+      final_unit_price: "3000.00",
+      line_total: "3000.00",
+      refunded: back,
+      back_to_sold_from: true,
+    },
+  ],
+});
+
 test("a return: «Шукати там» comes under the sales once they are read, at every search", async ({
   page,
 }) => {
+  // The store's sales are the journey's own, and the search finds the same
+  // three: only the offer is new once it is read. By the server's own
+  // lists the journey stood on what other files had sold that day — on a
+  // fresh seed nothing, the offer inside the blank tag and no sale over it;
+  // after a file that sold «Лоран», a sale at another place in the search's
+  // answer, taken for a row the offer had moved (2026-12-26).
+  const sales = [
+    soldOnce("Лоран шоколад", 5),
+    soldOnce("Лоран графіт", 25),
+    // All come back: a row that is no button, the last over the offer.
+    soldOnce("Лоран шоколад", 45, 1),
+  ];
+  await page.route(/\/api\/v1\/sales\?/, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: { sales, has_more: false } })
+      : route.fallback(),
+  );
   const read = await late(page, /\/sales\?.*q=/);
   await page.goto(launch());
   await openStore(page, "Основний MAIN");
   await toTill(page);
   await page.getByRole("button", { name: "Повернути", exact: true }).click();
+  const pressed = page.getByRole("button", {
+    name: /^Оформити повернення: Лоран /,
+  });
+  await expect(pressed).toHaveCount(2);
+  const first = (await pressed.first().getAttribute("aria-label")) ?? "";
   read.hold();
   const there = page.getByRole("button", { name: "Шукати там" });
   await page.getByRole("searchbox", { name: "Що повертають?" }).fill("Лоран");
   await expect.poll(read.held).toBeGreaterThan(0);
   await expect(there).toHaveCount(0);
-  await stays(page, read.free, there, []);
+  // The sales stand while they are looked for, and where they stood after.
+  await stays(page, read.free, there, [first]);
+  await expect(pressed).toHaveCount(2);
+  // Under the last of them.
+  const last = await page.locator("main .sale-row").last().boundingBox();
+  expect(last, "the sale all come back").not.toBeNull();
+  expect((await there.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(
+    (last?.y ?? 0) + (last?.height ?? 0) - 1,
+  );
 });
 
 test("suppliers looked for: the search stands as they come and at every letter", async ({

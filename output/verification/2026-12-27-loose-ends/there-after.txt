@@ -1,0 +1,6 @@
+READY
+  82 passed (2.4m)
+--- the journey, after them:
+  1 passed (2.7s)
+--- and the files this batch touched, on the same state:
+  55 passed (57.6s)
