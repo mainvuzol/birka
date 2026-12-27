@@ -61,7 +61,7 @@ const NEAR = new RegExp(
 const OWN =
   /^(Array|String|Object|Promise|Map|Set|WeakMap|WeakSet|Intl(\.\w+)?|JSON|Math|Number|Date|RegExp|Error|Symbol|ArrayBuffer|TypedArray|Iterator|DataView)$/;
 // A member's name alone says nothing of whose it is. These are the app's own
-// words too, or any object's, and are left to the reader of the change.
+// words too, or any object's, and are told by whose they are (`owned`).
 const OWN_WORDS = new Set(
   "role bytes command name estimate pseudo lang content width variant direction repeat check body values size reason font filter rel alpha switch capture blocking assign delay".split(
     " ",
@@ -435,9 +435,10 @@ const head = `// The web's names an engine the app is served to lacks: not to be
 // \`members\`: a member by its name alone, where no engine has that name on
 // anything else. \`events\`: what \`addEventListener\` would wait for in vain.
 // \`attributes\`: what an element takes and does nothing by. \`made\`: what
-// \`new\` cannot make there. \`unguarded\`: a member whose name is a common
-// word, or is some other object's too — the lint cannot tell these from the
-// app's own, and a reader has to.
+// \`new\` cannot make there. \`owned\`: a member whose name is a common
+// word, or is some other object's too — told by whose it is, the owner and
+// the member said together: the lint asks the compiler for the owner's type
+// (eslint.old-phones.rule.js).
 //
 // Looked at: the page's own objects and what a page of forms and lists
 // reaches for. Not: sound, video, 3D, payments, devices, workers — the way
@@ -452,7 +453,7 @@ const text = [
   block("attributes", attributes),
   `// React's names for those events.\nexport const reactEvents = {\n${reactEvents.join("\n")}\n};`,
   block("made", made),
-  block("unguarded", left),
+  block("owned", left),
   `// The language's own newer methods. The compiler's ES2022 keeps them out of
 // the app's code, and the lint has no need of them; nothing keeps them out
 // of a library's, and the built files are read for these and for all the
@@ -461,7 +462,7 @@ const text = [
 ].join("\n\n");
 writeFileSync("eslint.old-phones.js", `${text}\n`);
 const tables =
-  "names pairs members events attributes reactEvents made unguarded language";
+  "names pairs members events attributes reactEvents made owned language";
 writeFileSync(
   "eslint.old-phones.d.ts",
   `// Made with eslint.old-phones.js, for the journey that reads the built\n// files by the same lists.\n${tables

@@ -1,0 +1,32 @@
+mutants102.py — the rule that tells a member by whose it is; each must fail the lint:
+
+the-rule-switched-off: exit 1  6 errors  39:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+the-list-emptied: exit 1  6 errors  39:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+what-a-type-is-built-on-not-asked: exit 1  2 errors  41:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+the-owner-not-asked: exit 1  4 errors  32:12  error  Request.body: not on every phone served (Chrome 105; the floor is Chrome 93 and iOS 15.4). Check
+the-app's-own-type-taken-for-the-web's: exit 1  1 errors  56:36  error  Selection.direction: not on every phone served (Chrome 137, iOS 17; the floor is Chrome 93 and i
+one-of-several-not-taken-apart: exit 1  2 errors  43:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+a-type-left-open-not-asked: exit 1  2 errors  49:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+what-is-taken-out-by-name-not-read: exit 1  2 errors  45:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+a-name-in-quotes-not-read: exit 1  2 errors  47:3  error  Unused eslint-disable directive (no problems were reported from 'old-phones/member-of')
+
+mutants103.py — the page that asks once more for a lost navigation; each must fail e2e/fixtures.spec.ts:
+
+no-page-is-made-patient: 1 failed 1 passed (1.7s)
+never-asked-again: 1 failed 1 passed (1.9s)
+any-failure-asked-again: 1 failed 1 passed (1.9s)
+asked-until-it-opens: 1 failed 1 passed (1.9s)
+
+mutants98.py (#335's eleven, in the evidence of 2026-12-27-loose-ends) — run again with the new rule in the config; each must fail the lint:
+
+no-globals: exit 1  23:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-globals')
+no-pairs: exit 1  27:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-properties')
+no-window-forms: exit 1  25:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-properties')
+no-members: exit 1  31:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-properties')
+no-handlers: exit 1  33:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-properties')
+no-events: exit 1  35:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-syntax')
+no-react-events: exit 1  64:7  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-syntax')
+no-attributes: exit 1  89:5  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-syntax')
+no-made: exit 1  37:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-syntax')
+the-other-list-takes-its-place: exit 1  89:5  error  Unused eslint-disable directive (no problems were reported from 'no-restricte
+names-list-emptied: exit 1  23:3  error  Unused eslint-disable directive (no problems were reported from 'no-restricted-globals')

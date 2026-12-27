@@ -1,0 +1,33 @@
+Run 2, 2026-12-27: the eight files that did not pass in run 1, awake, on the same seed as it stood
+(after every other file, and after their own first telling).
+
+started 23:02:25
+credits-list exit=0  35 passed (41.9s);
+credits-debt exit=0  66 passed (2.0m);
+correct exit=1  1 failed; 9 passed (31.0s);
+catalog exit=1  6 failed; 34 passed (3.8m);
+cash exit=1  1 failed; 13 passed (24.3s);
+cash-polish exit=0  13 passed (9.6s);
+cash-move-fix exit=0  22 passed (39.5s);
+backups exit=1  1 failed; 7 passed (10.8s);
+finished 23:10:57
+
+correct.spec.ts:444  goods the system holds none of are found on their own screen and counted from zero: inside Telegram five taps 
+      Error: expect(locator).toHaveCount(expected) failed  | Locator:  getByRole('dialog', { name: /Лоран шоколад.* · L$/ })
+catalog.spec.ts:165  explicit catalog choice and opt-in alias feedback through real API
+      Error: expect(locator).toHaveAttribute(expected) failed  | Locator: getByRole('dialog', { name: 'Нова модель' }).getByRole('button', { name: 'Це вона
+catalog.spec.ts:389  lost proposal response survives reopening with the same UUID
+      Error: expect(locator).toBeVisible() failed  | Locator: getByRole('button', { name: 'Це вона: Лоран шоколад 70 см', exact: true })
+catalog.spec.ts:719  catalog change rejects stale confirmation through real API
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:949  lost alias-feedback response reuses the same evidence UUID after reopening
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:998  copied decision from another store cannot be mutated by a scoped journal
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:2229  at 360 px a proposal is its own screen: its words large, the models offered with «Це вона», none chosen, «Підт
+      Test timeout of 30000ms exceeded.
+cash.spec.ts:992  a blocked store: only the network's owner counts and closes its day
+      Error: expect(locator).toHaveText(expected) failed  | Locator:  locator('.cash-context')
+backups.spec.ts:93  the owner is shown last night's failed copy, and why Telegram did not say so
+      Error: expect(locator).toHaveCount(expected) failed  | Locator:  locator('.nights > li')
+journeys that did not pass: 9 in 8 files so far

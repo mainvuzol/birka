@@ -81,7 +81,8 @@ main's, byte for byte: the changes in `src` are comments, and the proof
 file is never imported.
 
 **What this does not see** is in [known risks](known-risks.md): members
-named by a common word (22, listed in the file as `unguarded`), an argument
+named by a common word (22, listed in the file as `unguarded` then and
+`owned` since), an argument
 or an option an older engine does not take, a library's use judged once by
 a person, and MDN's own mistakes.
 
@@ -138,7 +139,9 @@ backend's integration tests (nothing of the server changed).
   was run on 2026-12-26, and what a phone runs has not changed since.
 - **The 22 `unguarded` members, and arguments and options.** A type-aware
   rule could tell `URLSearchParams.size` from a `Map`'s; it is a rule of
-  its own to write and keep.
+  its own to write and keep. *Written the same day: the list is `owned`
+  now, and the [next report](order-proof-names-2026-12-27-report.md) has
+  it. Arguments and options are still not read.*
 - **Why CI has passed «Шукати там» so far** was not looked into: which
   files share its part of the run, and in what order, kept the lists as
   the journey needed them.

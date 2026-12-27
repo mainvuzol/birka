@@ -1,0 +1,85 @@
+Run 3, 2026-12-27 23:23 to 00:08, awake throughout: 76 journey files, one at a time, in reverse
+alphabetical order on one fresh seed, with this batch's changes. 1 455 journeys passed, 1 failed.
+
+started 23:23:37
+today exit=0  45 passed (30.6s);
+today-search exit=0  12 passed (17.1s);
+till-two-warehouses exit=0  10 passed (12.6s);
+till-tray exit=0  15 passed (20.9s);
+till-taps exit=0  4 passed (4.9s);
+till-sold-today exit=0  5 passed (4.6s);
+till-shortage exit=0  16 passed (40.8s);
+till-sections exit=0  29 passed (22.1s);
+till-search exit=0  19 passed (34.9s);
+till-redesign exit=0  14 passed (21.0s);
+till-receipt exit=0  13 passed (18.7s);
+till-placeholders exit=0  6 passed (6.8s);
+till-money-words exit=0  5 passed (10.9s);
+till-first-days exit=0  6 passed (20.9s);
+till-cells exit=0  15 passed (14.1s);
+till-basket exit=0  12 passed (49.9s);
+telegram-rules exit=0  18 passed (25.7s);
+telegram-back exit=0  7 passed (7.8s);
+suppliers exit=0  24 passed (1.2m);
+suppliers-pages exit=0  7 passed (4.8s);
+supplier-invoices exit=0  38 passed (1.6m);
+stores exit=0  14 passed (33.2s);
+stocktake exit=0  17 passed (48.6s);
+stock exit=0  12 passed (8.3s);
+stock-elsewhere exit=0  2 passed (3.7s);
+steady exit=0  26 passed (23.4s);
+start exit=0  15 passed (12.1s);
+size exit=0  7 passed (19.1s);
+size-spelling exit=0  3 passed (10.9s);
+shelf exit=0  5 passed (19.9s);
+session exit=0  10 passed (12.5s);
+sales-report exit=0  12 passed (17.3s);
+sale exit=0  8 passed (19.0s);
+returns exit=0  10 passed (11.2s);
+returns-sale-screen exit=0  22 passed (22.8s);
+returns-list exit=0  16 passed (15.3s);
+returns-elsewhere exit=0  7 passed (11.2s);
+receive exit=0  25 passed (1.2m);
+price exit=0  12 passed (38.7s);
+person-limit exit=0  3 passed (6.1s);
+people exit=0  1 passed (2.5s);
+outside-text exit=0  1 passed (7.9s);
+outage exit=0  222 passed (3.9m);
+outage-mark-debts-returns exit=0  8 passed (28.1s);
+orders exit=0  12 passed (33.2s);
+orders-new exit=0  21 passed (32.1s);
+orders-list exit=0  27 passed (57.7s);
+orders-card exit=0  75 passed (2.5m);
+order-shipping exit=0  7 passed (35.4s);
+openings exit=0  20 passed (1.5m);
+openings-file exit=0  19 passed (2.1m);
+more-lines exit=0  4 passed (3.8s);
+money exit=0  23 passed (18.7s);
+models exit=0  42 passed (2.5m);
+model exit=0  14 passed (20.8s);
+goods-places exit=0  10 passed (12.7s);
+fixtures exit=0  2 passed (369ms);
+first-sign-in exit=0  5 passed (2.8s);
+failures exit=0  19 passed (12.6s);
+design-system exit=0  35 passed (31.6s);
+damaged exit=0  13 passed (27.8s);
+csp exit=0  2 passed (5.0s);
+credits exit=0  26 passed (1.9m);
+credits-list exit=0  35 passed (42.4s);
+credits-debt exit=0  66 passed (2.0m);
+correct exit=0  10 passed (25.8s);
+catalog exit=0  40 passed (1.7m);
+cash exit=0  14 passed (19.8s);
+cash-polish exit=0  13 passed (9.6s);
+cash-move-fix exit=0  22 passed (39.4s);
+cash-kept exit=0  23 passed (22.7s);
+cash-history exit=0  11 passed (10.3s);
+cash-correct exit=0  11 passed (9.7s);
+cash-close exit=0  35 passed (57.1s);
+borrowed exit=0  14 passed (38.4s);
+backups exit=1  1 failed; 7 passed (10.6s);
+finished 00:08:36
+
+backups.spec.ts:93  the owner is shown last night's failed copy, and why Telegram did not say so
+      Error: expect(locator).toHaveCount(expected) failed  | Locator:  locator('.nights > li')
+journeys that did not pass: 1 in 76 files so far

@@ -2363,11 +2363,16 @@ opened in iOS 27's own Safari on a simulator
 [Report](loose-ends-2026-12-27-report.md).
 
 - **The lint and the journey over the built files go by names, and a name
-  is not a use.** A member whose name is a common word is not refused:
+  is not a use.** ~~A member whose name is a common word is not refused:
   `URLSearchParams.size` (Chrome 113, iOS 17), `AbortSignal.reason`
   (Chrome 98), `Element.role` (Chrome 103), `Response.bytes`, and eighteen
   more, listed as `unguarded` in `frontend/eslint.old-phones.js`. A reader
-  of the change has to know them.
+  of the change has to know them.~~ In the app's code those twenty-two are
+  refused since the same day, told by whose they are: the lint asks the
+  compiler for the owner's type (the list is `owned` now;
+  `frontend/eslint.old-phones.rule.js`). In a library's built code they
+  are still not seen — there are no types there — nor is an attribute of
+  one element written in JSX (`<button command>`).
 - **Not read at all:** an argument or an option an older engine does not
   take (`abort(reason)` before Chrome 98, a newer option of `Intl`), a
   selector written in a script, and what an engine has and does otherwise.
@@ -2385,3 +2390,33 @@ opened in iOS 27's own Safari on a simulator
 - **The floor is written in two places** — `target` in `vite.config.ts`
   and the script that makes the lists. A journey fails when they part;
   nothing remakes the lists then but a person.
+
+## Journeys and the order they run in, and a catalogue past 200 models — 2026-12-27
+
+[Report](order-proof-names-2026-12-27-report.md).
+
+- **A catalogue of more than 200 models always has its candidates' list
+  cut.** The server ranks every model of the network against the words and
+  keeps 201 (`matching.py`, `_POOL_LIMIT`). Past 200 models every proposal
+  says «Список кандидатів обмежено. Не обирайте товар лише через схожість
+  назви.» and gives «Показано обмежену вибірку…» as its reason in place of
+  any other; a warning on every proposal warns of nothing. At 360×640 the
+  plate also puts the first model offered under the docked «Підтвердити».
+  Read in the code and seen on a database crowded by the journeys, not on
+  a shop's catalogue. Not changed: what the list should say then is the
+  owner's and the user's to weigh.
+- **A file sees what earlier files left, and the journeys were tried
+  against the opposite order once.** All files in reverse on one seed,
+  2026-12-27: six journeys of `catalog.spec.ts` leaned on a small
+  catalogue, and now do not. Nothing runs the journeys in another order
+  again by itself; a new journey that leans on the order is found the way
+  «Шукати там» was, by a file added before it.
+- **Some journeys cannot be told twice on one database**: «Оля»'s day at
+  «Каса» (a story in one piece), a blocked store's day, found goods. CI
+  gives every part a fresh database, so this bites only the night's run,
+  which tells a failed journey again: a failure inside «Оля»'s day fails
+  the night whatever it was. One cause is gone — a navigation Safari's
+  engine loses is asked for once more — the others are not.
+- **On the stand `backups.spec.ts`:93 fails** on a database seeded more
+  than once: every seed adds nights (14 for 3). CI's is seeded once.
+

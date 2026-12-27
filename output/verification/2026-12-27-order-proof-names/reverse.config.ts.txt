@@ -1,0 +1,11 @@
+// The repository's own config, with the two servers started once by the
+// runner and reused by every file's own invocation.
+import base from "<repo>/frontend/playwright.config.ts";
+
+export default {
+  ...base,
+  testDir: "<repo>/frontend/e2e",
+  webServer: (base.webServer as { reuseExistingServer: boolean }[]).map(
+    (server) => ({ ...server, reuseExistingServer: true }),
+  ),
+};
