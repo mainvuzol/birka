@@ -2345,8 +2345,8 @@ opened in iOS 27's own Safari on a simulator
   128 screens without a script error or a broken layout. 93 and 94, the
   build's floor, and a shop's own phone of that age were not run. The
   journey that reads the built styles knows ten things an old web view
-  cannot read, not every one a later CSS may bring; a later script feature
-  it does not read at all.
+  cannot read, not every one a later CSS may bring; ~~a later script feature
+  it does not read at all~~ (read since 2026-12-27, below).
 - **iOS 15.4 has still not been run.** Its image goes into the system's
   Xcode folders, which the work Mac's rule forbids.
 - **«Постачальникам»'s ways stand over the returns now,** by the user's
@@ -2357,3 +2357,31 @@ opened in iOS 27's own Safari on a simulator
   over the total it took the third invoice off a 390×844 screen, against
   stage 2's decision. It is gone at every change of the supplier, and for
   up to 20 seconds with a silent server, until the user chooses.
+
+## What the oldest phones lack, kept out of the scripts — 2026-12-27
+
+[Report](loose-ends-2026-12-27-report.md).
+
+- **The lint and the journey over the built files go by names, and a name
+  is not a use.** A member whose name is a common word is not refused:
+  `URLSearchParams.size` (Chrome 113, iOS 17), `AbortSignal.reason`
+  (Chrome 98), `Element.role` (Chrome 103), `Response.bytes`, and eighteen
+  more, listed as `unguarded` in `frontend/eslint.old-phones.js`. A reader
+  of the change has to know them.
+- **Not read at all:** an argument or an option an older engine does not
+  take (`abort(reason)` before Chrome 98, a newer option of `Intl`), a
+  selector written in a script, and what an engine has and does otherwise.
+  Only a run on that engine finds these; the one run so far is the web view
+  of 95 on 2026-12-26.
+- **A library's use is judged by a person, once.** The journey fails when a
+  built file names something new from the lists; whether the library asks
+  first is then read in its code and written beside the name. Nineteen
+  names stand so today, all React's.
+- **The lists are MDN's word and the compiler's, as they stood on
+  2026-12-27** (browser-compat-data 8.1.14). They are not remade by
+  themselves: `node scripts/old-phones.mjs` when the floor moves or the
+  compiler does. MDN's columns for the web views are thinner than for the
+  browsers, and a wrong «no» there refuses what works.
+- **The floor is written in two places** — `target` in `vite.config.ts`
+  and the script that makes the lists. A journey fails when they part;
+  nothing remakes the lists then but a person.

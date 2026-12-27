@@ -1,0 +1,36 @@
+"""Mutants of the journey that reads the built scripts: each must make it
+fail. Sources are restored. Run with the journeys' environment up."""
+import io, os, shutil, subprocess, sys
+FRONT = "<repo>/frontend"
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+SPEC = "e2e/start.spec.ts"
+MUTANTS = [
+    ("a-library's-name-not-known", SPEC, '''  reportError: "asked first: `typeof reportError`",\n''', ""),
+    ("our-own-name-not-known", SPEC, '''  ".showPicker": "shared/press.ts tries it; the `catch` is the phone with none",\n''', ""),
+    ("a-name-kept-that-no-file-holds", SPEC, '''const OURS: Record<string, string> = {\n''', '''const OURS: Record<string, string> = {\n  structuredClone: "kept by mistake",\n'''),
+    ("only-the-page's-own-files-read", SPEC, "    waiting.push(...named(code));\n", ""),
+    ("the-language's-own-not-read", SPEC, '''    ...language.filter(([name]) => name.startsWith(".")),\n''', ""),
+    ("the-language's-pairs-not-read", SPEC, '''    ...language.filter(([name]) => !name.startsWith(".")),\n''', ""),
+    ("a-word-in-quotes-read-as-a-use", SPEC, '''    `(?<![\\\\w$."'\\`])${plain(name)}(?![\\\\w$"'\\`])`;''', '''    `(?<![\\\\w$.])${plain(name)}(?![\\\\w$])`;'''),
+    ("another's-member-read-as-the-global", SPEC, '''    `(?<![\\\\w$."'\\`])${plain(name)}(?![\\\\w$"'\\`])`;''', '''    `(?<![\\\\w$"'\\`])${plain(name)}(?![\\\\w$"'\\`])`;'''),
+    ("the-app-uses-a-newer-global", "src/main.tsx", None, None),
+]
+for name, path, old, new in MUTANTS:
+    full = os.path.join(FRONT, path)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(path)))
+    text = io.open(full, encoding="utf-8").read()
+    if old is None:
+        # The app's own code names one: the built file holds it.
+        text = text + "\nif (typeof structuredClone === \"function\") structuredClone(1);\n"
+    else:
+        assert text.count(old) == 1, (name, text.count(old))
+        text = text.replace(old, new)
+    io.open(full, "w", encoding="utf-8").write(text)
+    try:
+        run = subprocess.run(["zsh", os.path.expanduser("<runtime>/helpers/e2e-run.sh"), "e2e/start\\.spec\\.ts", "-g", "every script of the built files"], capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(path)), full)
+    out = run.stdout + run.stderr
+    verdict = [l.strip() for l in out.splitlines() if " passed" in l or " failed" in l]
+    first = next((l.strip() for l in out.splitlines() if l.strip().startswith("Error:")), "")
+    print("%s: %s  %s" % (name, " ".join(verdict)[:40], first[:110]))

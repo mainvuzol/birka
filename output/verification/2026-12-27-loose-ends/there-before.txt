@@ -1,0 +1,14 @@
+READY
+  82 passed (2.4m)
+--- the journey, after them:
+  1) [mobile-chromium] › e2e/steady.spec.ts:806:1 › a return: «Шукати там» comes under the sales once they are read, at every search 
+    Error: moved under a finger
+    - Expected  - 1
+    + Received  + 6
+    - Array []
+    + Array [
+    +   Array [
+    +     "Оформити повернення: Лоран шоколад 70.0 см · M, 01:57",
+    +     419,
+    +   ],
+    + ]

@@ -1,0 +1,32 @@
+"""Mutants of the app for the «Шукати там» journey: each must make it fail.
+Sources are restored. Run with the journeys' environment up."""
+import io, os, shutil, subprocess
+FRONT = "<repo>/frontend"
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+PATH = "src/returns/Returns.tsx"
+OFFER = '''        {offerElsewhere &&
+          !nothingFound &&
+          !sales.isLoading &&
+          !sales.isPlaceholderData &&
+          offer}
+'''
+LIST = '''        {!searching ? null : sales.isPending ||'''
+def while_read(text):
+    assert text.count(OFFER) == 1
+    return text.replace(OFFER, OFFER.replace("          !sales.isPlaceholderData &&\n", ""))
+def over_the_sales(text):
+    assert text.count(OFFER) == 1 and text.count(LIST) == 1
+    return text.replace(OFFER, "").replace(LIST, OFFER + LIST)
+for name, mutate in [("offered-while-the-search-is-read", while_read), ("offered-over-the-sales", over_the_sales)]:
+    full = os.path.join(FRONT, PATH)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(PATH)))
+    text = io.open(full, encoding="utf-8").read()
+    io.open(full, "w", encoding="utf-8").write(mutate(text))
+    try:
+        run = subprocess.run(["zsh", os.path.expanduser("<runtime>/helpers/e2e-run.sh"), "e2e/steady\\.spec\\.ts", "-g", "Шукати там"], capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(PATH)), full)
+    out = run.stdout + run.stderr
+    verdict = [l.strip() for l in out.splitlines() if " passed" in l or " failed" in l]
+    first = next((l.strip() for l in out.splitlines() if l.strip().startswith("Error:")), "")
+    print("%s: %s  %s" % (name, " ".join(verdict)[:40], first[:110]))

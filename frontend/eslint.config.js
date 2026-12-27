@@ -1,8 +1,54 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import * as lacks from "./eslint.old-phones.js";
+
+// What an engine served lacks (eslint.old-phones.js), a name and what is
+// missing at a time.
+const each = (table) =>
+  Object.entries(table).flatMap(([missing, list]) =>
+    list.split(" ").map((name) => [name, missing]),
+  );
+const lacking = (what, missing) =>
+  `${what}: not on every phone served (${missing}; the floor is Chrome ${lacks.floor.chrome} and iOS ${lacks.floor.ios}). Check for it before it is used, as shared/timeout.ts does, and let that one line off by name, with the reason.`;
+// The same in the tree's own words: an event waited for, an attribute set,
+// a thing made.
+const lackingSyntax = [
+  ...each(lacks.events).map(([event, missing]) => ({
+    selector: `CallExpression[callee.property.name=/^(add|remove)EventListener$/] > Literal.arguments:first-child[value="${event}"]`,
+    message: lacking(`The event «${event}»`, missing),
+  })),
+  ...Object.entries(lacks.reactEvents).map(([prop, event]) => ({
+    selector: `JSXAttribute[name.name="${prop}"]`,
+    message: lacking(
+      `The event «${event}»`,
+      each(lacks.events).find(([name]) => name === event)?.[1] ?? "",
+    ),
+  })),
+  // An attribute an engine takes and does nothing by: `inert` held nothing
+  // back on an Android web view of 95 (2026-12-26). `popover`'s two
+  // companions go with it.
+  ...each(lacks.attributes).flatMap(([attribute, missing]) => [
+    {
+      selector: `JSXAttribute[name.name=/^${attribute}(Target|TargetAction)?$/]`,
+      message: lacking(`The attribute «${attribute}»`, missing),
+    },
+    {
+      selector: `CallExpression[callee.property.name=/^(set|toggle)Attribute$/] > Literal.arguments:first-child[value="${attribute}"]`,
+      message: lacking(`The attribute «${attribute}»`, missing),
+    },
+  ]),
+  ...each(lacks.made).map(([made, missing]) => ({
+    selector: `NewExpression[callee.name="${made}"]`,
+    message: lacking(`new ${made}()`, missing),
+  })),
+];
 
 export default tseslint.config(
   { ignores: ["dist", "node_modules"] },
+  // A line let off that had nothing to be let off: an error. A rule that
+  // stops seeing what it was written for is found so — src/shared/
+  // old-phones.proof.tsx stands on it.
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
   js.configs.recommended,
   {
     // Read by the phones that cannot read the bundle: a script as it stood
@@ -21,6 +67,11 @@ export default tseslint.config(
     },
   },
   {
+    // Run by hand, by Node: what the phones lack is read from MDN there.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { console: "readonly", fetch: "readonly" } },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     extends: [...tseslint.configs.strictTypeChecked],
     languageOptions: {
@@ -32,19 +83,46 @@ export default tseslint.config(
     },
   },
   {
-    // Newer than the oldest phones served (`target` in vite.config.ts); the
-    // compiler's own ES2022 keeps the language's newer methods out.
+    // Newer than the oldest phones served (`target` in vite.config.ts), or
+    // never in the web view a Mini App runs in. The compiler's own ES2022
+    // keeps the language's newer methods out; of the web's the compiler
+    // knows every one, whatever its age, and these lists stand in for it
+    // (eslint.old-phones.js, made from MDN's data). A member is known by its
+    // name alone, so a name that is anyone's word — `size`, `reason`, `role`
+    // — is not here: the file's list `unguarded` says which.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/shared/timeout.ts"],
     rules: {
-      "no-restricted-properties": [
+      "no-restricted-globals": [
         "error",
-        ...["timeout", "any"].map((property) => ({
-          object: "AbortSignal",
-          property,
-          message: "Not on iOS 15: shared/timeout.ts.",
+        ...each(lacks.names).map(([name, missing]) => ({
+          name,
+          message: lacking(name, missing),
         })),
       ],
+      "no-restricted-properties": [
+        "error",
+        ...each(lacks.pairs).map(([pair, missing]) => ({
+          object: pair.split(".")[0],
+          property: pair.split(".")[1],
+          message: lacking(pair, missing),
+        })),
+        ...each(lacks.names).flatMap(([name, missing]) =>
+          ["window", "globalThis", "self"].map((object) => ({
+            object,
+            property: name,
+            message: lacking(name, missing),
+          })),
+        ),
+        ...each(lacks.members).map(([property, missing]) => ({
+          property,
+          message: lacking(`.${property}`, missing),
+        })),
+        ...each(lacks.events).map(([event, missing]) => ({
+          property: `on${event}`,
+          message: lacking(`The event «${event}»`, missing),
+        })),
+      ],
+      "no-restricted-syntax": ["error", ...lackingSyntax],
     },
   },
   {
@@ -60,8 +138,11 @@ export default tseslint.config(
     files: ["src/**/*.tsx"],
     ignores: ["src/shared/Unread.tsx", "src/shared/Sticker.tsx"],
     rules: {
+      // One rule holds one list: what the phones lack is said again here,
+      // or this list would take its place.
       "no-restricted-syntax": [
         "error",
+        ...lackingSyntax,
         {
           selector:
             'JSXElement:has(> JSXOpeningElement:has(JSXAttribute[name.name="role"][value.value="alert"])):has(CallExpression[callee.name="readText"])',

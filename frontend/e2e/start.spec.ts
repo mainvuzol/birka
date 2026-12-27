@@ -1,5 +1,7 @@
 import { expect, quiet, test } from "./fixtures";
 import type { Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import * as lacks from "../eslint.old-phones.js";
 
 /**
  * The page before the app's own code (2026-12-23; src/start.js, index.html):
@@ -391,4 +393,174 @@ test("every rule of the built styles is one the oldest web view served can read 
     css.match(/[;{]mask:/g)?.length ?? 0,
   );
   expect(css).toMatch(/-webkit-user-select:/);
+});
+
+/** A name of the lists, as a rule would say it, and how a built file holds
+ * it: `structuredClone` alone, `URL.canParse`, `.checkVisibility`,
+ * `"scrollend"`, `new CSSStyleSheet`. A name inside quotes is a word, not a
+ * use — but an event's or an attribute's, which is a use only so. */
+function lacked(): Map<string, { read: RegExp; missing: string }> {
+  const each = (table: Record<string, string>): [string, string][] =>
+    Object.entries(table).flatMap(([missing, list]) =>
+      list.split(" ").map((name): [string, string] => [name, missing]),
+    );
+  const plain = (text: string): string =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const alone = (name: string): string =>
+    `(?<![\\w$."'\`])${plain(name)}(?![\\w$"'\`])`;
+  const after = (name: string): string => `${plain(name)}(?![\\w$])`;
+  const found = new Map<string, { read: RegExp; missing: string }>();
+  const add = (said: string, read: string, missing: string): void => {
+    found.set(said, { read: new RegExp(read), missing });
+  };
+  const language = each(lacks.language);
+  for (const [name, missing] of each(lacks.names))
+    add(
+      name,
+      `${alone(name)}|\\b(?:window|globalThis|self)\\.${after(name)}`,
+      missing,
+    );
+  for (const [pair, missing] of [
+    ...each(lacks.pairs),
+    ...language.filter(([name]) => !name.startsWith(".")),
+  ])
+    add(pair, alone(pair), missing);
+  for (const [member, missing] of [
+    ...each(lacks.members).map(([name, missing]): [string, string] => [
+      `.${name}`,
+      missing,
+    ]),
+    ...language.filter(([name]) => name.startsWith(".")),
+  ])
+    add(member, after(member), missing);
+  for (const [said, missing] of [
+    ...each(lacks.events),
+    ...each(lacks.attributes),
+  ])
+    add(`"${said}"`, `["'\`]${plain(said)}["'\`]`, missing);
+  for (const [event, missing] of each(lacks.events))
+    add(`.on${event}`, after(`.on${event}`), missing);
+  for (const [made, missing] of each(lacks.made))
+    add(`new ${made}`, `new ${after(made)}`, missing);
+  return found;
+}
+
+/** What the app's own files hold of those names, and why each is safe: the
+ * same uses the lint lets off by name. */
+const OURS: Record<string, string> = {
+  "AbortSignal.timeout": "shared/timeout.ts asks before it calls",
+  ".showPicker": "shared/press.ts tries it; the `catch` is the phone with none",
+  '"wheel"': "shared/press.ts: a mouse's, never waited for on a phone",
+  '"inert"': "shared/Sheet.tsx sets it and stands in where it does nothing",
+};
+/** And the libraries' — React's, all of them. A library is compiled by no
+ * rule of ours: a name it starts to use is found here, and looked at before
+ * it is added. */
+const THEIRS: Record<string, string> = {
+  reportError: "asked first: `typeof reportError`",
+  navigation: "asked first: `typeof navigation`",
+  ".movementX": "asked first: `'movementX' in event`",
+  ".movementY": "asked with `movementX`",
+  ".fetchPriority": "a hint handed on from a prop, lost without harm",
+  ".imageSizes": "the same, for a preloaded picture",
+  ".requestSubmit": "in an error's words, never called",
+  ".popover": "a prop read to know which events to listen for",
+  '"popover"': "the table of attributes",
+  '"inert"': "the table of attributes",
+  '"track"': "the tag, among those that hold nothing",
+  '"beforetoggle"': "the table of events: listened for, never needed",
+  '"scrollend"': "the table of events",
+  '"auxclick"': "the table of events",
+  '"contextmenu"': "the table of events",
+  '"selectstart"': "the table of events",
+  '"wheel"': "the table of events",
+  '"fullscreenchange"': "the table of events",
+  '"fullscreenerror"': "the table of events",
+};
+
+test("the lists of what the oldest phones lack were made for the floor the files are built for", () => {
+  // Three places say it: `target` in vite.config.ts, the script that makes
+  // the lists (scripts/old-phones.mjs), and through them the lint's words.
+  const config = readFileSync(
+    new URL("../vite.config.ts", import.meta.url),
+    "utf8",
+  );
+  const target = /\n\s+target: \[([^\]]+)\],/.exec(config)?.[1] ?? "";
+  expect(target.split(",").map((one) => one.trim())).toEqual([
+    `"ios${lacks.floor.ios}"`,
+    `"safari${lacks.floor.ios}"`,
+    `"chrome${lacks.floor.chrome}"`,
+  ]);
+});
+
+test("every script of the built files — the app's and its libraries' — names nothing the oldest phones served lack (Chrome 93, iOS 15.4) but what is known to ask first", async ({
+  request,
+}) => {
+  // Every file the page names, and every file those name: today the page
+  // names all six, and a part that came only when asked for would be named
+  // by a file alone.
+  const html = await (await request.get(BUILT)).text();
+  const files = new Map<string, string>();
+  const named = (text: string): string[] =>
+    [...text.matchAll(/(?:\/assets\/|\.\/)([\w.-]+\.js)\b/g)].map(
+      (match) => match[1] ?? "",
+    );
+  const waiting = named(html);
+  while (waiting.length > 0) {
+    const file = waiting.pop() ?? "";
+    if (files.has(file)) continue;
+    const answer = await request.get(`${BUILT}/assets/${file}`);
+    expect(answer.status(), file).toBe(200);
+    const code = await answer.text();
+    files.set(file, code);
+    waiting.push(...named(code));
+  }
+  const kinds = [...files.keys()].map((file) =>
+    file.replace(/-[\w-]+\.js$/, ""),
+  );
+  expect(kinds).toEqual(expect.arrayContaining(["index", "vendor", "start"]));
+
+  const names = lacked();
+  expect(names.size).toBeGreaterThan(400);
+  // The reading itself, on a line of each kind — the language's own among
+  // them, which no file holds today.
+  const reads = (said: string, code: string): boolean =>
+    names.get(said)?.read.test(code) ?? false;
+  for (const [said, code] of [
+    ["structuredClone", "a=structuredClone(b)"],
+    ["structuredClone", "self.structuredClone(b)"],
+    ["URL.canParse", "if(URL.canParse(a))"],
+    ["navigator.share", "navigator.share(a)"],
+    ["Object.groupBy", "Object.groupBy(a,b)"],
+    [".findLast", "a.findLast(b)"],
+    [".toSorted", "[...a].toSorted()"],
+    [".checkVisibility", "e.checkVisibility()"],
+    ['"scrollend"', "addEventListener(`scrollend`,a)"],
+    [".onscrollend", "e.onscrollend=a"],
+    ["new CSSStyleSheet", "new CSSStyleSheet"],
+  ] as const)
+    expect(reads(said, code), `${said} in «${code}»`).toBe(true);
+  // Not another's member of the same name, nor a longer name, nor a word.
+  for (const [said, code] of [
+    ["structuredClone", "a.structuredClone(b)"],
+    ["structuredClone", "`structuredClone`"],
+    ["URL.canParse", "myURL.canParse(a)"],
+    [".findLast", "a.findLastOne(b)"],
+  ] as const)
+    expect(reads(said, code), `${said} in «${code}»`).toBe(false);
+  const held = { ours: new Set<string>(), theirs: new Set<string>() };
+  for (const [file, code] of files)
+    for (const [said, { read }] of names)
+      if (read.test(code))
+        held[file.startsWith("vendor-") ? "theirs" : "ours"].add(said);
+  const why = (said: string): string =>
+    `${said} (${names.get(said)?.missing ?? ""})`;
+  // Neither more than is known, nor a name kept on the list that no file
+  // holds any more: it would let a later use by.
+  expect([...held.ours].map(why).sort(), "the app's own files").toEqual(
+    Object.keys(OURS).map(why).sort(),
+  );
+  expect([...held.theirs].map(why).sort(), "the libraries'").toEqual(
+    Object.keys(THEIRS).map(why).sort(),
+  );
 });

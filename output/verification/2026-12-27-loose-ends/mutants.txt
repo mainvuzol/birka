@@ -1,0 +1,39 @@
+What each mutant did to the check it was aimed at, 2026-12-27. Sources were
+restored after every one.
+
+mutants98.py — the lint (`npx eslint . --max-warnings 0`), each time failing
+by «Unused eslint-disable directive» in src/shared/old-phones.proof.tsx:
+
+no-globals: exit 1
+no-pairs: exit 1
+no-window-forms: exit 1
+no-members: exit 1
+no-handlers: exit 1
+no-events: exit 1
+no-react-events: exit 1
+no-attributes: exit 1
+no-made: exit 1
+the-other-list-takes-its-place: exit 1
+names-list-emptied: exit 1
+
+mutants99.py — the journey over the built files (e2e/start.spec.ts):
+
+a-library's-name-not-known: 1 failed  Error: the libraries'
+our-own-name-not-known: 1 failed  Error: the app's own files
+a-name-kept-that-no-file-holds: 1 failed  Error: the app's own files
+only-the-page's-own-files-read: 1 passed (7.3s)  
+the-language's-own-not-read: 1 failed  Error: .findLast in «a.findLast(b)»
+the-language's-pairs-not-read: 1 failed  Error: Object.groupBy in «Object.groupBy(a,b)»
+a-word-in-quotes-read-as-a-use: 1 failed  Error: structuredClone in «`structuredClone`»
+another's-member-read-as-the-global: 1 failed  Error: structuredClone in «a.structuredClone(b)»
+the-app-uses-a-newer-global: 1 failed  Error: the app's own files
+
+mutants101.py — the journey that holds the lists' floor to the build's:
+
+the build moved to a newer Chrome alone: 1 failed
+the lists made for a newer iOS alone: 1 failed
+
+mutants100.py — «Шукати там» (e2e/steady.spec.ts):
+
+offered-while-the-search-is-read: 1 failed  Error: expect(locator).toHaveCount(expected) failed
+offered-over-the-sales: 1 failed  Error: moved under a finger

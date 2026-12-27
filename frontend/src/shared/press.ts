@@ -123,6 +123,7 @@ function give({ on, x, y }: Press): void {
     on.focus();
     if (!on.matches(PICKS)) return;
     try {
+      // eslint-disable-next-line no-restricted-properties -- asked by trying: the `catch` below is the phone that has none.
       (on as HTMLInputElement).showPicker();
     } catch {
       // An older phone cannot be asked: the next tap opens it.
@@ -181,6 +182,7 @@ export function steadyPresses(): void {
     true,
   );
   window.addEventListener("pointercancel", forget, true);
+  // eslint-disable-next-line no-restricted-syntax -- a mouse's wheel, which an iPhone never sends: a finger's scroll is `pointercancel` above.
   window.addEventListener("wheel", forget, { capture: true, passive: true });
   // A finger's own scroll cancels its press: one that comes without that is
   // the app's, and moves the page as an answer does.

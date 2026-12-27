@@ -1,0 +1,16 @@
+The built files read for the lists' names, 2026-12-27: a file's kind, its
+size in bytes, the names it holds and how often.
+
+This is the first, looser reading: a name counts wherever it stands as a
+whole word. The journey in e2e/start.spec.ts reads more narrowly — a global
+is not counted after a point or inside quotes — and so leaves out
+`ViewTransition`, which here is React's own component of that name
+(`e.ViewTransition=p`, and a word in backticks), not the web's. The other
+nineteen of the libraries' file are the journey's list.
+
+icons 6566 —
+index 700574 pair AbortSignal.timeout×2  member showPicker×1  event wheel×1  attribute inert×3
+parts 3214 —
+rolldown-runtime 590 —
+start 3673 —
+vendor 294017 name reportError×4  name navigation×13  name ViewTransition×2  member fetchPriority×8  member popover×1  member movementX×1  member movementY×1  member requestSubmit×1  member imageSizes×4  event beforetoggle×5  event scrollend×5  event track×2  event auxclick×2  event contextmenu×3  event selectstart×1  event wheel×3  event fullscreenchange×1  event fullscreenerror×1  attribute inert×1  attribute popover×2
