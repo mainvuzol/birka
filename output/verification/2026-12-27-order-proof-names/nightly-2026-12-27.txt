@@ -1,0 +1,94 @@
+The night's run of 2026-12-27 (Safari's engine, part 4 of 8), as its log has it: the journey lost to
+the engine's own error, and its two retries.
+
+
+Running 209 tests using 1 worker
+····································×°°±°°°±°°°·································
+················································································
+2026-12-27 07:48:05 [info     ] people.granted                 [app.modules.identity.people] membership_id=8ec6aefa-5dd3-4e8f-a2de-b3134c48fdd9 role=E2E
+·························································
+
+  1) [mobile-webkit] › e2e/cash.spec.ts:562:3 › «Оля»'s day at «Каса» › a second close the same day is refused, and a close kept on the phone settles on that refusal 
+
+    Error: page.goto: WebKit encountered an internal error
+    Call log:
+      - navigating to "http://127.0.0.1:5178/#tgWebAppData=…
+
+
+      79 |   // A change of the hash alone would not reload the app.
+      80 |   await page.goto("about:blank");
+    > 81 |   await page.goto(
+         |              ^
+      82 |     `/#${new URLSearchParams({ tgWebAppData: initData(telegramUserId, name) }).toString()}`,
+      83 |   );
+      84 | }
+        at openAs (/home/runner/work/birka/birka/frontend/e2e/cash.spec.ts:81:14)
+        at /home/runner/work/birka/birka/frontend/e2e/cash.spec.ts:602:5
+
+    Error: page.waitForResponse: Test ended.
+
+      599 |     // Read from the phone's storage, it is checked at once, with no tap
+      600 |     // (ADR-0013 §4.3).
+    > 601 |     const resent = page.waitForResponse(isClose);
+          |                         ^
+      602 |     await openAs(page, olya, "Оля");
+      603 |     await openStore(page, /^Каса CASH/);
+      604 |     const answer = await resent;
+        at /home/runner/work/birka/birka/frontend/e2e/cash.spec.ts:601:25
+
+    Error Context: test-results/cash-«Оля»-s-day-at-«Каса»-3c8df-one-settles-on-that-refusal-mobile-webkit/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cash-«Оля»-s-day-at-«Каса»-3c8df-one-settles-on-that-refusal-mobile-webkit/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cash-«Оля»-s-day-at-«Каса»-3c8df-one-settles-on-that-refusal-mobile-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────
+
+  2) [mobile-webkit] › e2e/cash.spec.ts:218:3 › «Оля»'s day at «Каса» › they sell for cash and by card, fix the card sale from its receipt, take out for bags, and close blind; until they give the reason 
+
+    Retry #1 ─────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText(/Мало бути/)
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText(/Мало бути/) with timeout 5000ms
+      - waiting for getByText(/Мало бути/)
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      398 |     // Blind: nothing tells what the drawer should hold, and no list of their
+      399 |     // sales with their sums (G32).
+    > 400 |     await expect(page.getByText(/Мало бути/)).toHaveCount(0);
+          |                                               ^
+      401 |     await expect(page.getByText(/2\s?050,00/)).toHaveCount(0);
+      402 |     await expect(page.getByText(/500,00|700,00/)).toHaveCount(0);
+      403 |     await expect(page.getByRole("list", { name: "Ваші операції" })).toHaveCount(
+        at /home/runner/work/birka/birka/frontend/e2e/cash.spec.ts:400:47
+
+    Error Context: test-results/cash-«Оля»-s-day-at-«Каса»-151dc--reason-only-«Каса»-is-open-mobile-webkit-retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/cash-«Оля»-s-day-at-«Каса»-151dc--reason-only-«Каса»-is-open-mobile-webkit-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/cash-«Оля»-s-day-at-«Каса»-151dc--reason-only-«Каса»-is-open-mobile-webkit-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────
+
+    Retry #2 ─────────────────────────────────────────────────────────────────────
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('list', { name: 'Видано й внесено' }).getByRole('listitem')
+    Expected: 1
+    Received: 2
+    Timeout:  5000ms
+

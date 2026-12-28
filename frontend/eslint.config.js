@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import * as lacks from "./eslint.old-phones.js";
+import oldPhones from "./eslint.old-phones.rule.js";
 
 // What an engine served lacks (eslint.old-phones.js), a name and what is
 // missing at a time.
@@ -88,10 +89,21 @@ export default tseslint.config(
     // keeps the language's newer methods out; of the web's the compiler
     // knows every one, whatever its age, and these lists stand in for it
     // (eslint.old-phones.js, made from MDN's data). A member is known by its
-    // name alone, so a name that is anyone's word — `size`, `reason`, `role`
-    // — is not here: the file's list `unguarded` says which.
+    // name alone; a name that is anyone's word — `size`, `reason`, `role` —
+    // is told by whose it is, and the compiler is asked (the list `owned`,
+    // eslint.old-phones.rule.js).
     files: ["src/**/*.{ts,tsx}"],
+    plugins: { "old-phones": oldPhones },
     rules: {
+      "old-phones/member-of": [
+        "error",
+        Object.fromEntries(
+          each(lacks.owned).map(([pair, missing]) => [
+            pair,
+            lacking(pair, missing),
+          ]),
+        ),
+      ],
       "no-restricted-globals": [
         "error",
         ...each(lacks.names).map(([name, missing]) => ({

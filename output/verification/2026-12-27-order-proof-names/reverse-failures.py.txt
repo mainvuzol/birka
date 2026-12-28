@@ -1,0 +1,21 @@
+"""Every journey that did not pass in the reverse-order run, with its first
+error: reverse-failures.py <folder of logs>"""
+import io, os, re, sys
+folder = sys.argv[1]
+order = [l.split()[0] for l in io.open(os.path.join(folder, "summary.txt"), encoding="utf-8") if " exit=" in l]
+total = 0
+for name in order:
+    text = io.open(os.path.join(folder, name + ".log"), encoding="utf-8", errors="replace").read()
+    heads = list(re.finditer(r"^\s+(\d+)\) \[mobile-\w+\] › e2e/([\w.-]+):(\d+):\d+ › (.*?)\s*$", text, re.M))
+    seen = set()
+    for i, head in enumerate(heads):
+        key = (head.group(2), head.group(3))
+        if key in seen:
+            continue
+        seen.add(key)
+        body = text[head.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        error = re.search(r"^\s+(Error: .*|Test timeout .*)$", body, re.M)
+        more = re.search(r"^\s+(Locator: .*|Expected.*: .*)$", body, re.M)
+        total += 1
+        print("%s:%s  %s\n      %s%s" % (head.group(2), head.group(3), head.group(4)[:110], (error.group(1) if error else "?")[:120], ("  | " + more.group(1)[:90]) if more else ""))
+print("journeys that did not pass:", total, "in", len([n for n in order]), "files so far")

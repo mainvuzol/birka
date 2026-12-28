@@ -13,9 +13,10 @@
 // `members`: a member by its name alone, where no engine has that name on
 // anything else. `events`: what `addEventListener` would wait for in vain.
 // `attributes`: what an element takes and does nothing by. `made`: what
-// `new` cannot make there. `unguarded`: a member whose name is a common
-// word, or is some other object's too — the lint cannot tell these from the
-// app's own, and a reader has to.
+// `new` cannot make there. `owned`: a member whose name is a common
+// word, or is some other object's too — told by whose it is, the owner and
+// the member said together: the lint asks the compiler for the owner's type
+// (eslint.old-phones.rule.js).
 //
 // Looked at: the page's own objects and what a page of forms and lists
 // reaches for. Not: sound, video, 3D, payments, devices, workers — the way
@@ -240,7 +241,7 @@ export const made = {
   "iOS 16.4": "CSSStyleSheet",
 };
 
-export const unguarded = {
+export const owned = {
   "Chrome 98": "AbortSignal.reason",
   "Chrome 103": "Element.role",
   "Chrome 105": "Request.body",

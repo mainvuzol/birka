@@ -1,0 +1,35 @@
+"""Mutants of the rule that tells a member by whose it is
+(eslint.old-phones.rule.js): each must make the lint fail, by a let-off left
+with nothing to let off or by a line that needs none being refused. Sources
+are restored."""
+import io, os, shutil, subprocess, sys
+FRONT = sys.argv[1]
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+RULE, CONFIG = "eslint.old-phones.rule.js", "eslint.config.js"
+def swap(old, new):
+    def mutate(text):
+        assert text.count(old) == 1, (old, text.count(old))
+        return text.replace(old, new)
+    return mutate
+MUTANTS = [
+    ("the-rule-switched-off", CONFIG, swap('"old-phones/member-of": [\n        "error",', '"old-phones/member-of": [\n        "off",')),
+    ("the-list-emptied", CONFIG, swap("each(lacks.owned).map(([pair, missing]) => [", "[].map(([pair, missing]) => [")),
+    ("what-a-type-is-built-on-not-asked", RULE, swap("            owners(base, out, seen);", "            void base;")),
+    ("the-owner-not-asked", RULE, swap("          if (by.has(owner)) return by.get(owner);", "          return [...by.values()][0] ?? owner;")),
+    ("the-app's-own-type-taken-for-the-web's", RULE, swap("      if (ofTheWeb(symbol)) out.add(symbol.getName());", "      out.add(symbol.getName());")),
+    ("one-of-several-not-taken-apart", RULE, swap("      if (type.isUnionOrIntersection())", "      if (type.isUnionOrIntersection() && false)")),
+    ("a-type-left-open-not-asked", RULE, swap("      else if (type.isTypeParameter()) {", "      else if (type.isTypeParameter() && false) {")),
+    ("what-is-taken-out-by-name-not-read", RULE, swap("      ObjectPattern(node) {", "      ObjectPatternNever(node) {")),
+    ("a-name-in-quotes-not-read", RULE, swap('        : key.type === "Literal" && typeof key.value === "string"', '        : key.type === "Literal" && typeof key.value === "number"')),
+]
+for name, path, mutate in MUTANTS:
+    full = os.path.join(FRONT, path)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(path)))
+    text = io.open(full, encoding="utf-8").read()
+    io.open(full, "w", encoding="utf-8").write(mutate(text))
+    try:
+        run = subprocess.run(["npx", "eslint", "src/shared/old-phones.proof.tsx", "--max-warnings", "0"], cwd=FRONT, capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(path)), full)
+    said = [l.strip() for l in run.stdout.splitlines() if " error " in l]
+    print("%s: exit %d  %d errors  %s" % (name, run.returncode, len(said), (said[0] if said else "")[:110]))

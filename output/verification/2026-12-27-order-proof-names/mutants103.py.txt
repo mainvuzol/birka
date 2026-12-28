@@ -1,0 +1,30 @@
+"""Mutants of the page that asks once more for a navigation Safari's engine
+lost (e2e/fixtures.ts): each must fail e2e/fixtures.spec.ts. Sources are
+restored."""
+import io, os, shutil, subprocess
+FRONT = "<repo>/frontend"
+BACK = os.path.expanduser("<runtime>/helpers/mut98-backup")
+PATH = "e2e/fixtures.ts"
+def swap(old, new):
+    def mutate(text):
+        assert text.count(old) == 1, (old, text.count(old))
+        return text.replace(old, new)
+    return mutate
+MUTANTS = [
+    ("no-page-is-made-patient", swap("      patient(page);\n      onTheWay.set(page, asked(page));", "      onTheWay.set(page, asked(page));")),
+    ("never-asked-again", swap("      return go(url, options);\n    }\n  };", "      throw error;\n    }\n  };")),
+    ("any-failure-asked-again", swap("      if (!/WebKit encountered an internal error/.test(String(error)))\n        throw error;\n", "")),
+    ("asked-until-it-opens", swap("      return go(url, options);\n    }\n  };", "      return page.goto(url, options);\n    }\n  };")),
+]
+for name, mutate in MUTANTS:
+    full = os.path.join(FRONT, PATH)
+    shutil.copy(full, os.path.join(BACK, os.path.basename(PATH)))
+    text = io.open(full, encoding="utf-8").read()
+    io.open(full, "w", encoding="utf-8").write(mutate(text))
+    try:
+        run = subprocess.run(["zsh", os.path.expanduser("<runtime>/helpers/e2e-run.sh"), "e2e/fixtures\\.spec\\.ts"], capture_output=True, text=True)
+    finally:
+        shutil.copy(os.path.join(BACK, os.path.basename(PATH)), full)
+    out = run.stdout + run.stderr
+    verdict = [l.strip() for l in out.splitlines() if " passed" in l or " failed" in l]
+    print("%s: %s" % (name, " ".join(verdict)[:60]))

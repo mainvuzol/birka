@@ -1,0 +1,32 @@
+#!/bin/zsh
+# Every journey file, one at a time, in the order given by "$1" (r: reverse
+# alphabetical; a file of names otherwise), on one fresh seed: each file sees
+# what the files before it in THAT order left. One invocation a file, the two
+# servers started once.
+R=<runtime>
+H=$R/helpers
+F=<repo>/frontend
+OUT=${OUT:-$H/reverse-1227}
+rm -f $OUT/*.log(N) $OUT/summary.txt
+# NOSEED=1: on the database as it stands, the API as it runs.
+[ -z "$NOSEED" ] && zsh $H/e2e-fresh.sh | tail -1
+cd $F
+export BIRKA_E2E_FIXTURE=$H/e2e-fixture.json BIRKA_E2E_PYTHON=$R/python/bin/python
+export BIRKA_DATABASE_URL=postgresql+asyncpg://birka_review@127.0.0.1:55442/birka_orders_ui
+export PLAYWRIGHT_BROWSERS_PATH=$R/browsers PATH=/usr/local/bin:$PATH
+export BIRKA_DEV_API_URL=http://127.0.0.1:58042
+npx vite --host 127.0.0.1 --port 5178 --strictPort > $OUT/dev.log 2>&1 &
+npx vite build --logLevel warn > $OUT/build.log 2>&1
+npx vite preview --host 127.0.0.1 --port 5179 --strictPort > $OUT/preview.log 2>&1 &
+for i in $(seq 1 40); do curl -sf http://127.0.0.1:5178 >/dev/null && curl -sf http://127.0.0.1:5179 >/dev/null && break; sleep 1; done
+if [ "$1" = "r" ]; then FILES=($(ls e2e/*.spec.ts | sort -r)); else FILES=($(cat "$1")); fi
+date "+started %H:%M:%S" > $OUT/summary.txt
+for f in $FILES; do
+  name=$(basename $f .spec.ts)
+  npx playwright test -c $H/reverse-1227/reverse.config.ts "e2e/${name}\.spec\.ts" --reporter=line > $OUT/$name.log 2>&1
+  code=$?
+  echo "$name exit=$code $(grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' $OUT/$name.log | tr -s ' ' | tr '\n' ';')" >> $OUT/summary.txt
+done
+date "+finished %H:%M:%S" >> $OUT/summary.txt
+for port in 5178 5179; do pid=$(lsof -tiTCP:$port -sTCP:LISTEN); [ -n "$pid" ] && kill $pid; done
+echo DONE

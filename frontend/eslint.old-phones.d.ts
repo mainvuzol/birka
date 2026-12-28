@@ -7,6 +7,6 @@ export const events: Record<string, string>;
 export const attributes: Record<string, string>;
 export const reactEvents: Record<string, string>;
 export const made: Record<string, string>;
-export const unguarded: Record<string, string>;
+export const owned: Record<string, string>;
 export const language: Record<string, string>;
 export const floor: { chrome: string; ios: string };

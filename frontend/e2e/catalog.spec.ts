@@ -78,6 +78,15 @@ async function draft(page: Page, raw: string): Promise<Locator> {
 /** The proposal saved: the catalogue's models offered, none chosen. */
 const create = propose;
 const loran = "Лоран шоколад 70 см";
+/**
+ * Words for «Як записано» after which the seed's own model is among those
+ * offered, whatever else the catalogue holds by then. Only the models
+ * nearest to the words are offered, and other files' journeys add models by
+ * the dozen: words with nothing of the model in them found it offered only
+ * while the catalogue was small — while this file ran before those files
+ * (all journeys run in reverse order, 2026-12-27).
+ */
+const ofLoran = (words: string): string => `Лоран шоколад ${words}`;
 /** «Це вона» on a model offered. */
 function itIs(where: Page | Locator, name = loran): Locator {
   return where.getByRole("button", { name: `Це вона: ${name}`, exact: true });
@@ -167,7 +176,8 @@ test("explicit catalog choice and opt-in alias feedback through real API", async
 }) => {
   await enter(page);
   const id = randomUUID().slice(0, 8);
-  const sheet = await create(page, `  Мій виріб для перевірки ${id}\n`);
+  const words = ofLoran(`для перевірки ${id}`);
+  const sheet = await create(page, `  ${words}\n`);
   // None is chosen for the person: no confirmation until one is.
   await expect(sheet.getByRole("button", { name: /^Підтвердити/ })).toHaveCount(
     0,
@@ -241,9 +251,7 @@ test("explicit catalog choice and opt-in alias feedback through real API", async
   await expect(
     page.getByRole("status").filter({ hasText: /^Збережено/ }),
   ).toHaveText(
-    new RegExp(
-      `^Збережено: «Мій виріб для перевірки ${id}» — назва Лоран шоколад 70 см`,
-    ),
+    new RegExp(`^Збережено: «${words}» — назва Лоран шоколад 70 см`),
   );
   await expect(fold).toBeVisible();
   await expect(page.getByText(/свідчен/i)).toHaveCount(0);
@@ -391,7 +399,7 @@ test("lost proposal response survives reopening with the same UUID", async ({
   context,
 }) => {
   await enter(page);
-  const sheet = await draft(page, "Запис зі зниклою відповіддю");
+  const sheet = await draft(page, ofLoran("зі зниклою відповіддю"));
   const ids: string[] = [];
   await context.route("**/api/v1/catalog/match-decisions", async (route) => {
     if (route.request().method() !== "POST") {
@@ -725,7 +733,7 @@ test("catalog change rejects stale confirmation through real API", async ({
       authorization = request.headers()["authorization"] ?? "";
   });
   await enter(page);
-  const sheet = await create(page, "Запис для перевірки актуальності");
+  const sheet = await create(page, ofLoran("для перевірки актуальності"));
   await itIs(sheet).click();
   const mutation = await page.request.post("/api/v1/catalog/products", {
     headers: { Authorization: authorization, "Idempotency-Key": randomUUID() },
@@ -953,7 +961,7 @@ test("lost alias-feedback response reuses the same evidence UUID after reopening
   await enter(page);
   const sheet = await create(
     page,
-    `Назва для повтору доказу ${randomUUID().slice(0, 8)}`,
+    ofLoran(`для повтору доказу ${randomUUID().slice(0, 8)}`),
   );
   await itIs(sheet).click();
   await confirmAs(sheet).click();
@@ -999,7 +1007,7 @@ test("copied decision from another store cannot be mutated by a scoped journal",
   page,
 }) => {
   await enter(page);
-  const sheet = await create(page, "Перевірка магазину перед дією");
+  const sheet = await create(page, ofLoran("перед дією в магазині"));
   await itIs(sheet).click();
   let posts = 0;
   page.on("request", (r) => {
@@ -2230,8 +2238,25 @@ test("at 360 px a proposal is its own screen: its words large, the models offere
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
+  // The list as a small catalogue's, not cut. Past two hundred models the
+  // server cuts it, other files' journeys bring the catalogue there, and
+  // the plate that says so stands over the first model: at 640 high the
+  // model is then under the dock (all journeys in reverse order,
+  // 2026-12-27). The plate has a journey of its own, above.
+  await page.route("**/api/v1/catalog/match-decisions**", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json().catch(() => null)) as {
+      preview?: { truncated: boolean };
+    } | null;
+    if (!body?.preview) {
+      await route.fulfill({ response });
+      return;
+    }
+    body.preview.truncated = false;
+    await route.fulfill({ response, json: body });
+  });
   await enter(page);
-  const raw = `Пропозиція на вузькому ${randomUUID().slice(0, 8)}`;
+  const raw = ofLoran(`на вузькому ${randomUUID().slice(0, 8)}`);
   await create(page, raw);
   await leave(page);
   const words = page.locator(".catalog-raw-large");

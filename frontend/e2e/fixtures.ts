@@ -23,12 +23,15 @@ import { icons } from "../src/shared/icons";
  *   passed: on a seller's phone it would break the screen or be lost unseen.
  *   A journey that breaks a screen on purpose says so with
  *   `test.use({ pageErrorsExpected: true })`.
+ * - a navigation Safari's engine lost of its own accord is asked for once
+ *   more (`patient`).
  */
 export const test = base.extend<{ pageErrorsExpected: boolean }>({
   pageErrorsExpected: [false, { option: true }],
   context: async ({ context, pageErrorsExpected }, use) => {
     const uncaught: string[] = [];
     const watch = (page: Page): void => {
+      patient(page);
       onTheWay.set(page, asked(page));
       page.on("pageerror", (error) => {
         // Safari's engine alone names so a request cut by leaving the page.
@@ -52,6 +55,28 @@ export const test = base.extend<{ pageErrorsExpected: boolean }>({
 });
 
 export { expect } from "@playwright/test";
+
+/**
+ * A page that asks once more for a navigation Safari's engine lost of its
+ * own accord. The engine says «WebKit encountered an internal error» now
+ * and then, and the same address opens at the next asking. The night's run
+ * tells a journey again when it fails; a day told in one piece (cash.spec.ts,
+ * «Оля»'s day) cannot be told twice on one database, and one navigation
+ * lost in it failed the night of 2026-12-27. Any other failure, and a
+ * second loss, are the journey's.
+ */
+export function patient(page: Pick<Page, "goto">): void {
+  const go = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    try {
+      return await go(url, options);
+    } catch (error) {
+      if (!/WebKit encountered an internal error/.test(String(error)))
+        throw error;
+      return go(url, options);
+    }
+  };
+}
 
 /**
  * Every route of theirs taken off, the reads still on their way waited for —

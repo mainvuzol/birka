@@ -1,0 +1,177 @@
+Run 1, 2026-12-27: 75 journey files, one at a time, in reverse alphabetical order on one fresh seed.
+The Mac slept from 13:00:25 («Clamshell Sleep» in the system's log) until the evening: the seven files
+whose times run to minutes and hours ran across that sleep, and their failures say nothing.
+
+started 12:23:54
+today exit=0  45 passed (30.5s);
+today-search exit=0  12 passed (17.3s);
+till-two-warehouses exit=0  10 passed (12.8s);
+till-tray exit=0  15 passed (21.0s);
+till-taps exit=0  4 passed (4.9s);
+till-sold-today exit=0  5 passed (4.7s);
+till-shortage exit=0  16 passed (40.7s);
+till-sections exit=0  29 passed (23.0s);
+till-search exit=0  19 passed (35.1s);
+till-redesign exit=0  14 passed (20.7s);
+till-receipt exit=0  13 passed (18.8s);
+till-placeholders exit=0  6 passed (6.8s);
+till-money-words exit=0  5 passed (11.0s);
+till-first-days exit=0  6 passed (20.8s);
+till-cells exit=0  15 passed (13.9s);
+till-basket exit=0  12 passed (49.7s);
+telegram-rules exit=0  18 passed (25.7s);
+telegram-back exit=0  7 passed (7.6s);
+suppliers exit=0  24 passed (1.2m);
+suppliers-pages exit=0  7 passed (4.8s);
+supplier-invoices exit=0  38 passed (1.6m);
+stores exit=0  14 passed (33.4s);
+stocktake exit=0  17 passed (48.0s);
+stock exit=0  12 passed (8.0s);
+stock-elsewhere exit=0  2 passed (3.7s);
+steady exit=0  26 passed (23.4s);
+start exit=0  15 passed (12.0s);
+size exit=0  7 passed (19.1s);
+size-spelling exit=0  3 passed (10.9s);
+shelf exit=0  5 passed (19.8s);
+session exit=0  10 passed (12.0s);
+sales-report exit=0  12 passed (16.6s);
+sale exit=0  8 passed (18.9s);
+returns exit=0  10 passed (10.7s);
+returns-sale-screen exit=0  22 passed (22.0s);
+returns-list exit=0  16 passed (15.2s);
+returns-elsewhere exit=0  7 passed (10.4s);
+receive exit=0  25 passed (1.2m);
+price exit=0  12 passed (38.8s);
+person-limit exit=0  3 passed (6.0s);
+people exit=0  1 passed (2.4s);
+outside-text exit=0  1 passed (8.0s);
+outage exit=0  222 passed (3.9m);
+outage-mark-debts-returns exit=0  8 passed (28.4s);
+orders exit=0  12 passed (33.5s);
+orders-new exit=0  21 passed (32.0s);
+orders-list exit=0  27 passed (57.5s);
+orders-card exit=0  75 passed (2.6m);
+order-shipping exit=0  7 passed (35.3s);
+openings exit=0  20 passed (1.5m);
+openings-file exit=0  19 passed (2.1m);
+more-lines exit=0  4 passed (3.9s);
+money exit=0  23 passed (19.3s);
+models exit=0  42 passed (2.5m);
+model exit=0  14 passed (20.9s);
+goods-places exit=0  10 passed (12.7s);
+first-sign-in exit=0  5 passed (2.8s);
+failures exit=0  19 passed (12.7s);
+design-system exit=0  35 passed (31.3s);
+damaged exit=0  13 passed (28.0s);
+csp exit=0  2 passed (5.1s);
+credits exit=0  26 passed (1.9m);
+credits-list exit=1  6 failed; 29 passed (1.3h);
+credits-debt exit=1  13 failed; 53 passed (2.7h);
+correct exit=1  4 failed; 6 passed (1.0h);
+catalog exit=1  15 failed; 25 passed (3.6h);
+cash exit=1  2 failed; 3 did not run; 9 passed (30.0m);
+cash-polish exit=1  1 failed; 12 passed (8.0m);
+cash-move-fix exit=1  5 failed; 17 passed (42.7m);
+cash-kept exit=0  23 passed (24.3s);
+cash-history exit=0  11 passed (10.4s);
+cash-correct exit=0  11 passed (10.0s);
+cash-close exit=0  35 passed (57.8s);
+borrowed exit=0  14 passed (38.0s);
+backups exit=1  1 failed; 7 passed (11.5s);
+finished 23:01:50
+
+The journeys that did not pass, each with its first error:
+
+credits-list.spec.ts:854  «Ім’я або телефон» is searched as it is typed from two letters, Enter at once, and one letter lists everyone
+      Error: expect(locator).toHaveCount(expected) failed  | Locator:  getByRole('list', { name: 'Хто винен', exact: true }).getByRole('listitem')
+credits-list.spec.ts:998  in the light theme a network of three stores draws its empty blocks one look whatever the reason — meta in pen
+      Test timeout of 30000ms exceeded.
+credits-list.spec.ts:1241  a phone owing two stores: a block each, its sum from its own read and none added up; «Внесок» asks which of th
+      Test timeout of 30000ms exceeded.
+credits-list.spec.ts:1542  «Сплачені» and «Списані» each ask their own status, each saying how it closed
+      Test timeout of 30000ms exceeded.
+credits-list.spec.ts:1769  a closed store's customer is read among the closed stores: a row a debt with its store, never their sum
+      Test timeout of 30000ms exceeded.  | Locator:  locator('.placeholder .list-block .debt-row')
+credits-list.spec.ts:2245  in the light theme each pill is by what it means, and a card's paper payment, S21 and its result read at 4.5:1
+      Test timeout of 30000ms exceeded.  | Locator: getByText('Списано', { exact: true })
+credits-debt.spec.ts:347  «Ще» › «Покупці» opened again on a debt brings the list's first screen («Усе на бірці» task list, P0-4)
+      Test timeout of 30000ms exceeded.  | Locator:  locator('.store-line > p').visible().or(getByRole('navigation', { name: 'Ще' }).
+credits-debt.spec.ts:458  «Винні» one look on her card and on the debt's own screen as on S21: the debt's glyph, money-xl, «120 000,00 г
+      Test timeout of 30000ms exceeded.
+credits-debt.spec.ts:678  «Внесок» on a debt opens S21 on it: the sum keyed in, a way, the result in the debt's words and the server's o
+      Test timeout of 30000ms exceeded.
+credits-debt.spec.ts:988  inside Telegram a write-off whose answer is lost is felt as a warning, a check with no answer as nothing, and 
+      Test timeout of 30000ms exceeded.  | Locator: getByRole('button', { name: 'Основний MAIN' }).or(getByRole('navigation', { name:
+credits-debt.spec.ts:1154  a kept write-off confirmed while the phone keeps an invoice operation it cannot read leaves «Покупці» held, as
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog')
+credits-debt.spec.ts:1328  a payment refused with nothing more than a 422 says what was not recorded in the debt's words, never an order'
+      Test timeout of 30000ms exceeded.  | Locator: getByRole('alert')
+credits-debt.spec.ts:1625  a payment and a write-off sent: the pressed one turns its ring, the payment's other ways step back, past 3 s «
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('button', { name: 'Основний MAIN' }).or(getByRole('navigation', { name
+credits-debt.spec.ts:1750  inside a Telegram that has its own popup, «Стерти дані покупця» asks there — «Так, стерти дані покупця» the de
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog')
+credits-debt.spec.ts:2023  in the dark theme, inside Telegram, «Стерти дані покупця» on its way: «Дії з боргом» pressed — the eyelet's ri
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog')
+credits-debt.spec.ts:2249  outside Telegram, «Так, стерти дані покупця» refused as the debt changed: the sheet gone, «Дії з боргом» never
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Стерти дані покупця?' })
+credits-debt.spec.ts:2773  «Продаж» › «Внесок»: a payment on a debt from the till, its sum on the app's keypad («Усе на бірці» task list,
+      Test timeout of 30000ms exceeded.
+credits-debt.spec.ts:3767  «Продаж» › «Внесок»: a payment on a debt from the till, its sum on the app's keypad («Усе на бірці» task list,
+      Test timeout of 30000ms exceeded.
+correct.spec.ts:354  damaged goods are written off by how many, whatever the balance
+      Test timeout of 30000ms exceeded.
+correct.spec.ts:444  goods the system holds none of are found on their own screen and counted from zero: inside Telegram five taps 
+      Test timeout of 30000ms exceeded.
+correct.spec.ts:616  found goods that turn out to be held are counted against what is held
+      Test timeout of 30000ms exceeded.
+correct.spec.ts:828  a reserved balance's cell is held, and a size not known is only reduced
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog')
+catalog.spec.ts:165  explicit catalog choice and opt-in alias feedback through real API
+      Error: expect(locator).toHaveAttribute(expected) failed  | Locator: getByRole('dialog', { name: 'Нова модель' }).getByRole('button', { name: 'Це вона
+catalog.spec.ts:333  a proposal whose candidates' list was cut says so on a warning's plate, in the sheet and on its screen while i
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Відхилити пропозицію' })
+catalog.spec.ts:389  lost proposal response survives reopening with the same UUID
+      Test timeout of 30000ms exceeded.  | Locator: getByRole('button', { name: 'Це вона: Лоран шоколад 70 см', exact: true })
+catalog.spec.ts:509  inside Telegram a catalogue operation the phone could not write down is felt as nothing — in «Нова модель»'s s
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Відхилити пропозицію' })
+catalog.spec.ts:657  a proposal kept on the phone asks before Бірка closes, never while its first send is on its way, and lets it g
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Нова модель' })
+catalog.spec.ts:719  catalog change rejects stale confirmation through real API
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:860  «Схожі» says where what was typed says otherwise, as the proposal's rows do: «Лоран бордо» typed, «Не збігаєть
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Нова модель' })
+catalog.spec.ts:949  lost alias-feedback response reuses the same evidence UUID after reopening
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:998  copied decision from another store cannot be mutated by a scoped journal
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:1293  a product created says its sizes as the cells do, never the system's code; at 360 a long name wraps on the scr
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Нова модель' })
+catalog.spec.ts:1444  «Це вона» in «Нова модель»'s fork: another colour of that model — «Інший колір нашої моделі» with it, the colo
+      Error: Test timeout of 30000ms exceeded
+catalog.spec.ts:1554  the fork's models read slowly: their rows' places stand where they will, a name's and «Це вона»'s in grey, unh
+      Error: Test timeout of 30000ms exceeded
+catalog.spec.ts:1721  review-only users cannot open product creation
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Нова модель' })
+catalog.spec.ts:2229  at 360 px a proposal is its own screen: its words large, the models offered with «Це вона», none chosen, «Підт
+      Test timeout of 30000ms exceeded.
+catalog.spec.ts:2489  «Пропозиції» past their first page: «Показати ще» under them, the list's width, 44 high, its edge, ink on noth
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Нова модель' })
+cash.spec.ts:218  «Оля»'s day at «Каса» › they sell for cash and by card, fix the card sale from its receipt, take out for bags,
+      ?
+cash.spec.ts:880  a kept money put in a server fails to answer is still unconfirmed, by its own name (owner decision, 2026-10-19
+      Test timeout of 30000ms exceeded.
+cash-polish.spec.ts:334  a note the server cannot keep says so in «Каса»'s words, what was typed kept (cash task list, P2-1)
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Видати з каси' })
+cash-move-fix.spec.ts:578  cash taken out and a way changed, on their way, wait as the till's dock: the pressed button's ring in its colo
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Видати з каси' }).locator('.sending-line')
+cash-move-fix.spec.ts:824  cash taken out and refused is said over the panel, the sum kept and the cursor in it; pressed again it is a ne
+      Test timeout of 30000ms exceeded.  | Locator: getByText('Записано: Витрати, 150,00 грн.', { exact: true })
+cash-move-fix.spec.ts:934  cash taken out and unanswered: the form held under «Каса»'s banner with what was typed; refused on its check, 
+      Error: expect(locator).toBeVisible() failed  | Locator: getByRole('button', { name: /^Каса CASH/ }).or(getByRole('navigation', { name: 'Р
+cash-move-fix.spec.ts:1627  in the light theme «Каса»'s rows and the seller's operations lie on a list's white block; while cash taken out
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('button', { name: /^Каса CASH/ }).or(getByRole('navigation', { name: '
+cash-move-fix.spec.ts:1707  in the dark theme cash taken out and a way changed read at 4.5:1
+      Test timeout of 30000ms exceeded.  | Locator:  getByRole('dialog', { name: 'Видати з каси' })
+backups.spec.ts:93  the owner is shown last night's failed copy, and why Telegram did not say so
+      Error: expect(locator).toHaveCount(expected) failed  | Locator:  locator('.nights > li')
+journeys that did not pass: 46 in 75 files so far
